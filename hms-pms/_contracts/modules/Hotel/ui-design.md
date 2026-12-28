@@ -353,7 +353,7 @@ Các đề xuất 5b-1…5b-5 (lõi quyết, điều phối ghi `_pending`); tro
 | Sau khi Thêm | R-02-01-35, UI-02-01-1 (mở ngay hộp Sửa) | đóng hộp, trang chuyển sang khách sạn vừa tạo | AI | dev duyệt 2026-12-27 |
 | Không nút «Lịch sử» cả module ở đầu trang | cổng HIS-01 | «Lịch sử» của từng khách sạn ở thẻ đầu | AI | dev duyệt 2026-12-27; khai ở `ALLOW` của `FE/scripts/check-history.mjs` |
 | Đầu hộp không có dải tóm tắt, «Lịch sử», «Tải lại» | UI-02-01-4, UI-02-01-11 | tiêu đề «{Mã} – {Tên}»; số ô thiếu ở chân cột tab | AI | dev duyệt 2026-12-27 |
-| Hộp Sửa của khách sạn Ngừng sử dụng không có câu nhắc riêng | PRD §9.16 cũ, F-02-01 M3 | câu nhắc nằm ở trang hồ sơ, ngay trước khi bấm Sửa | AI | chờ dev xác nhận |
+| Hộp Sửa của khách sạn Ngừng sử dụng CÓ câu nhắc ở đầu thân, trên cột tab | PRD §9.16, F-02-01 M3 | câu ở trang hồ sơ bị hộp che khi đang sửa | dev | đã chốt 2026-12-28 |
 
 ### 11.4 Bản mẫu (module sample)
 - Route: `/sample/hotel` (chỉ có ở bản dev, không cần đăng nhập). Trang mẫu: `FE/src/app/features/sample/hotel/`. Khối dùng chung với màn thật: `FE/src/app/features/main/hotel/parts/`.

@@ -10,6 +10,10 @@
 }
 
 // Đè 1px lên viền trái khung ô nhập: tab đang chọn (rộng đủ cột) phủ đoạn viền đó.
+// Khách sạn ngừng sử dụng: chừa chỗ cho câu nhắc phía trên để thân hộp không phải cuộn ở màn thấp.
+.hft__off { margin-block-end: var(--g-space-4); }
+.hft--noted { block-size: min(480px, calc(92vh - 160px - 2 * var(--g-space-5) - 64px)); }
+
 .hft__rail { position: relative; z-index: 1; display: flex; flex-direction: column; min-block-size: 0; margin-inline-end: -1px; overflow-y: auto; scrollbar-width: thin; }
 .hft__rail > app-hotel-side-tabs { flex: 0 0 auto; }
 .hft__foot { margin: auto 0 0; padding: var(--g-space-3) var(--g-space-3) 0; }

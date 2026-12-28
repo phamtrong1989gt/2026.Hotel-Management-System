@@ -60,7 +60,7 @@ root:
       (Tax 8 · Tax 10 · ServiceCharge 5, Status true — R-02-01-31) → DefaultServiceCharge 5 / DefaultTaxRate 10 → Kho chính (Code KHO_CHINH, Name "Kho chính", IsActive true — R-02-01-32)
       → phát EV-18 (HotelId + InitialBusinessDate) qua IEventPublisher (R-02-01-33; H3 bản đầu GHI LOG, chưa bên nhận) → nhật ký adm.Log hành động `CreateHotel` (R-02-01-50). Bất kỳ phần nào lỗi ⇒ KHÔNG tạo gì.
       Kiểm (lỗi dưới đúng ô, không ghi): bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm bắt buộc / độ dài / miền giá trị (R-02-01-1…23); trùng Code / Name ⇒ câu của DuplicateValidator (nhãn = module.yaml validation.uniqueFields[].label,
-      kèm Field = Code / Name — R-02-01-3); Code phải có ĐÚNG MỘT adm.Department mang mã đó, mã khác rỗng, Status true, chưa gắn khách sạn nào — chưa có ⇒ "Chưa có đơn vị mang mã này ở SSO — hãy tạo đơn vị rồi chờ đồng bộ" (R-02-01-4;
+      kèm Field = Code / Name — R-02-01-3); Code phải có ĐÚNG MỘT adm.Department mang mã đó, mã khác rỗng, Status true, chưa gắn khách sạn nào, KHÔNG phải đơn vị cấp công ty «HO» (⇒ "Đơn vị «HO» là cấp công ty, không gắn khách sạn — hãy chọn đơn vị của khách sạn"; dev 2026-12-28) — chưa có ⇒ "Chưa có đơn vị mang mã này ở SSO — hãy tạo đơn vị rồi chờ đồng bộ" (R-02-01-4;
       câu chữ [AI-PROPOSED]); ngày hệ thống bắt đầu (InitialBusinessDate): thiếu ⇒ "Ngày hệ thống bắt đầu là bắt buộc"; > ngày đồng hồ UTC+7 cộng một ngày ⇒ CHẶN; < 2000-01-01 ⇒ CHẶN (R-02-01-27/28); GateRunTimeoutSeconds ≥ GateCheckTimeoutSeconds (R-02-01-19).
       Cảnh báo mềm (MST không đủ 10 / 13 chữ số, Email, Điện thoại, ngày lùi > 31 ngày — R-02-01-7/8/29): ConfirmWarnings ≠ true ⇒ TỪ CHỐI, Status = false, Field = "ConfirmWarnings", Message = danh sách cảnh báo, MỖI DÒNG MỘT cảnh báo
       [AI-PROPOSED: khuôn trả danh sách — khung chưa có kiểu phản hồi riêng]; giao diện mở M4, "Vẫn lưu" gọi lại với ConfirmWarnings = true (R-02-01-53).
@@ -123,7 +123,7 @@ root:
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu của bảng. Khách sạn không còn ⇒ "Dữ liệu không tồn tại".
 
   # ─── Ô CHỌN HỖ TRỢ (plumbing — nguồn của ô chọn trong hộp Thêm / hộp khách sạn) ─────────────────
-  # Ô «Đơn vị / Mã»: adm.Department của lõi (đồng bộ từ SSO), PMS CHỈ ĐỌC — chỉ đơn vị mã khác rỗng, Status true, CHƯA gắn khách sạn (R-02-01-4); khi sửa, đơn vị đang gắn chính khách sạn đó vẫn liệt kê.
+  # Ô «Đơn vị / Mã»: adm.Department của lõi (đồng bộ từ SSO), PMS CHỈ ĐỌC — chỉ đơn vị mã khác rỗng, Status true, CHƯA gắn khách sạn, KHÔNG gồm đơn vị cấp công ty «HO» (R-02-01-4); khi sửa, đơn vị đang gắn chính khách sạn đó vẫn liệt kê.
   # Quyền Index (danh bạ đơn vị đọc nông) [AI-PROPOSED; NEEDS CONFIRMATION: Index / Create / Edit — một action chỉ mang MỘT quyền mà dùng ở cả hộp Thêm lẫn đổi Code ở hộp Sửa].
   - action: SearchDepartments
     method: GET

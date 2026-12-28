@@ -135,6 +135,21 @@ test('«Lưu và thêm mới» xong, chưa gõ gì ⇒ hai ô giờ không bị 
   }
 });
 
+test('khách sạn đang ngừng sử dụng ⇒ câu nhắc ở đầu hộp, còn tới khi LƯU bật lại (gạt công tắc chưa đủ); hộp Thêm không có', () => {
+  const box = Object.assign(new (harness(['get channelInactive'], {}))(), { isCreate: false, data: { dto: { status: false } }, form: new FormGroup({ status: new FormControl(false) }) });
+  assert.equal(box.channelInactive, true);
+  box.form.get('status').setValue(true);
+  assert.equal(box.channelInactive, true, 'mới gạt công tắc, chưa lưu');
+  box.data.dto = { status: true };
+  assert.equal(box.channelInactive, false);
+  assert.equal(Object.assign(box, { isCreate: true, data: { dto: { status: false } } }).channelInactive, false);
+
+  const html = raw('parts', 'hotel-form-tabs.component.html').replace(/<!--[\s\S]*?-->/g, '');
+  const note = /^@if \(channelInactive\(\)\) \{\s*<div class="g-note g-note--warn[^"]*">[\s\S]*?'hotel\.note\.hotelOff' \| translate[\s\S]*?\n\}\n<div class="hft"/.exec(html.trimStart());
+  assert.ok(note, 'câu nhắc đứng trên cột tab nên nhóm nào cũng thấy');
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(raw('i18n', `${lang}.json`)).hotel.note.hotelOff, lang);
+});
+
 test('nhóm đang chọn KHÔNG tự đặt visibility: visible — lõi ẩn thân hộp bằng visibility lúc chờ dữ liệu, đặt vậy thì lộ ô trống', () => {
   const css = raw('parts', 'hotel-form-tabs.component.scss').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(css, /visibility:\s*visible/);

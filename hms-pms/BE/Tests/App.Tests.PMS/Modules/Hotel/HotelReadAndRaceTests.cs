@@ -47,6 +47,7 @@ public sealed class HotelReadAndRaceTests : IDisposable
         _rig.Departments.Add(3, "C1", "Ngung", active: false);
         _rig.Departments.Add(4, "", "KhongMa");
         _rig.Departments.Add(5, "  ", "MaToanKhoangTrang");
+        _rig.Departments.Add(6, "ho ", "Van phong cong ty");         // cấp công ty: không gắn khách sạn
         for (var i = 0; i < 25; i++) _rig.Departments.Add(100 + i, $"F{i:00}", $"Khach san F{i:00}");
         await _rig.CreateAsync("B1", "Beta", 2);                       // đã gắn khách sạn
         var editing = await _rig.CreateAsync("E1", "Echo", 7);        // khách sạn đang sửa
@@ -63,6 +64,8 @@ public sealed class HotelReadAndRaceTests : IDisposable
         (await _rig.Service.SearchDepartments(new HotelDepartmentLookupCommand { Key = "ALPHA" })).Data!.Select(x => x.Code).Should().Equal("A1");
         (await _rig.Service.SearchDepartments(new HotelDepartmentLookupCommand { Key = "f1" })).Data!.Select(x => x.Code).Should().Equal(Enumerable.Range(10, 10).Select(i => $"F{i}"));
         (await _rig.Service.SearchDepartments(new HotelDepartmentLookupCommand { Key = "không có gì" })).Data.Should().BeEmpty();
+        (await _rig.Service.SearchDepartments(new HotelDepartmentLookupCommand { Key = "ho" })).Data!.Select(x => x.Code).Should().NotContain("ho", "đơn vị cấp công ty không chọn được, gõ tìm cũng không ra");
+        (await _rig.Service.SearchDepartments(new HotelDepartmentLookupCommand { Key = "cong ty", HotelId = editing })).Data.Should().BeEmpty("hộp Sửa cũng không đổi sang đơn vị cấp công ty được");
     }
 
     [Fact]
@@ -196,5 +199,27 @@ public sealed class HotelReadAndRaceTests : IDisposable
 
         _rig.Departments.Items.Clear();
         (await _rig.Service.CreateHotel(HotelServiceRig.ValidCreate())).Message.Should().Contain("Chưa có đơn vị mang mã này ở SSO", "đơn vị không tồn tại vẫn dùng câu cũ");
+    }
+
+    [Theory]
+    [InlineData("HO")]
+    [InlineData("ho")]
+    public async Task DonViCapCongTy_ThemHoacDoiMa_TuChoiDuoiOMa_KhongGhi(string code)
+    {
+        _rig.Departments.Add(9, "HO", "Van phong cong ty");
+
+        var create = await _rig.Service.CreateHotel(HotelServiceRig.ValidCreate(code, "Khach san moi"));
+
+        create.Status.Should().BeFalse("gọi thẳng API cũng không gắn được khách sạn vào đơn vị cấp công ty");
+        create.Field.Should().Be("Code");
+        create.Message.Should().Contain("cấp công ty");
+        _rig.Rows("SELECT Id FROM Hotel").Should().BeEmpty();
+
+        var id = await _rig.CreateAsync("KS01", "Khach san 01", 21);
+        var edit = await _rig.EditAsync(HotelServiceRig.UnchangedEdit(id, code, "Khach san 01"));
+
+        edit.Status.Should().BeFalse();
+        edit.Field.Should().Be("Code");
+        _rig.Rows("SELECT Code, DepartmentMappingId FROM Hotel").Single().Should().Be("KS01|21");
     }
 }

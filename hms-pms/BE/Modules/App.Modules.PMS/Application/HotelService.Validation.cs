@@ -54,6 +54,8 @@ public partial class HotelService
         var all = await _departments.ListAsync(ct);   // đọc THẲNG CSDL (không dùng cache — đơn vị mới đồng bộ từ SSO phải thấy ngay)
         var matches = all.Where(d => !string.IsNullOrWhiteSpace(d.Code) && string.Equals(d.Code.Trim(), code, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count == 0) return (null, MSG_DEPARTMENT_NOT_FOUND);
+        // [Guard] Đơn vị cấp công ty KHÔNG gắn khách sạn, kể cả gọi thẳng API: khách sạn tạo rồi không xoá được (R-02-01-4; dev chốt 2026-12-28).
+        if (HotelRules.IsCompanyDepartment(code)) return (null, HotelRules.CompanyDepartmentMessage);
         if (matches.Count > 1) return (null, "Có nhiều hơn một đơn vị mang mã này ở SSO — hãy sửa mã đơn vị rồi chờ đồng bộ");
 
         var department = matches[0];

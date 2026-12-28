@@ -26,8 +26,19 @@ public static class HotelRules
     /// <summary>Câu cảnh báo mềm khi ĐỔI Code của khách sạn đã có (R-02-01-5): đổi mã là nối sang đơn vị khác nên vai trò gắn theo «{mã vai trò}-{mã đơn vị}» đổi theo.</summary>
     public const string CodeChangeWarning = "Đổi mã khách sạn là nối khách sạn sang đơn vị khác: vai trò gắn theo {mã vai trò}-{mã đơn vị} sẽ đổi theo, người đang dùng đơn vị cũ mất ngữ cảnh khách sạn";
 
+    /// <summary>Mã đơn vị CẤP CÔNG TY do bộ cài đặt tạo ở SSO (script sso-065: nơi quản trị làm việc khi chưa chọn khách sạn) — không gắn khách sạn (R-02-01-4; dev chốt 2026-12-28).</summary>
+    public const string CompanyDepartmentCode = "HO";
+
+    /// <summary>Câu từ chối khi chọn đơn vị cấp công ty cho khách sạn (R-02-01-4) [AI-PROPOSED: chữ do AI soạn].</summary>
+    public const string CompanyDepartmentMessage = "Đơn vị «HO» là cấp công ty, không gắn khách sạn — hãy chọn đơn vị của khách sạn";
+
     private static readonly Regex EmailShape = new(@"^[^@\s]+@[^@\s]+\.[^@\s.]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex PhoneShape = new(@"^[0-9+\s.\-]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>Hàm làm gì: mã có phải đơn vị cấp công ty không (bỏ khoảng trắng đầu / cuối, không phân biệt hoa thường). Tham số: <paramref name="code"/> — mã đơn vị. Trả về: <c>true</c> khi đúng. Tác dụng phụ: không.</summary>
+    /// <param name="code">Mã đơn vị.</param>
+    /// <returns><c>true</c> khi là đơn vị cấp công ty.</returns>
+    public static bool IsCompanyDepartment(string code) => string.Equals(code.Trim(), CompanyDepartmentCode, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Hàm làm gì: kiểm CHÉO cứng: <c>GateRunTimeoutSeconds</c> HIỆU LỰC (trống tính 60) KHÔNG nhỏ hơn <c>GateCheckTimeoutSeconds</c> HIỆU LỰC (trống tính 15), kể cả khi chỉ sửa CF-12 (R-02-01-19). Tham số: <paramref name="input"/> — trường đã chuẩn hoá.

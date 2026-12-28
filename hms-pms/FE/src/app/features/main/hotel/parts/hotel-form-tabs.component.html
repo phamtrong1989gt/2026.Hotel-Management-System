@@ -1,6 +1,12 @@
 <!-- parts/hotel-form-tabs.component.html — cột tab | khung ô nhập. Lưới chung 4 phần cho mọi hàng (nửa hàng = g-col-2) nên mép ô thẳng cột ở mọi nhóm. Ghi chú dưới ô giữ nguyên câu cũ (hotel.note.*).
      Khung cao cố định, nhóm nào dài hơn thì tự cuộn trong khung ⇒ đổi tab hộp không đổi cỡ. -->
-<div class="hft" [formGroup]="form()">
+@if (channelInactive()) {
+  <div class="g-note g-note--warn hft__off">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <div class="g-note__body"><span>{{ 'hotel.note.hotelOff' | translate }}</span></div>
+  </div>
+}
+<div class="hft" [class.hft--noted]="channelInactive()" [formGroup]="form()">
   <div class="hft__rail">
     <app-hotel-side-tabs [tabs]="tabs" [selectedId]="group()" [label]="'hotel.formTabs' | translate" (pick)="pick($event)" />
     <p class="g-text--xs g-text--muted hft__foot" role="status">

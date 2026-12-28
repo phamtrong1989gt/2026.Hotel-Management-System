@@ -63,7 +63,8 @@
     "loadError": "Không nạp được khách sạn",
     "loadErrorHint": "Kiểm tra kết nối mạng rồi thử lại.",
     "note": {
-      "code": "Chỉ liệt kê đơn vị có mã, đang sử dụng và chưa gắn khách sạn; gõ từ 2 ký tự để tìm.",
+      "code": "Chỉ liệt kê đơn vị có mã, đang sử dụng và chưa gắn khách sạn, trừ đơn vị cấp công ty (HO); gõ từ 2 ký tự để tìm.",
+      "hotelOff": "Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn. Bật lại công tắc Sử dụng ở nhóm Thông tin chung rồi bấm Lưu để dùng lại.",
       "name": "Điền sẵn từ tên đơn vị, sửa được.",
       "taxCode": "Nên đủ 10 hoặc 13 chữ số; nếu không, hệ thống chỉ cảnh báo trước khi lưu.",
       "status": "Tắt công tắc là ngừng sử dụng khách sạn: khách sạn bị ẩn khỏi danh sách chọn khách sạn của các chức năng riêng theo khách sạn (báo cáo vẫn xem được dữ liệu cũ). Hệ thống nêu số bản ghi còn tham chiếu và chỉ lưu khi bạn xác nhận; đang bật kết nối kênh bán thì phải tắt kết nối trước.",

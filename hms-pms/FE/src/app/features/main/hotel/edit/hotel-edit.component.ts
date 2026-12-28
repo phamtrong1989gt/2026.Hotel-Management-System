@@ -661,7 +661,7 @@ export class HotelEditComponent
     if (rebuildOptions) this.channelOptions = this.appCommon.getAllControlOptions(this.channelForm, this.modulePrefix);
   }
 
-  /** Khách sạn ĐANG LƯU là Ngừng sử dụng (hộp Sửa) ⇒ hiện câu «chỉ được tắt kết nối kênh bán» dưới công tắc (A-145). */
+  /** Khách sạn ĐANG LƯU là Ngừng sử dụng (hộp Sửa) ⇒ hiện câu nhắc ở đầu thân hộp và câu «chỉ được tắt kết nối kênh bán» dưới công tắc (A-145). */
   get channelInactive(): boolean {
     return !this.isCreate && this.data?.dto?.status === false;
   }

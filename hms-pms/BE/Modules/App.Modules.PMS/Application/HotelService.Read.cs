@@ -102,7 +102,7 @@ public partial class HotelService
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<HotelReferenceCountDTO>>(ex); }
     }
 
-    /// <summary>Tìm ĐƠN VỊ cho ô «Đơn vị / Mã» (R-02-01-4): mã khác rỗng, Status true, CHƯA gắn khách sạn nào — trừ đơn vị đang gắn chính khách sạn <c>HotelId</c> (khi sửa).</summary>
+    /// <summary>Tìm ĐƠN VỊ cho ô «Đơn vị / Mã» (R-02-01-4): mã khác rỗng, Status true, CHƯA gắn khách sạn nào — trừ đơn vị đang gắn chính khách sạn <c>HotelId</c> (khi sửa); KHÔNG gồm đơn vị cấp công ty «HO».</summary>
     /// <param name="command">Từ khoá (mã / tên chứa) + khách sạn đang sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tối đa 20 đơn vị sắp theo Code; chỉ Code / Name / Id đơn vị.</returns>
@@ -119,7 +119,8 @@ public partial class HotelService
 
             var options = departments
                 .Where(d => !string.IsNullOrWhiteSpace(d.Code) && d.IsActive)
-                .Where(d => !taken.TryGetValue(d.Id, out var owner) || (command.HotelId is { } editing && owner == editing))
+                // Đã gắn ⇒ chỉ hiện cho chính khách sạn đang sửa; chưa gắn ⇒ hiện, trừ đơn vị cấp công ty.
+                .Where(d => taken.TryGetValue(d.Id, out var owner) ? command.HotelId is { } editing && owner == editing : !HotelRules.IsCompanyDepartment(d.Code))
                 .Where(d => key.Length == 0
                             || d.Code.Contains(key, StringComparison.OrdinalIgnoreCase)
                             || d.Name.Contains(key, StringComparison.OrdinalIgnoreCase))

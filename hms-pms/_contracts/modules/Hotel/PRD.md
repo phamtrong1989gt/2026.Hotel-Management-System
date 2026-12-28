@@ -183,7 +183,7 @@ KHÔNG nhận: `Status` (máy chủ đặt true), `DefaultServiceCharge` / `Defa
 **Business behavior (numbered):**
 1. Bỏ khoảng trắng đầu/cuối Code + Name; kiểm bắt buộc / độ dài / miền giá trị / `HH:mm` / chéo `GateRunTimeoutSeconds ≥ GateCheckTimeoutSeconds` (so theo giá trị hiệu lực — R-02-01-19); lỗi hiện dưới đúng ô, không ghi.
 2. Kiểm `Code` trùng / `Name` trùng (kể cả khách sạn Ngừng sử dụng) ⇒ lỗi dưới đúng ô, `Field` = Code / Name (R-02-01-3).
-3. Kiểm đơn vị: đúng MỘT `adm.Department` mang mã `Code`, mã khác rỗng, `Status` true, CHƯA có khách sạn nào giữ `DepartmentMappingId` = Id đơn vị đó; không có ⇒ "Chưa có đơn vị mang mã này ở SSO — hãy tạo đơn vị rồi chờ đồng bộ" (R-02-01-4; câu chữ `[AI-PROPOSED]`).
+3. Kiểm đơn vị: đúng MỘT `adm.Department` mang mã `Code`, mã khác rỗng, `Status` true, CHƯA có khách sạn nào giữ `DepartmentMappingId` = Id đơn vị đó, KHÔNG phải đơn vị cấp công ty «HO» (dev 2026-12-28 ⇒ "Đơn vị «HO» là cấp công ty, không gắn khách sạn — hãy chọn đơn vị của khách sạn"); không có ⇒ "Chưa có đơn vị mang mã này ở SSO — hãy tạo đơn vị rồi chờ đồng bộ" (R-02-01-4; câu chữ `[AI-PROPOSED]`).
 4. Kiểm ngày hệ thống bắt đầu: lấy phần ngày theo UTC+7; > ngày đồng hồ UTC+7 cộng một ngày ⇒ CHẶN "Ngày hệ thống bắt đầu [N] lớn hơn ngày hiện tại cộng một ngày [C cộng một]."; < 2000-01-01 ⇒ CHẶN "Ngày hệ thống bắt đầu [N] trước 2000-01-01." (không hiện cảnh báo lùi) (R-02-01-27, 28).
 5. Cảnh báo mềm: MST (bỏ khoảng trắng và gạch nối mà không đủ 10 hoặc 13 chữ số), Email sai dạng, Điện thoại sai dạng, ngày lùi > 31 ngày so với hôm nay (và không trước 2000-01-01) — `ConfirmWarnings` ≠ true ⇒ TỪ CHỐI, trả danh sách cảnh báo (9.6).
 6. Ghi MỘT giao dịch ngoài cùng (`ITransactionExecutor.ExecuteInTransactionAsync`; KHÔNG savepoint / giao dịch lồng), theo mẫu H1b trong README PMS: `AddAsync(hotel)` (Status true, `DepartmentMappingId` = Id đơn vị, `CreatedDate` / `CreatedUser`; `Id` do CSDL cấp) → `SaveChangesAsync` → `AddForNewHotelAsync(hotel, …)` ×3 `TaxAndServiceCharge` (Tax 8 · Tax 10 · ServiceCharge 5, Status true) → `AddForNewHotelAsync(hotel, …)` Kho chính `Warehouse` (`KHO_CHINH`) → đặt `DefaultServiceCharge` 5 / `DefaultTaxRate` 10 → `SaveChangesAsync` → phát EV-18 (HotelId + InitialBusinessDate) qua `IEventPublisher` → nhật ký `CreateHotel` (CÙNG giao dịch, R68) → commit. Lỗi ở bất kỳ phần nào ⇒ rollback toàn bộ, không tạo gì (R-02-01-30, 31, 32, 33). Bản ghi con KHÔNG nhận Id tham chiếu từ client — chỉ khoá do máy chủ tạo (`KHO_CHINH`, mức mặc định).
@@ -269,7 +269,7 @@ Hai chế độ trong MỘT endpoint: **bộ lọc** (xuất TOÀN BỘ bản gh
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · duy nhất toàn hệ thống VĨNH VIỄN, không phân biệt hoa thường, kể cả Ngừng sử dụng · = mã `adm.Department` (đơn vị tồn tại, mã khác rỗng, Status true, chưa gắn khách sạn) · SỬA ĐƯỢC (kèm cảnh báo) | R-02-01-1, 3, 4, 5; BR-M02-005/007/008; A-56/57/83; DDL `CK_Hotel_Code`, `UX_Hotel_Code` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · duy nhất toàn hệ thống VĨNH VIỄN, không phân biệt hoa thường, kể cả Ngừng sử dụng · = mã `adm.Department` (đơn vị tồn tại, mã khác rỗng, Status true, chưa gắn khách sạn, không phải «HO» cấp công ty) · SỬA ĐƯỢC (kèm cảnh báo) | R-02-01-1, 3, 4, 5; BR-M02-005/007/008; A-56/57/83; DDL `CK_Hotel_Code`, `UX_Hotel_Code` |
 | DepartmentMappingId | máy chủ điền = `adm.Department.Id`; mỗi đơn vị gắn đúng MỘT khách sạn; không có trong lệnh | R-02-01-4, A-83; DDL `UX_Hotel_DepartmentMappingId` |
 | Name | bắt buộc · bỏ khoảng trắng · ≤ 200 · duy nhất như Code | R-02-01-2, 3; BR-M02-006/007/008; DDL `CK_Hotel_Name`, `UX_Hotel_Name` |
 | TaxCode | bắt buộc · ≤ 50 · CẢNH BÁO MỀM khi (sau bỏ khoảng trắng + gạch nối) không đủ 10 hoặc 13 chữ số | R-02-01-7; BR-M02-022 |
@@ -405,7 +405,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.16 Khách sạn Ngừng sử dụng ở tab / module khác
 - **Trigger:** mở hộp khách sạn Ngừng sử dụng.
-- **Handling:** hộp mở và sửa bình thường (không còn tab của module khác trong hộp). Câu nhắc «Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn…» nằm ở trang hồ sơ, không lặp lại trong hộp (từ 2026-12-28, `ui-design.md` §11.3). Danh sách của module này vẫn hiện (R-02-01-39).
+- **Handling:** hộp mở và sửa bình thường (không còn tab của module khác trong hộp). Câu nhắc «Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn…» nằm ở trang hồ sơ VÀ ở đầu thân hộp Sửa, trên cột tab nên nhóm nào cũng thấy (dev 2026-12-28); còn tới khi lưu bật lại. Danh sách của module này vẫn hiện (R-02-01-39).
 - **Confidence:** ✅ Cert
 
 ## 10. Notes

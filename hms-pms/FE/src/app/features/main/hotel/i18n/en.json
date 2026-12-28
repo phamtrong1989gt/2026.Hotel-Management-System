@@ -63,7 +63,8 @@
     "loadError": "Could not load the hotel",
     "loadErrorHint": "Check your network connection and try again.",
     "note": {
-      "code": "Only units that have a code, are active and are not linked to a hotel are listed; type 2 or more characters to search.",
+      "code": "Only units that have a code, are active and are not linked to a hotel are listed, except the company-level unit (HO); type 2 or more characters to search.",
+      "hotelOff": "This hotel is no longer in use and is hidden from hotel pickers. Turn the In use switch back on under General information, then save to use it again.",
       "name": "Pre-filled from the unit name; you can edit it.",
       "taxCode": "Should be 10 or 13 digits; otherwise the system only warns before saving.",
       "status": "Turning the switch off deactivates the hotel: it is hidden from the hotel pickers of hotel-specific functions (reports can still show its old data). The system lists the records that still reference it and saves only after you confirm; if the sales channel connection is on, turn it off first.",
