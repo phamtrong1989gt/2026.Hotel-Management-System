@@ -32,5 +32,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] **[VIBE] Nối trang hồ sơ + hộp tab dọc vào màn thật** — VIBE — FE + SPEC — ĐÓNG 2026-12-28 (decisions #34; `hotel-profile-page.test.mjs` 17 ca + `hotel-edit-tabs-behavior.test.mjs` 6 ca, đột biến 30/30 bị bắt).
 - [x] **[TEST] `hotel-overbooking-hidden.test.mjs` (A-238) còn soi tệp hộp cũ** — TEST — FE — ĐÓNG 2026-12-28 sau khi A-238 commit (0a72e840): nay soi hộp, trang và mọi tệp `parts/`.
 - [x] **[TEST] Bấm thật trang hồ sơ và hộp tab dọc trên API thật** — TEST — FE — ĐÓNG 2026-12-28: KS01 / KS02 trên API dev, đạt: chọn khách sạn, logo, mở đúng tab, lỗi bắt buộc / trùng tên / chặn ngừng sử dụng, ảnh GIF, Lưu + M4, M5 và M6 (mở rồi huỷ), Xuất Excel, lối tắt, tiếng Anh, khổ 1366 và 900. Fax của KS01 đã sửa rồi trả lại (chỉ mốc sửa cuối đổi).
-- [ ] **[TEST] Còn chưa bấm thật** — TEST — FE: Thêm khách sạn tới lúc lưu, xác nhận đổi kênh bán, nút «Lịch sử» (tài khoản thử đã được cấp quyền xem nhật ký ngày 2026-12-28 bằng `sso-144`).
+- [ ] **[TEST] Còn chưa bấm thật** — TEST — FE: Thêm khách sạn tới lúc lưu, xác nhận đổi kênh bán. (Nút «Lịch sử» đã bấm thử đạt ngày 2026-12-28 ở KS01 và KS02, sau khi cấp quyền xem nhật ký bằng `sso-144`.)
 - [ ] **[LÕI — đề xuất, không tự vá] `g-image-picker` hiện cả chuỗi `data:image/…;base64` dưới ảnh** — LÕI — cần Input ẩn ô chuỗi khi nguồn là ảnh nhúng.
