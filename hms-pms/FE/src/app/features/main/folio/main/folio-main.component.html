@@ -167,31 +167,16 @@
 
           <div class="fo-t2body">
           <!-- B (dev 2026-12-11: «hàng dưới chủ yếu là Tiền thanh toán, hàng trên là tiền dịch vụ post vào»): HAI hàng, hàng nào cũng đủ chỗ ở 1366.
-               Hàng 1 = TIỀN DỊCH VỤ: «Tiền phòng ▾» (bốn biến thể hệ thống tính + dịch vụ ghi tay của loại tiền phòng) · MỘT nút RỜI (tonal) cho mỗi loại còn lại, bấm ⇒ hộp Thêm dịch vụ đã chọn sẵn loại;
-               tổng quá 5 nút thì dồn vào «Khác (n) ▾» · «Ghi khác ▾» (đền bù · giảm giá · ghi theo số phòng · điều chỉnh sau Check-out). Không nhóm nút liền khối.
+               Hàng 1 = TIỀN DỊCH VỤ: «Tiền phòng» (MỘT nút, dev 2026-12-28: hộp tự liệt kê khoản còn thiếu của mọi phòng đang ở, tích sẵn) · MỘT nút RỜI (tonal) cho mỗi loại còn lại, bấm ⇒ hộp Thêm dịch vụ đã chọn sẵn loại;
+               tổng quá 5 nút thì dồn vào «Khác (n) ▾» · «Ghi khác ▾» (đền bù · giảm giá · dịch vụ ghi tay của loại tiền phòng · ghi theo số phòng · điều chỉnh sau Check-out). Không nhóm nút liền khối.
                Thiếu quyền PostService ⇒ nút loại ẨN (mục thiếu quyền ẨN); bill huỷ / Folio đóng sổ ⇒ KHOÁ, lý do ở tooltip (postState). Loại nạp riêng (khung xương / «Tải lại»), cả màn không chờ.
                Hàng 2 = TIỀN THANH TOÁN: Thanh toán · Đặt cọc · «Thu chi khác ▾» · Lọc («Hoàn tiền» = refundState). -->
           <div class="fo-write" role="toolbar" [attr.aria-label]="'folio.main.writeBar' | translate">
             @if (canPostService || roomButtonShown || moreWriteShown) {
               <div class="g-cluster fo-wsvc" role="group" [attr.aria-label]="'folio.btn.addService' | translate" [attr.aria-busy]="typesPhase === 'loading' ? 'true' : null">
-                <!-- Tiền phòng đứng ĐẦU (dev 2026-12-11): bốn biến thể hệ thống tính + dịch vụ ghi tay của loại tiền phòng; không còn nút loại «Tiền phòng» riêng -->
+                <!-- Tiền phòng đứng ĐẦU (dev 2026-12-11), MỘT nút không menu (dev 2026-12-28): nạp khoản còn thiếu xong mới mở hộp; không còn nút loại «Tiền phòng» riêng -->
                 @if (roomButtonShown) {
-                  <g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" [matMenuTriggerFor]="roomMenu">{{ 'folio.btn.room' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
-                  <mat-menu #roomMenu="matMenu" class="g-action-menu">
-                    @if (hasRole(data.roleKey.PostRoomCharge)) {
-                      @for (b of roomChargeBindings; track b) {
-                        <button mat-menu-item type="button" [attr.aria-label]="('folio.btn.roomCharge' | translate) + ': ' + (('folio.roomCharge.variant.' + b) | translate)" (click)="openRoomCharge(b)"><mat-icon>hotel</mat-icon><span>{{ ('folio.roomCharge.variant.' + b) | translate }}</span></button>
-                      }
-                    }
-                    @if (canPostService && roomManual.length > 0) {
-                      @if (hasRole(data.roleKey.PostRoomCharge)) { <mat-divider /> }
-                      @for (s of roomManual; track s.id) {
-                        <span class="fo-menu-item" [matTooltip]="why(postState(data.roleKey.PostService))" matTooltipPosition="right">
-                          <button mat-menu-item type="button" data-fo="svc-room-item" [disabled]="!postState(data.roleKey.PostService).enabled" (click)="openPostService(s.serviceTypeId, s.id)"><mat-icon>add</mat-icon><span>{{ s.name }}</span></button>
-                        </span>
-                      }
-                    }
-                  </mat-menu>
+                  <g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" [loading]="roomOpening" (click)="openRoomDue()">{{ 'folio.btn.room' | translate }}</g-button>
                 }
                 @if (canPostService) {
                   @switch (typesPhase) {
@@ -235,7 +220,15 @@
                         <button mat-menu-item type="button" [disabled]="!postState(data.roleKey.PostDiscount).enabled" (click)="openDiscount()"><mat-icon>percent</mat-icon><span>{{ 'folio.btn.discount' | translate }}</span></button>
                       </span>
                     }
-                    <!-- ĐỢT 3 (A-136): ghi theo số phòng (M7) · điều chỉnh sau Check-out (M21, đỏ, cuối) — hiện theo quyền. «Tiền phòng hệ thống» (M17) đã chuyển lên «Tiền phòng ▾» đầu thanh ghi. -->
+                    <!-- Dịch vụ ghi tay của loại tiền phòng (vd «Phụ thu thêm người»): không có nút loại riêng nên nằm ở đây (dev 2026-12-28) -->
+                    @if (canPostService) {
+                      @for (s of roomManual; track s.id) {
+                        <span class="fo-menu-item" [matTooltip]="why(postState(data.roleKey.PostService))" matTooltipPosition="right">
+                          <button mat-menu-item type="button" data-fo="svc-room-item" [disabled]="!postState(data.roleKey.PostService).enabled" (click)="openPostService(s.serviceTypeId, s.id)"><mat-icon>add</mat-icon><span>{{ s.name }}</span></button>
+                        </span>
+                      }
+                    }
+                    <!-- ĐỢT 3 (A-136): ghi theo số phòng (M7) · điều chỉnh sau Check-out (M21, đỏ, cuối) — hiện theo quyền. -->
                     @if (hasRole(data.roleKey.PostService)) {
                       <button mat-menu-item type="button" (click)="openServiceByRoom()"><mat-icon>playlist_add</mat-icon><span>{{ 'folio.btn.byRoom' | translate }}</span></button>
                     }

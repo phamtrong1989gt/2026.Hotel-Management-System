@@ -172,12 +172,12 @@ test('Folio «Giờ ra» (validator THẬT): cận tương lai theo mốc máy c
   const folioDir = join(DIR, '..', 'folio');
   const issueJs = typescript.transpileModule(extractExportedFunctions(join(folioDir, 'folio.dot3.util.ts'), ['roomChargeTimeIssue']).replace(/^export /, ''), { compilerOptions: { target: typescript.ScriptTarget.ES2022 } }).outputText;
   const roomChargeTimeIssue = new Function(issueJs + '\nreturn roomChargeTimeIssue;')();
-  const source = code(readFileSync(join(folioDir, 'room-charge', 'folio-room-charge-dialog.component.ts'), 'utf8'));
+  const source = code(readFileSync(join(folioDir, 'room-charge', 'folio-room-due-dialog.component.ts'), 'utf8'));
   assert.ok(!/new Date\(\)/.test(source), 'không đọc đồng hồ máy trạm');
   assert.match(source, /this\.marks = receiveMarks\(dto\.timeMarks\);/);
   const js = typescript.transpileModule('class Box {\n' + member(source, 'private checkoutIssue(') + '\n}', { compilerOptions: { target: typescript.ScriptTarget.ES2022 } }).outputText;
   const Box = new Function('roomChargeTimeIssue', 'liveServerNow', 'toStamp', js + '\nreturn Box;')(roomChargeTimeIssue, m.liveServerNow, (v) => v);
-  const run = (marks, value, station, tick = 0) => withClocks(tick, station, () => Object.assign(new Box(), { form: {}, timeRoomId: 7, marks, preview: { rows: [{ reservationRoomId: 7, inTime: '2026-11-21T00:10:00' }] } })
+  const run = (marks, value, station, tick = 0) => withClocks(tick, station, () => Object.assign(new Box(), { form: {}, timeKey: 'ROOM_HOUR|7', marks, rows: [{ key: 'ROOM_HOUR|7', row: { reservationRoomId: 7, inTime: '2026-11-21T00:10:00' } }] })
     .checkoutIssue({ value })?.checkoutTime.messageKey ?? null);
   const marks = m.receiveMarks(dto(), 0);
   for (const station of ['2000-01-01T00:00:00', '2030-06-15T23:00:00']) {

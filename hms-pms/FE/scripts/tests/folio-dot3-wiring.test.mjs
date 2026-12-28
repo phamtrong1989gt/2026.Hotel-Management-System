@@ -19,6 +19,7 @@ const SQL3 = join(ROOT, '..', 'scripts', 'sql', '2026-12-01_sso-116_folio-dot-3.
 const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
 const raw = (...p) => readFileSync(join(...p), 'utf8');
 const src = (name) => code(raw(DIR, name));
+const DUE = 'room-charge/folio-room-due-dialog.component';
 const NEW_FILES = ['room-charge/folio-room-charge-dialog.component', 'service-by-room/folio-service-by-room-form.component', 'adjust-after/folio-adjust-after-form.component'];
 
 test('Hai quyền đợt 3: FE khai ⇔ BE [AuthorizePermission] ở FolioController.Ops.cs ⇔ sso-116 đăng ký; script KHÔNG cấp quyền', () => {
@@ -52,13 +53,11 @@ test('Bốn endpoint FE ⇔ route BE (GET RoomChargePreview; POST PostRoomCharge
 test('Nút M1 hiện THEO QUYỀN và mở đúng hộp (cỡ hộp theo screens.yaml: xl / 2xl / fullscreen)', () => {
   const html = code(raw(DIR, 'main', 'folio-main.component.html'));
   const ts = src('main/folio-main.component.ts');
-  // v2.3 #6 (H7): lối vào đợt 3 là MỤC của menu («Ghi khác ▾»; bốn biến thể tiền phòng ở «Tiền phòng ▾» từ 2026-12-11), vẫn gác theo quyền như cũ
+  // v2.3 #6 (H7): lối vào đợt 3 là MỤC của menu («Ghi khác ▾»; tiền phòng của đơn là MỘT nút «Tiền phòng» từ 2026-12-28 — folio-room-due.test.mjs), vẫn gác theo quyền như cũ
   assert.match(html, /@if \(hasRole\(data\.roleKey\.PostService\)\) \{\s*<button mat-menu-item[^>]*\(click\)="openServiceByRoom\(\)"/);
-  assert.match(html, /@if \(hasRole\(data\.roleKey\.PostRoomCharge\)\) \{[\s\S]*?openRoomCharge\(b\)/);
   assert.match(html, /@if \(hasRole\(data\.roleKey\.Adjust\)\) \{\s*(<mat-divider \/>\s*)?<button mat-menu-item[^>]*\(click\)="openAdjustAfter\(\)"/);
-  assert.match(html, /@if \(hasRole\(data\.roleKey\.PostRoomCharge\)\) \{[\s\S]*?@for \(b of roomChargeBindings; track b\) \{\s*<button mat-menu-item[^>]*\(click\)="openRoomCharge\(b\)"/, 'H7: bốn biến thể là mục DỌC của menu');
+  assert.doesNotMatch(html + ts, /roomChargeBindings|openRoomCharge\(|FolioRoomChargeDialogComponent/, 'không còn menu bốn loại tiền phòng');
   assert.match(ts, /openServiceByRoom\(\): void \{\s*if \(!this\.hasRole\(this\.data\.roleKey\.PostService\)\) return;\s*this\.openChild\(FolioServiceByRoomFormComponent, this\.writeData\(\), 'dialog-xl'\)/);
-  assert.match(ts, /openRoomCharge\(bindingCode: string\): void \{\s*if \(!this\.hasRole\(this\.data\.roleKey\.PostRoomCharge\)\) return;\s*this\.openChild\(FolioRoomChargeDialogComponent, \{ \.\.\.this\.writeData\(\), bindingCode \}, 'dialog-2xl'\)/);
   // H6 (ui-design v2.2): nạp điều kiện mở TRƯỚC (openWhenReady) — không thoả ⇒ CHỈ hộp thông báo, KHÔNG mở M21 toàn màn hình; thoả ⇒ mở với kết quả đã nạp (hộp không gọi lại)
   const open = /openAdjustAfter\(\): void \{[\s\S]*?\n  \}\n/.exec(ts)?.[0] ?? '';
   assert.match(open, /^openAdjustAfter\(\): void \{\s*if \(!this\.hasRole\(this\.data\.roleKey\.Adjust\)\) return;/);
@@ -123,7 +122,7 @@ test('Mọi khoá i18n tĩnh dùng ở mẫu / mã mới có ở vi.json và en.
   const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
   const has = (obj, key) => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj) !== undefined;
   const keys = new Set();
-  for (const f of [...NEW_FILES.flatMap((x) => [`${x}.html`, `${x}.ts`]), 'main/folio-main.component.html']) {
+  for (const f of [...[...NEW_FILES, DUE].flatMap((x) => [`${x}.html`, `${x}.ts`]), 'main/folio-main.component.html']) {
     for (const m of raw(DIR, f).matchAll(/'(folio\.[A-Za-z0-9_.-]+)'/g)) if (!m[1].endsWith('.')) keys.add(m[1]);
   }
   assert.ok(keys.size > 40, `đọc được khoá (${keys.size})`);
@@ -134,22 +133,22 @@ test('Mọi khoá i18n tĩnh dùng ở mẫu / mã mới có ở vi.json và en.
   for (const code of ['HOP_LE', 'TRUNG', 'THIEU_GIA', 'THIEU_MOC_GIO', 'CHUA_CO_GIO_RA', 'PHONG_KHONG_CON_CHECKIN', 'CAN_XAC_NHAN_LAI', 'ERR-DAY', 'ERR-BUSY']) {
     assert.ok(has(vi, `folio.rowCode.${code}`) && has(en, `folio.rowCode.${code}`), `mã dòng ${code}`);
   }
-  for (const b of ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT']) assert.ok(has(vi, `folio.roomCharge.variant.${b}`) && has(en, `folio.roomCharge.variant.${b}`));
+  for (const b of ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT']) assert.ok(has(vi, `folio.roomDue.kind.${b}`) && has(en, `folio.roomDue.kind.${b}`));
 });
 
-test('hộp tính tiền phòng: trong Folio của đơn chỉ tính đơn đó; toàn khách sạn CHỈ mở từ nút đầu trang màn Folio, Đóng ngày không còn lối này', () => {
+test('hộp tính tiền phòng toàn khách sạn: LUÔN phạm vi khách sạn, chỉ mở từ nút đầu trang màn Folio; Màn Folio của đơn không mở hộp này, Đóng ngày không còn lối này', () => {
   const dir = new URL('../../src/app/features/main/folio/room-charge/', import.meta.url);
   const ts = readFileSync(new URL('folio-room-charge-dialog.component.ts', dir), 'utf8');
   const html = readFileSync(new URL('folio-room-charge-dialog.component.html', dir), 'utf8');
   assert.doesNotMatch(ts + html, /scopeOrder|setScope|roomCharge\.scope|bookingFilter|applyBooking/);
-  assert.equal([...ts.matchAll(/reservationId: this\.scopeId[,\s]/g)].length, 2, 'hai lần xem trước');
-  assert.match(ts, /buildRoomChargePayload\(this\.data\.bindingCode, lines, page, note, expectedDate, this\.scopeId,/);
-  assert.match(ts, /get scopeId\(\): number \| null \{ return this\.data\.hotelWide \? null : this\.reservationId; \}/);
-  assert.match(ts, /if \(this\.data\.hotelWide\) \{[\s\S]*?key: 'bookingReference'/, 'cột Đơn chỉ khi tính cả khách sạn');
+  assert.equal([...ts.matchAll(/reservationId: null,/g)].length, 2, 'hai lần xem trước, đều cả khách sạn');
+  assert.match(ts, /buildRoomChargePayload\(this\.data\.bindingCode, lines, page, note, expectedDate, null, null, retryOf, ''\)/);
+  assert.match(ts, /key: 'bookingReference', label: 'folio\.roomCharge\.col\.booking'/, 'cột Đơn');
+  assert.doesNotMatch(ts + html, /checkoutTime|enterTime|hotelWide|this\.reservationId/, 'giờ ra và phạm vi một đơn chỉ ở hộp «Tiền phòng»');
   const folio = readFileSync(new URL('../main/folio-main.component.ts', dir), 'utf8');
-  assert.doesNotMatch(folio, /hotelWide/, 'Folio không mở phạm vi khách sạn');
+  assert.doesNotMatch(folio, /folio-room-charge-dialog/, 'Folio không mở phạm vi khách sạn');
   const list = readFileSync(new URL('../folio.component.ts', dir), 'utf8');
-  assert.match(list, /bindingCode: 'ROOM_DAY', hotelWide: true, onChanged: \(\) => this\.searchPage\(\)/);
+  assert.match(list, /bindingCode: 'ROOM_DAY', onChanged: \(\) => this\.searchPage\(\)/);
   assert.match(list, /this\.canChargeRooms \? \[pageBtn\('hotel', this\.translate\.instant\('folio\.menu\.roomChargeHotel'\)[^\n]*role: this\.roleKey\.PostRoomCharge/, 'nút đầu trang theo quyền Folio/PostRoomCharge');
   assert.match(list, /openHotelRoomCharge\(\): void \{\s*if \(!this\.canChargeRooms\) return;/);
   assert.match(list, /super\.ngOnInit\(\);\s*this\.openFromAddress\(\);/, '?reservationId= đọc trước lần tải đầu');

@@ -319,7 +319,7 @@ export interface PostPaymentAllBillsPayload {
 export interface SaveSettingPayload { maxPage: number | null; maxQuantity: number | null; allowManualHourPrice: boolean | null; expectedUpdatedDate: string | null; requestId: string }
 
 // ── Đợt 3 (A-136): tính tiền phòng hàng loạt (F-08-06) · ghi dịch vụ theo số phòng (M7) · điều chỉnh sau Check-out (F-08-08) ──
-/** Mã gán của bốn biến thể tiền phòng hệ thống (R-08-06-4) — cũng là bốn mục của menu «Tiền phòng hệ thống». */
+/** Mã gán của bốn loại tiền phòng hệ thống (R-08-06-4), theo thứ tự liệt kê ở hộp «Tiền phòng». */
 export const FOLIO_ROOM_CHARGE_BINDINGS = ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT'] as const;
 export type FolioRoomChargeBinding = (typeof FOLIO_ROOM_CHARGE_BINDINGS)[number];
 
@@ -331,6 +331,9 @@ export const FOLIO_BATCH_RESULT = { NotProcessed: 0, Processed: 1, Skipped: 2, E
 
 /** Trạng thái lô (`EBatchStatus`, SM-09). */
 export const FOLIO_BATCH_STATUS = { Running: 1, Completed: 2, CompletedWithErrors: 3, StoppedByDayError: 4 } as const;
+
+/** Trần số dòng của một lần tạo ở phạm vi khách sạn (máy chủ tự chia lô). */
+export const FOLIO_BATCH_LINES_MAX = 1000;
 
 /** Mã chống lặp của lô: ≤ 48 ký tự, không «#» (khoá con «mã#k.n» ≤ 64 — DC-08). */
 export const FOLIO_BATCH_REQUEST_ID_MAX = 48;

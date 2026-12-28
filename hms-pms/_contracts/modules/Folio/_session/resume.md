@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- 2026-12-28 (dev «đồng ý, làm theo hướng này luôn đi», decisions #104): «Tiền phòng ▾» ở Màn Folio thành MỘT nút, mở hộp «Tiền phòng» liệt kê sẵn khoản còn thiếu của mọi phòng đang ở trong đơn; hộp cũ chỉ còn cho toàn khách sạn. Chỉ FE. Đã đi qua mọi trạng thái trên màn thật bằng phản hồi giả; CHƯA ghi thật (KS01 dev không có phòng đang ở): khi có đơn đang ở thì bấm thử một lần. Dòng history của lượt này CHƯA ghi: công cụ đòi kết quả /review phía máy chủ, lượt này chỉ sửa FE và chỉ có soát độc lập FE.
 - 2026-12-28 (A-243): quyền mồ côi `Folio/ReplaceTransaction` đã xoá ở SSO dev bằng `sso-146` (decisions #103); máy khác chạy script này sau `sso-099`.
 - 2026-12-28 (dev «có đồng ý», decisions #102, A-242): Phiếu thanh toán đưa cho khách không còn số âm; máy chủ dựng một thân phiếu (`FolioReceiptBuilder` → `FolioReceiptBodyDTO`), bản in PDF và khung xem trước hộp «In phiếu» dùng chung. Sửa nội dung phiếu thì sửa ở `FolioReceiptBuilder.cs` / `FolioReceiptTotalKeys.cs` (nhãn tiếng Việt) + `folio.receipt.*` ở i18n (test `folio-receipt.test.mjs` so hai bên). Hộp «In phiếu» của FE này cần API dựng từ cùng commit trở đi (thân phiếu cũ không đọc được). Dev cho commit 2026-12-28. Chờ dev: ba mục «Phiếu thanh toán đưa cho khách» ở [backlog.md](backlog.md).
 

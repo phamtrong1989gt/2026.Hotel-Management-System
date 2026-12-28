@@ -1,0 +1,83 @@
+<!-- room-charge/folio-room-due-dialog.component.html — hộp «Tiền phòng» của một đơn (form-dialog xl; F-08-06, decisions #104): các khoản còn thiếu của mọi phòng đang ở, tích sẵn khoản ghi được · ô «Giờ ra» của
+     khoản đang mở · Trang + Ghi chú dùng chung. Đã ghi đủ ⇒ một câu, không nút ghi. KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="'folio.roomDue.title' | translate" icon="hotel" [close]="close.bind(this)" [canClose]="confirmClose" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="5" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.roomDue.loadError" [description]="loadMessage" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving || busy">
+      @if (topNote) {
+        <!-- NOFIELD-OK: khoản chưa ghi được / lỗi máy chủ không có field — ô có field thì đặt lên ô -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon aria-hidden="true">{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (!list?.date) {
+        <!-- NOFIELD-OK: điều kiện cả hộp -->
+        <div class="g-note g-note--warn" role="alert"><mat-icon aria-hidden="true">block</mat-icon><span class="g-note__body">{{ 'folio.roomDue.noDate' | translate }}</span></div>
+      } @else {
+        @if (rows.length === 0) {
+          <div class="g-note g-note--info" role="status">
+            <mat-icon aria-hidden="true">{{ emptyKey === 'folio.roomDue.allPosted' ? 'check_circle' : 'info' }}</mat-icon>
+            <span class="g-note__body">{{ emptyKey | translate: { date: (list?.date | date: 'dd/MM/yyyy'), n: list?.already } }}</span>
+          </div>
+        } @else {
+          <p class="g-text--muted g-m-0">
+            {{ 'folio.roomDue.band' | translate: { date: (list?.date | date: 'dd/MM/yyyy'), ref: data.bookingReference, where: whereText } }}@if (list?.already) { · {{ 'folio.roomDue.already' | translate: { n: list?.already } }} }
+          </p>
+          <g-simple-table [columns]="columns" [rows]="rows" [trackBy]="trackDue" caption="folio.roomDue.caption" dense [footer]="{ total: summary.total }"
+                          [footerLabel]="{ key: 'folio.roomDue.picked', params: { n: summary.count } }" footerLabelColumn="item">
+            <ng-template gSimpleHead="pick">
+              <!-- Chọn khoản = công tắc (UL23: không ô tích trong hộp có chân lưu); công tắc đứng riêng (ngModel standalone), nhãn đọc màn hình đặt cạnh. -->
+              <span class="g-sr-only">{{ 'folio.roomDue.pickAll' | translate }}</span><ct-slide-toggle [ngModel]="headState.all" [ngModelOptions]="{ standalone: true }" [disabled]="!headState.any" [attr.title]="'folio.roomDue.pickAll' | translate" (ngModelChange)="toggleAll()" />
+            </ng-template>
+            <ng-template gSimpleCell="pick" [gSimpleCellRows]="rows" let-item>
+              <span class="g-sr-only">{{ 'folio.roomDue.pickAria' | translate: { room: item.row.roomCode ?? '—', item: ('folio.roomDue.kind.' + item.binding | translate) } }}</span><ct-slide-toggle [ngModel]="isPicked(item)" [ngModelOptions]="{ standalone: true }" [disabled]="!canPick(item)" (ngModelChange)="toggle(item)" />
+            </ng-template>
+            <ng-template gSimpleCell="item" [gSimpleCellRows]="rows" let-item>{{ 'folio.roomDue.kind.' + item.binding | translate }}@if (item.binding === 'ROOM_DAY') { {{ list?.date | date: 'dd/MM' }} }</ng-template>
+            <ng-template gSimpleCell="stay" [gSimpleCellRows]="rows" let-item>
+              {{ 'folio.roomDue.in' | translate: { time: (item.row.inTime | date: 'dd/MM HH:mm') } }}
+              @if (item.row.chargedToTime) { · {{ (needsTime(item) && !item.time ? 'folio.roomDue.until' : 'folio.roomDue.out') | translate: { time: (item.row.chargedToTime | date: 'dd/MM HH:mm') } }} }
+              @if (item.row.minutes !== null && item.row.minutes !== undefined) { · {{ 'folio.roomDue.minutes' | translate: { n: item.row.minutes } }} }
+            </ng-template>
+            <ng-template gSimpleCell="total" [gSimpleCellRows]="rows" let-item>
+              <span [class.g-text--strong]="isPicked(item)" [class.g-text--muted]="!canPick(item)" [attr.title]="item.row.total === null || item.row.total === undefined ? null : ('folio.roomCharge.taxTitle' | translate: { tax: money(item.row.totalTax), fee: money(item.row.totalService) })">{{ money(item.row.total) }}</span>
+            </ng-template>
+            <ng-template gSimpleCell="note" [gSimpleCellRows]="rows" let-item>
+              @if (needsTime(item)) {
+                <span class="g-cluster">
+                  @if (item.noFee) { <span class="g-text--sm g-text--muted">{{ 'folio.roomDue.noFee' | translate }}</span> }
+                  @else if (item.row.rowCode === noCheckout) { <span class="g-text--sm g-text--muted">{{ 'folio.roomDue.noCheckout' | translate }}</span> }
+                  @else if (item.row.rowCode) { <span class="g-text--sm g-text--error">{{ item.row.rowMessage || ('folio.rowCode.' + item.row.rowCode | translate) }}</span> }
+                  @if (item.key !== timeKey) {
+                    <g-button size="sm" type="text" icon="schedule" [disabled]="busy" (click)="enterTime(item)">@if (item.time) { {{ 'folio.roomDue.editTime' | translate }} } @else { {{ 'folio.roomDue.enterTime' | translate }} }</g-button>
+                  }
+                </span>
+              } @else if (item.row.rowCode) {
+                <span class="g-text--sm g-text--error">{{ item.row.rowMessage || ('folio.rowCode.' + item.row.rowCode | translate) }}</span>
+              } @else if (item.row.notice) {
+                <span class="g-text--sm g-text--muted">{{ item.row.notice }}</span>
+              }
+            </ng-template>
+          </g-simple-table>
+          @if (timeItem; as item) {
+            <div class="g-form-row g-form-row--3">
+              <ct-field type="datetime" [options]="controlOptions.checkoutTime" [label]="'folio.roomDue.timeLabel' | translate: { room: item.row.roomCode ?? '—' }" [labelTooltip]="'folio.roomDue.timeTip' | translate" />
+              <div><g-button size="sm" type="text" icon="close" (click)="dropTime()">{{ 'folio.roomDue.dropTime' | translate }}</g-button></div>
+            </div>
+          }
+          <div class="g-form-row g-form-row--3">
+            <ct-field type="number" [options]="controlOptions.page" />
+            <ct-field class="g-col-2" type="text" [options]="controlOptions.note" />
+          </div>
+        }
+        @if (unconfiguredText) {
+          <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.roomDue.unconfigured' | translate: { kinds: unconfiguredText } }}</p>
+        }
+      }
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostRoomCharge" [saveApi]="saveApi" [saveLabel]="'folio.roomDue.save' | translate" saveIcon="check" [hideSaveNew]="true" [readonly]="loadState !== 'ready' || rows.length === 0" [loading]="busy" [jumpToInvalid]="true" [closeAction]="footerClose" />

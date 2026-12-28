@@ -177,7 +177,7 @@ Thân hộp chia hai cột (cột trái hẹp cố định, cột phải rộng;
  [Tổng dư nợ 1.250.000] [Tổng thanh toán 3.000.000] [Dịch vụ 450.000] [Tiền phòng 3.800.000] [Phí huỷ 0] [Đền bù 0] [Giảm giá −100.000]
  Tìm [____] Trạng thái [Tất cả v]   | TRANG 1 (DN 1.250.000) | TRANG 2 (DN 0) | HỦY | [👤]
  [=0 (1)] [<0 (0)] [>0 (2)]         | Thêm dịch vụ: [+ Ăn uống] [+ Minibar] [+ Giặt là] [Khác (n) ▾]
- MAIN            DN 0               | [Thanh toán] [Đặt cọc] [Hoàn tiền] [Công nợ] [Thanh toán các bill] [Ghi theo số phòng] [Ghi đền bù] [Giảm giá] [Tiền phòng ▾] [Hành động ▾] [In phiếu]
+ MAIN            DN 0               | [Thanh toán] [Đặt cọc] [Hoàn tiền] [Công nợ] [Thanh toán các bill] [Ghi theo số phòng] [Ghi đền bù] [Giảm giá] [Tiền phòng] [Hành động ▾] [In phiếu]
  ▶ Folio 101  P101 Checkin 1.250.000| Phòng [Tất cả v] Dịch vụ [Tất cả v] Từ [__] Đến [__]
    Folio 102  P102 Booked  0        |  ☐ STT Dịch vụ        Phòng SL  Giá      Tổng       Ngày       Người tạo   [Xem]
  10 Folio / trang  « 1 2 »          |  ☐ 1   Tiền phòng     101   1   800.000  880.000    20/11/2026 hethong     [Xem]

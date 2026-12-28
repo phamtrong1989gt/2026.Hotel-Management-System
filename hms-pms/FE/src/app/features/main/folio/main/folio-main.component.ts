@@ -26,8 +26,8 @@ import type { SimpleTableColumn, SimpleTableRowTone } from '@ui/simple-table';
 import type { StatusChip } from '@ui/status-chips/status-chips.state';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import {
-  FOLIO_CANCELLED_PAGE, FOLIO_CARD_PAGE_SIZE, FOLIO_MAX_SELECTED, FOLIO_PAYMENT_KIND, FOLIO_REFERENT_SPLIT, FOLIO_ROOM_CHARGE_BINDINGS, FOLIO_ROOM_STATUS_KEYS, FOLIO_ROW_PAGE_SIZE, FolioAdjustResultDTO, FolioCardDTO, FolioOverviewDTO, FolioPageTabDTO,
-  FolioMoveMode, FolioPaymentKind, FolioPostContextDTO, FolioServiceOptionDTO, FolioServiceType, FolioServiceTypeTotalDTO, FolioTransactionDTO, FolioTransactionPageDTO,
+  FOLIO_CANCELLED_PAGE, FOLIO_CARD_PAGE_SIZE, FOLIO_MAX_SELECTED, FOLIO_PAYMENT_KIND, FOLIO_REFERENT_SPLIT, FOLIO_ROOM_STATUS_KEYS, FOLIO_ROW_PAGE_SIZE, FolioAdjustResultDTO, FolioCardDTO, FolioOverviewDTO, FolioPageTabDTO,
+  FolioMoveMode, FolioPaymentKind, FolioPostContextDTO, FolioRoomChargePreviewDTO, FolioServiceOptionDTO, FolioServiceType, FolioServiceTypeTotalDTO, FolioTransactionDTO, FolioTransactionPageDTO,
 } from '../folio.model';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { FolioService } from '../folio.service';
@@ -53,7 +53,8 @@ import { FolioSplitFormComponent } from '../split/folio-split-form.component';
 import { canSplit } from '../folio.split.util';
 import { FolioOnBehalfFormComponent } from '../on-behalf/folio-on-behalf-form.component';
 import { FolioPayAllFormComponent } from '../pay-all/folio-pay-all-form.component';
-import { FolioRoomChargeDialogComponent } from '../room-charge/folio-room-charge-dialog.component';
+import { FolioRoomDueDialogComponent } from '../room-charge/folio-room-due-dialog.component';
+import { loadRoomDue } from '../room-charge/folio-room-due.load';
 import { FolioServiceByRoomFormComponent } from '../service-by-room/folio-service-by-room-form.component';
 import { FolioAdjustAfterFormComponent, loadAdjustAfterStart } from '../adjust-after/folio-adjust-after-form.component';
 import { FolioReceiptDialogComponent } from '../receipt/folio-receipt-dialog.component';
@@ -102,8 +103,6 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   readonly maxSelected = FOLIO_MAX_SELECTED;
   readonly cancelledPage = FOLIO_CANCELLED_PAGE;
   readonly paymentKind = FOLIO_PAYMENT_KIND;
-  /** Bốn mục «Tiền phòng hệ thống» (R-08-06-4) — trong menu «Ghi khác ▾» (H7). */
-  readonly roomChargeBindings = FOLIO_ROOM_CHARGE_BINDINGS;
 
   loadState: 'loading' | 'ready' | 'error' = 'loading';
   overview: FolioOverviewDTO | null = null;
@@ -126,6 +125,8 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   conditionReload = 0;
   /** M21 đang nạp điều kiện mở TRƯỚC khi mở hộp (H6) — «Ghi khác ▾» quay, bấm lặp bị bỏ. */
   opening = false;
+  /** Đang nạp khoản tiền phòng còn thiếu trước khi mở hộp (nút «Tiền phòng» báo đang chờ). */
+  roomOpening = false;
 
   /** Cột tab Folio: thẻ đang lọc + Folio đang xem ghim đầu (`pinnedKey`) khi nó không nằm trong danh sách. */
   visibleCards: FolioCardDTO[] = [];
@@ -143,7 +144,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   serviceTypes: FolioServiceType[] = [];
   typeButtons: FolioServiceType[] = [];
   typeMore: FolioServiceType[] = [];
-  /** Loại có NÚT riêng (mọi loại trừ tiền phòng) và dịch vụ ghi tay của loại tiền phòng — mục cuối của «Tiền phòng ▾». */
+  /** Loại có NÚT riêng (mọi loại trừ tiền phòng) và dịch vụ ghi tay của loại tiền phòng — mục của «Ghi khác ▾». */
   otherTypes: FolioServiceType[] = [];
   roomManual: FolioServiceOptionDTO[] = [];
   /** Pha nạp RIÊNG của loại dịch vụ: chậm / lỗi không làm hỏng cả màn (cùng cuộc gọi của ô lọc «Dịch vụ»): khung xương đúng chỗ khi nạp, một dòng báo + «Tải lại» khi lỗi. */
@@ -531,10 +532,8 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   /** Quyền ghi dịch vụ: thiếu quyền ⇒ hàng nút loại ẨN (mục thiếu quyền ẨN, không khoá — ux-global). Bill huỷ / Folio đóng sổ thì hàng HIỆN nhưng KHOÁ kèm lý do ở tooltip (`postState`). */
   get canPostService(): boolean { return this.hasRole(this.data.roleKey.PostService); }
 
-  /** «Tiền phòng ▾» (đầu thanh ghi) có ít nhất một mục người dùng được thấy: bốn biến thể hệ thống tính, hoặc dịch vụ ghi tay của loại tiền phòng. */
-  get roomButtonShown(): boolean {
-    return this.hasRole(this.data.roleKey.PostRoomCharge) || (this.canPostService && this.roomManual.length > 0);
-  }
+  /** Nút «Tiền phòng» (đầu thanh ghi) hiện theo quyền tính tiền phòng. */
+  get roomButtonShown(): boolean { return this.hasRole(this.data.roleKey.PostRoomCharge); }
 
   /** Bảng rỗng của bill ⇒ nút «Thêm dịch vụ ▾» (menu các loại) trong trạng thái rỗng chỉ khi ghi được và đã có loại. */
   get addServiceShown(): boolean {
@@ -722,7 +721,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
         }
         this.serviceTypes = serviceTypesOf(ctx.services);
         ({ types: this.otherTypes, manual: this.roomManual } = splitRoomType(ctx.services, ctx.elsewhereServices ?? [], this.serviceTypes));
-        // «Tiền phòng ▾» chiếm một chỗ ở thanh ghi ⇒ các loại còn lại bớt một nút.
+        // «Tiền phòng» chiếm một chỗ ở thanh ghi ⇒ các loại còn lại bớt một nút.
         ({ buttons: this.typeButtons, more: this.typeMore } = splitTypeButtons(this.otherTypes, this.roomButtonShown ? FOLIO_TYPE_BUTTONS_MAX - 1 : FOLIO_TYPE_BUTTONS_MAX));
         this.typesPhase = 'ready';
         const all = this.translate.instant('folio.filter.all');
@@ -1051,10 +1050,18 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.openChild(FolioServiceByRoomFormComponent, this.writeData(), 'dialog-xl');
   }
 
-  /** M17 tính tiền phòng của một biến thể (quyền PostRoomCharge; phạm vi mặc định «Đơn này» khi mở từ Folio — R-08-06-3). */
-  openRoomCharge(bindingCode: string): void {
-    if (!this.hasRole(this.data.roleKey.PostRoomCharge)) return;
-    this.openChild(FolioRoomChargeDialogComponent, { ...this.writeData(), bindingCode }, 'dialog-2xl');
+  /**
+   * Nút «Tiền phòng»: nạp mọi khoản tiền phòng còn thiếu của đơn TRƯỚC (nút báo đang chờ) rồi mở hộp với danh sách đã có — hộp không nhảy. Nạp lỗi vẫn mở hộp: hộp dùng chính lỗi đó để hiện lỗi + Thử lại.
+   */
+  openRoomDue(): void {
+    if (!this.hasRole(this.data.roleKey.PostRoomCharge) || this.cancelOpening || this.billPending()) return;
+    const turn = this.roleContext.currentDepartment;
+    const read = (res: unknown): FolioRoomChargePreviewDTO | null => (this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res) : null);
+    this.cancelOpening = openWhenReady(loadRoomDue(this.service, this.data.reservationId, read), (ready) => {
+      this.cancelOpening = null;
+      if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
+      this.openChild(FolioRoomDueDialogComponent, { ...this.writeData(), ready }, 'dialog-xl');
+    }, { onBusy: (busy) => { this.roomOpening = busy; this.cdr.markForCheck(); } });
   }
 
   /**

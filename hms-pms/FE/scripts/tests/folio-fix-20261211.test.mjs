@@ -1,6 +1,6 @@
 // =============================================================================
 // folio-fix-20261211.test.mjs — hồi quy FE của đợt sửa lỗi dev duyệt 2026-12-11:
-//   Lỗi 1 (R-08-06-10): hộp «Tính tiền phòng» có ô «Giờ ra» cho phòng thuê giờ / phí về muộn đang thiếu giờ, và GỬI giờ đó khi ghi.
+//   Lỗi 1 (R-08-06-10): ô «Giờ ra» cho phòng thuê giờ / phí về muộn đang thiếu giờ (từ 2026-12-28 ở hộp «Tiền phòng»: folio-room-due.test.mjs), và GỬI giờ đó khi ghi.
 //   Lỗi 2 (R-08-03-41): ô «Trả cho phòng» của hộp thu chi và Thanh toán thay khách.
 //   Giới hạn nói thẳng: KHÔNG dựng component Angular (hàm thuần + kiểm nối dây trên mã nguồn).
 //   Chạy: `node --test scripts/tests/folio-fix-20261211.test.mjs`.
@@ -41,13 +41,6 @@ after(() => cleanups.forEach((c) => c?.()));
 
 // ─────────── Lỗi 1: ô «Giờ ra» ───────────
 
-test('Lỗi 1: một phòng thiếu giờ ⇒ có ô «Giờ ra»; nhiều phòng ⇒ chỉ sau khi bấm «Nhập giờ ra» (thu hẹp)', () => {
-  assert.equal(d.roomChargeTimeRoom({ checkoutRoomId: 7, countAll: 1 }, null), 7);
-  assert.equal(d.roomChargeTimeRoom({ checkoutRoomId: 7, countAll: 3 }, null), null, 'không làm mất các dòng khác');
-  assert.equal(d.roomChargeTimeRoom({ checkoutRoomId: 7, countAll: 3 }, 7), 7);
-  assert.equal(d.roomChargeTimeRoom({ countAll: 1 }, null), null, 'không phải tiền giờ / không thiếu giờ');
-});
-
 test('Lỗi 1: kiểm ô «Giờ ra» — trống, trước giờ vào, sau giờ hiện tại', () => {
   const now = '2026-12-11T15:00';
   assert.equal(d.roomChargeTimeIssue(null, '2026-12-11T09:00:00', now), 'required');
@@ -56,22 +49,20 @@ test('Lỗi 1: kiểm ô «Giờ ra» — trống, trước giờ vào, sau gi�
   assert.equal(d.roomChargeTimeIssue('2026-12-11T15:01', null, now), 'future');
 });
 
-test('Lỗi 1: lệnh ghi một dòng của phòng có ô «Giờ ra» GỬI đúng giờ đó (trước đây luôn null)', () => {
+test('Lỗi 1: lệnh ghi một dòng GỬI đúng giờ ra; lệnh nhiều dòng không bao giờ mang giờ ra', () => {
   const line = { reservationRoomId: 7, expectedTotal: 200000, expectedPriceBasis: null };
-  const time = d.checkoutTimeFor([line], 7, '2026-12-11T15:00');
-  assert.equal(time, '2026-12-11T15:00');
-  assert.equal(d.buildRoomChargePayload('ROOM_HOUR', [line], 1, null, '2026-12-11', 5, time, null, 'r1').checkoutTime, '2026-12-11T15:00');
-  assert.equal(d.checkoutTimeFor([line], null, '2026-12-11T15:00'), null);
-  assert.equal(d.checkoutTimeFor([line, { ...line, reservationRoomId: 8 }], 7, '2026-12-11T15:00'), null, 'nhiều dòng không gửi giờ');
+  const send = (lines) => d.buildRoomChargePayload('ROOM_HOUR', lines, 1, null, '2026-12-11', 5, '2026-12-11T15:00', null, 'r1').checkoutTime;
+  assert.equal(send([line]), '2026-12-11T15:00');
+  assert.equal(send([line, { ...line, reservationRoomId: 8 }]), null);
 });
 
-test('Lỗi 1: nối dây hộp — ô datetime, nút «Nhập giờ ra», xem trước kèm reservationRoomId + checkoutTime, lệnh ghi không còn truyền null', () => {
-  const ts = raw('room-charge', 'folio-room-charge-dialog.component.ts');
-  const html = raw('room-charge', 'folio-room-charge-dialog.component.html');
+test('Lỗi 1: nối dây hộp — ô datetime, nút «Nhập giờ ra», xem trước kèm phòng + giờ, lệnh ghi mang giờ của lô', () => {
+  const ts = raw('room-charge', 'folio-room-due-dialog.component.ts');
+  const html = raw('room-charge', 'folio-room-due-dialog.component.html');
   assert.match(html, /type="datetime" \[options\]="controlOptions\.checkoutTime"/);
-  assert.match(html, /\(click\)="enterTime\(row\)"/);
-  assert.match(ts, /reservationRoomId: this\.timeRoomId \?\? this\.scopeRoomId, checkoutTime:/);
-  assert.match(ts, /buildRoomChargePayload\(this\.data\.bindingCode, lines, page, note, expectedDate, this\.scopeId, checkout, retryOf, ''\)/);
+  assert.match(html, /\(click\)="enterTime\(item\)"/);
+  assert.match(ts, /reservationRoomId: item\.row\.reservationRoomId, checkoutTime: time,/);
+  assert.match(ts, /buildRoomChargePayload\(batch\.binding, batch\.lines, page, note, date, this\.reservationId, batch\.checkoutTime, null, ''\)/);
 });
 
 // ─────────── Lỗi 2: ô «Trả cho phòng» ───────────

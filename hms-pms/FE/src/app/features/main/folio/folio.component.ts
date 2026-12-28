@@ -235,7 +235,7 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
     if (!this.canChargeRooms) return;
     const data: FolioRoomChargeData = {
       reservationId: 0, bookingReference: '', folioKey: null, page: null, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey,
-      bindingCode: 'ROOM_DAY', hotelWide: true, onChanged: () => this.searchPage(),
+      bindingCode: 'ROOM_DAY', onChanged: () => this.searchPage(),
     };
     this.dialog.open(FolioRoomChargeDialogComponent, { data, autoFocus: false, disableClose: true, panelClass: ['dialog-2xl'] });
   }

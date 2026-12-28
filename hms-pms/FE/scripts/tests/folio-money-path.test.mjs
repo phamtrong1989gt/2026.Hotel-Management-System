@@ -428,6 +428,6 @@ test('v2.8: loại chỉ có MỘT dịch vụ ⇒ tự chọn đúng dịch v�
   assert.equal(run({ id: 7 }).value, null);
   assert.equal(run(null).value, null);
   assert.equal(run({ id: 3 }, { id: 2 }).value, null);
-  assert.equal(run({ id: 7 }, null, 3).value, 3, 'mục của «Tiền phòng ▾» ⇒ chọn sẵn đúng dịch vụ đã bấm');
+  assert.equal(run({ id: 7 }, null, 3).value, 3, 'mục dịch vụ ghi tay của loại tiền phòng ⇒ chọn sẵn đúng dịch vụ đã bấm');
   assert.equal(run({ id: 7 }, null, 2).value, null, 'dịch vụ không thuộc loại đã chốt ⇒ bỏ qua');
 });

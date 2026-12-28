@@ -763,7 +763,7 @@ test('dải đầu: «Tiền dịch vụ» gồm tiền phòng, phí huỷ, đ�
   assert.match(html, /\{\{ money\(chargeTotal\) \}\}/);
 });
 
-test('tách tiền phòng khỏi nút loại: loại chứa ROOM_DAY / ROOM_HOUR không có nút riêng, dịch vụ ghi tay của nó vào «Tiền phòng ▾»', () => {
+test('tách tiền phòng khỏi nút loại: loại chứa ROOM_DAY / ROOM_HOUR không có nút riêng, dịch vụ ghi tay của nó tách riêng (mục của «Ghi khác ▾»)', () => {
   const list = [svcOf(1, 11, 'Tiền phòng'), svcOf(2, 13, 'Ăn uống')];
   const elsewhere = [{ serviceTypeId: 11, bindingCode: 'ROOM_DAY' }, { serviceTypeId: 12, bindingCode: 'CANCEL_FEE' }];
   const out = u.splitRoomType(list, elsewhere, u.serviceTypesOf(list));

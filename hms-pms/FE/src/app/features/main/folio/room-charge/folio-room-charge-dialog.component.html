@@ -1,4 +1,4 @@
-<!-- room-charge/folio-room-charge-dialog.component.html — M17 / M19 «Hộp tính tiền phòng» (form-dialog 2xl; F-08-06): dải ngày hệ thống + dịch vụ gán · phòng của ĐƠN đang mở (mở từ nút đầu trang Folio: cả khách sạn, thêm cột Đơn) · chip trạng thái dòng (đếm từ máy chủ) · lưới chọn dòng
+<!-- room-charge/folio-room-charge-dialog.component.html — M17 / M19 hộp «Tính tiền phòng toàn khách sạn» (form-dialog 2xl; F-08-06): dải ngày hệ thống + dịch vụ gán · mọi phòng đang ở của khách sạn · chip trạng thái dòng (đếm từ máy chủ) · lưới chọn dòng
      phân trang máy chủ 50 · Trang + Ghi chú dùng chung · tóm tắt tập chọn. Kết quả: dải đếm + bảng từng dòng + Thử lại / Tiếp tục / Xác nhận lại. KHÔNG SCSS riêng. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="hotel" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -18,7 +18,7 @@
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
         </div>
       }
-      <p class="g-text--muted g-m-0">{{ (data.hotelWide ? 'folio.roomCharge.bandHotel' : 'folio.roomCharge.band') | translate: { date: (preview?.systemDate ?? '') | date: 'dd/MM/yyyy', service: preview?.serviceName ?? '—', ref: data.bookingReference } }}@if (preview?.serviceName) { · {{ 'folio.roomCharge.rates' | translate: { tax: rate(preview?.taxRate), fee: rate(preview?.serviceRate) } }} }</p>
+      <p class="g-text--muted g-m-0">{{ 'folio.roomCharge.bandHotel' | translate: { date: (preview?.systemDate ?? '') | date: 'dd/MM/yyyy', service: preview?.serviceName ?? '—' } }}@if (preview?.serviceName) { · {{ 'folio.roomCharge.rates' | translate: { tax: rate(preview?.taxRate), fee: rate(preview?.serviceRate) } }} }</p>
 
       @if (mode === 'preview') {
         <div class="g-cluster">
@@ -28,16 +28,6 @@
           <g-button size="sm" type="outlined" icon="done_all" [disabled]="!preview?.canCommit" (click)="selectAllByFilter()">{{ 'folio.roomCharge.selectAll' | translate: { n: preview?.countValid ?? 0 } }}</g-button>
           <g-button size="sm" type="text" [disabled]="picks.size === 0" (click)="clearPicks()">{{ 'folio.roomCharge.clear' | translate }}</g-button>
         </div>
-        @if (scopeRoomId !== null) {
-          <div class="g-cluster">
-            <g-button size="sm" type="text" icon="arrow_back" [disabled]="saving" (click)="leaveRoom()">{{ 'folio.roomCharge.allRooms' | translate }}</g-button>
-          </div>
-        }
-        @if (timeRoomId !== null) {
-          <div class="g-form-row g-form-row--3">
-            <ct-field type="datetime" [options]="controlOptions.checkoutTime" [labelTooltip]="'folio.roomCharge.checkoutTimeTip' | translate" />
-          </div>
-        }
         @if ((preview?.rows?.length ?? 0) === 0) {
           <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.empty' | translate }}</span></div>
         } @else {
@@ -50,9 +40,6 @@
                 @if (!row.rowCode) {
                   <span class="g-badge g-badge--success">{{ 'folio.roomCharge.valid' | translate }}</span>
                 } @else {
-                  @if (row.rowCode === 'CHUA_CO_GIO_RA' && timeRoomId === null) {
-                    <g-button size="sm" type="text" icon="schedule" (click)="enterTime(row)">{{ 'folio.roomCharge.enterTime' | translate }}</g-button>
-                  }
                   <span class="g-badge" [class.g-badge--warn]="row.rowCode === 'TRUNG' || row.rowCode === 'CHUA_CO_GIO_RA'" [class.g-badge--error]="row.rowCode !== 'TRUNG' && row.rowCode !== 'CHUA_CO_GIO_RA'">{{ ('folio.rowCode.' + row.rowCode) | translate }}</span>
                 }
               </span>
@@ -71,7 +58,7 @@
           </div>
           <p class="g-m-0" role="status">{{ 'folio.roomCharge.picked' | translate: { n: summary.count, total: money(summary.total), batches: summary.batches } }}</p>
           @if (overLimit) {
-            <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.overLimit' | translate: { max: preview?.maxRowsPerBatch ?? 100 } }}</span></div>
+            <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.overLimit' | translate: { max: maxLines } }}</span></div>
           }
         }
       } @else {

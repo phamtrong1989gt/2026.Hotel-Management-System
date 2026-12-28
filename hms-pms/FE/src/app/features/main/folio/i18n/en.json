@@ -948,7 +948,6 @@
     "roomCharge": {
       "title": "Room charges",
       "loadError": "Could not load room charges",
-      "band": "System date {{date}} · Service: {{service}} · Booking {{ref}}",
       "bandHotel": "Business date {{date}} · Service: {{service}} · Whole hotel",
       "chip": {
         "all": "All",
@@ -976,7 +975,7 @@
       "next": "Next page",
       "pageOf": "Page {{page}}/{{pages}} · {{total}} rows",
       "picked": "{{n}} rows selected · estimated total {{total}} · {{batches}} batches",
-      "overLimit": "One booking allows at most {{max}} rows per batch — deselect rows or choose «Whole hotel»",
+      "overLimit": "At most {{max}} rows each time — remove some rows",
       "create": "Create transactions",
       "confirmTitle": "Create room charges",
       "confirmMessage": "{{n}} rows selected, estimated total {{total}}; create them? (system date {{date}}, {{batches}} batches)",
@@ -985,16 +984,57 @@
       "dayStopped": "The system date changed and the batch stopped; press «Continue» to confirm the new date",
       "reconfirm": "Reconfirm {{n}} rows",
       "backToPreview": "Back to preview",
-      "variant": {
-        "ROOM_DAY": "Per night",
-        "ROOM_HOUR": "Per hour",
+      "rates": "Tax rate {{tax}} · Service charge {{fee}}"
+    },
+    "roomDue": {
+      "title": "Room charge",
+      "caption": "Room charges still to post for this booking",
+      "loadError": "Could not load the room charges",
+      "noDate": "The hotel has no system date yet, so room charges cannot be calculated",
+      "band": "System date {{date}} · Booking {{ref}} · Posting to {{where}}",
+      "eachRoom": "each room's own Folio",
+      "already": "{{n}} already posted",
+      "allPosted": "Room charges for {{date}} are fully posted ({{n}} items).",
+      "none": "This booking has no room charge to post for {{date}}.",
+      "noneConfigured": "On {{date}} nothing is left to post for the charge types that have a service assigned.",
+      "unconfigured": "Not calculated because no service is assigned: {{kinds}}.",
+      "kind": {
+        "ROOM_DAY": "Night charge",
+        "ROOM_HOUR": "Hourly charge",
         "EAL_IN": "Early check-in fee",
         "EAL_OUT": "Late check-out fee"
       },
-      "rates": "Tax rate {{tax}} · Service charge {{fee}}",
-      "checkoutTimeTip": "Departure time used for the charge; defaults like the check-out dialog, editable (not before arrival, not after now).",
-      "enterTime": "Enter departure time",
-      "allRooms": "Back to all rooms"
+      "col": {
+        "pick": "Select",
+        "room": "Room",
+        "item": "Item",
+        "stay": "Time",
+        "total": "Amount",
+        "note": "Note"
+      },
+      "in": "In {{time}}",
+      "out": "out {{time}}",
+      "until": "estimated to {{time}}",
+      "minutes": "{{n}} min",
+      "pickAll": "Select every postable item",
+      "pickAria": "Select {{item}} for room {{room}}",
+      "picked": "{{n}} items selected",
+      "count": "{{n}} room charge items",
+      "noCheckout": "No check-out time yet",
+      "noFee": "No fee for this check-out time",
+      "enterTime": "Enter check-out time",
+      "editTime": "Change check-out time",
+      "dropTime": "Remove check-out time",
+      "timeLabel": "Check-out time, room {{room}}",
+      "timeTip": "Time used to calculate the charge; defaults as in the check-out box and can be changed (not before check-in, not after now).",
+      "save": "Post room charge",
+      "nothingPicked": "Select at least one item",
+      "posted": "{{n}} room charge items posted · {{total}}",
+      "postedElsewhere": "{{n}} items were already posted by someone else.",
+      "leftLine": "Not posted, room {{room}} · {{item}}: {{why}}.",
+      "dayChanged": "The system date has changed. Review the items, then post again.",
+      "lost": "No result was received, so it is unclear which charges were posted. Check the list before posting again.",
+      "replayed": "The previous attempt already has a result. The list below shows what is still to post."
     },
     "batch": {
       "summary": "Posted {{processed}} · Skipped {{skipped}} · Errors {{errors}} · Not processed {{pending}}",
@@ -1221,7 +1261,7 @@
       "elsewhere": {
         "title": "Posted elsewhere",
         "compensation": "Opens the compensation box",
-        "roomCharge": "Posted in system room charges",
+        "roomCharge": "Post with the Room charge button",
         "cancelFee": "Posted on cancel / no-show",
         "discount": "Opens the discount box"
       },

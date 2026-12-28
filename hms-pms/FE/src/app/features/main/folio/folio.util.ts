@@ -984,7 +984,7 @@ export function serviceTypesOf(services: readonly Pick<FolioServiceOptionDTO, 's
 
 /**
  * Tách TIỀN PHÒNG khỏi dãy nút loại (dev 2026-12-11: «tiền phòng hệ thống nên để lên trên … tiền phòng kia ko cần nữa»): loại tiền phòng = loại chứa dịch vụ gán ROOM_DAY / ROOM_HOUR
- * (ngữ cảnh trả chúng ở `elsewhereServices`). `types` = các loại còn lại (mỗi loại một nút) · `manual` = dịch vụ ghi tay của loại tiền phòng (vd «Phụ thu thêm người») — nằm trong «Tiền phòng ▾».
+ * (ngữ cảnh trả chúng ở `elsewhereServices`). `types` = các loại còn lại (mỗi loại một nút) · `manual` = dịch vụ ghi tay của loại tiền phòng (vd «Phụ thu thêm người») — nằm trong «Ghi khác ▾».
  */
 export function splitRoomType<T extends Pick<FolioServiceOptionDTO, 'serviceTypeId'>>(
   services: readonly T[], elsewhere: readonly { serviceTypeId: number; bindingCode?: string | null }[], types: readonly FolioServiceType[],

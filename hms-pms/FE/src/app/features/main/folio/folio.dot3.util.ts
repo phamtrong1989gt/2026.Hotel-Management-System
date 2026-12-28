@@ -5,7 +5,7 @@
 //   (4) F-08-08 (M21): dòng từ giao dịch đã chọn, dòng cân gợi ý theo bill, đủ điều kiện xác nhận (mọi bill về 0);
 //   (5) M5 «Lưu và thêm mới» GIỮ dịch vụ / phòng / Folio / trang, đặt lại số lượng 1, giá niêm yết, chiết khấu 0 (BR-M08-047, R-08-02-17).
 import {
-  AdjustAfterPayload, FOLIO_BATCH_REQUEST_ID_MAX, FOLIO_BATCH_RESULT, FOLIO_BATCH_STATUS, FOLIO_ROW_CODES, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO,
+  AdjustAfterPayload, FOLIO_BATCH_LINES_MAX, FOLIO_BATCH_REQUEST_ID_MAX, FOLIO_BATCH_RESULT, FOLIO_BATCH_STATUS, FOLIO_ROW_CODES, FolioAdjustBalancePayload, FolioAdjustLinePayload, FolioAdjustResultDTO,
   FolioBatchResultDTO, FolioBatchRowDTO, FolioRoomChargeLinePayload, FolioRoomChargePreviewDTO, FolioRoomChargeRowDTO, FolioServiceByRoomLinePayload, FolioServiceOptionDTO, FolioTransactionDTO, PostRoomChargePayload,
   PostServiceByRoomPayload,
 } from './folio.model';
@@ -72,10 +72,8 @@ export function pickSummary(picks: ReadonlyMap<number, RoomChargePick>, perBatch
   return { count: list.length, total: list.reduce((s, p) => s + p.total, 0), batches: Math.ceil(list.length / size) };
 }
 
-/** Phạm vi một đơn vượt CF-10 dòng ⇒ máy chủ chặn ERR-LIMIT (R-08-06-23): khoá nút sớm. Phạm vi khách sạn tự chia lô. */
-export function pickOverLimit(count: number, perBatch: number, scopeOrder: boolean, hardMax = 1000): boolean {
-  return count > hardMax || (scopeOrder && count > perBatch);
-}
+/** Quá trần một lần tạo ở phạm vi khách sạn (máy chủ tự chia lô dưới trần này) — khoá nút sớm. */
+export function pickOverLimit(count: number): boolean { return count > FOLIO_BATCH_LINES_MAX; }
 
 /** Dòng của lệnh theo thứ tự phòng-đơn tăng dần (cùng thứ tự máy chủ chạy). */
 export function pickLines(picks: ReadonlyMap<number, RoomChargePick>): FolioRoomChargeLinePayload[] {
@@ -92,26 +90,12 @@ export function buildRoomChargePayload(
   return { bindingCode, reservationId, checkoutTime: lines.length === 1 ? checkoutTime : null, page, note: cleanNote, lines: lines.map((l) => ({ ...l })), retryOfRequestId: retryOf, expectedDate, requestId };
 }
 
-/**
- * Phòng-đơn cần ô «Giờ ra» (R-08-06-10): máy chủ chỉ ra ĐÚNG MỘT phòng thiếu giờ (`checkoutRoomId`) VÀ hộp đang thu hẹp vào một phòng hoặc phạm vi chỉ có một dòng.
- * Nhiều phòng ⇒ null (bấm «Nhập giờ ra» trên dòng để thu hẹp), tránh làm mất các dòng khác.
- */
-export function roomChargeTimeRoom(dto: { checkoutRoomId?: number | null; countAll: number }, scopeRoomId: number | null): number | null {
-  const id = dto.checkoutRoomId ?? null;
-  return id !== null && (scopeRoomId !== null || dto.countAll <= 1) ? id : null;
-}
-
 /** Lỗi ô «Giờ ra» (chuỗi «yyyy-MM-ddTHH:mm»): trống · trước giờ vào · sau «bây giờ» (cùng cận với máy chủ — máy chủ kiểm lại). */
 export function roomChargeTimeIssue(stamp: string | null, inTime: string | null | undefined, now: string): 'required' | 'before' | 'future' | null {
   if (!stamp) return 'required';
   const at = stamp.slice(0, 16);
   if (inTime && at < inTime.slice(0, 16).replace(' ', 'T')) return 'before';
   return at > now.slice(0, 16) ? 'future' : null;
-}
-
-/** Giờ ra gửi kèm lệnh ghi: CHỈ khi lệnh có đúng một dòng và đó là phòng đang có ô «Giờ ra». */
-export function checkoutTimeFor(lines: readonly FolioRoomChargeLinePayload[], timeRoomId: number | null, stamp: string | null): string | null {
-  return lines.length === 1 && lines[0].reservationRoomId === timeRoomId ? stamp : null;
 }
 
 /** Mã lô hợp lệ với máy chủ (≤ 48, không «#»). */

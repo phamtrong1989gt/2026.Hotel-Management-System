@@ -17,9 +17,10 @@
 #   (S1) Id nội bộ không còn trên chữ chính: kết quả lô (M7, M17) hiện «Phòng» (số phòng) + «Folio» («P.103 · Folio 10» / «Sổ quỹ chung»), «MAIN» → «Sổ quỹ chung», dòng gốc (M21) «Minibar · 12/12/2026 · 50.000», bảng huỷ / chuyển (M13, M15, M16) bỏ cột Mã, câu vướng nêu TÊN dòng
 #   (mã RECEIVABLE_ALLOCATED có câu riêng khi mọi khối cùng loại; DEBT_NEGATIVE_AFTER_CANCEL dùng câu máy chủ có số tiền — decisions #91), chi tiết giao dịch (M2) bỏ Id khỏi tiêu đề / nút, «Loại liên kết» bằng chữ, bỏ dòng «Ca» (chưa có tên ca trong DTO), cột «Mã và thông điệp» → «Ghi chú»;
 #   (S2) thuế suất / phí phục vụ qua folioRate, bỏ «đồng» sau số; (S3) một số một tên: «Tiền DV» · «Tiền thanh toán» · «Còn nợ» · «Giảm giá»; (S4) mọi bảng có ô nhập / công tắc có [trackBy] khoá thật; (S11) bỏ khoá chữ và nhánh mã AMOUNT_ZERO của «Điều chỉnh một phần», «Tiền mặt (Tiền mặt)», chính tả Huỷ / Xoá.
+# [dev 2026-12-28, decisions #104] «Tiền phòng ▾» thành MỘT nút «Tiền phòng»: mở FolioRoomDueDialog (khoản còn thiếu của mọi phòng đang ở trong đơn, cả bốn biến thể, tích sẵn); «Phụ thu thêm người» và dịch vụ ghi tay khác của loại Tiền phòng sang «Ghi khác ▾». FolioRoomChargeDialog chỉ còn phạm vi toàn khách sạn.
 module: Folio
 
-screenCount: 23
+screenCount: 24
 
 uxBrief: "Thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ / thanh toán / đặt cọc / hoàn tiền / công nợ, đền bù, giảm giá, huỷ giao dịch và nhập thông tin khách của bill."
 
@@ -374,13 +375,31 @@ screens:
         nodes:
           - { field: page, control: number }
 
-  # ─── M17 / M19: Hộp Tính tiền phòng (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; tiêu đề theo biến thể R-08-06-21) — dải Ngày hệ thống · Dịch vụ gán · (từ hộp Check-out) Giờ ra tính tiền; phạm vi theo nơi mở: Folio = đơn đang mở, Đóng ngày = cả khách sạn kèm cột Đơn, hộp không cho đổi (dev 2026-12-11, #73 #75);
+  # ─── Hộp «Tiền phòng» của đơn (form-dialog xl; dev 2026-12-28, decisions #104, F-08-06 M0) — mở từ nút «Tiền phòng» của M1 (quyền PostRoomCharge): khoản còn thiếu của mọi phòng đang ở trong đơn, gộp bốn biến thể (bốn lượt RoomChargePreview, lấy hết trang); một loại lỗi ⇒ cả hộp báo lỗi + «Thử lại»;
+  #     bảng g-simple-table dense: công tắc chọn (UL23) · Phòng · Khoản · Thời gian · Thành tiền · Ghi chú, tích sẵn khoản ghi được, chân bảng «Đã chọn n khoản» + tổng; khoản thiếu giờ ra có «Nhập giờ ra» (ô checkoutTime chỉ hiện khi đang nhập, máy chủ tính lại đúng khoản đó); loại chưa gán dịch vụ nêu ở một dòng chữ mờ;
+  #     «Ghi tiền phòng» hỏi lại MỘT lần rồi gửi lần lượt mỗi loại một lệnh PostRoomCharge (khoản có giờ ra nhập tay một lệnh riêng), mỗi lệnh một RequestId; ghi hết ⇒ đóng, còn khoản chưa ghi ⇒ nói rõ + nạp lại danh sách. Đã ghi đủ / không có khoản ⇒ một câu, không nút ghi ───
+  - name: FolioRoomDueDialog
+    type: form-dialog
+    ui: { goal: "Thấy ngay các khoản tiền phòng còn thiếu của đơn và ghi một lần.", emphasis: [page, note] }
+    mode: create
+    dialog: { size: xl, variant: primary }
+    dto: FolioRoomChargePreviewDTO
+    command: PostFolioRoomChargeCommand
+    uses: [RoomChargePreview, PostRoomCharge]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: checkoutTime, control: datetime }   # «Giờ ra phòng …» của khoản đang nhập (R-08-06-10); cận tương lai theo timeMarks của máy chủ (A-233)
+          - { field: page, control: number }
+          - { field: note, control: text }
+
+  # ─── M17 / M19: Hộp Tính tiền phòng TOÀN khách sạn (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; tiêu đề theo biến thể R-08-06-21) — dải Ngày hệ thống · Dịch vụ gán; chỉ mở từ nút đầu trang danh sách Folio, luôn có cột Đơn (dev 2026-12-12 #81; dev 2026-12-28 #104: phạm vi một đơn chuyển sang FolioRoomDueDialog);
   #     chip Tất cả · Hợp lệ · Lỗi · Trùng (đếm từ máy chủ); lưới chọn dòng phân trang máy chủ 50 (dòng chỉ xem / lỗi / trùng không chọn được); «Chọn tất cả N dòng khớp bộ lọc» (SelectAll); Trang + Ghi chú dùng chung; «Tạo giao dịch» mở M18;
   #     Kết quả: Đã ghi · Bỏ qua do trùng · Cần xác nhận lại · Lỗi · Chưa xử lý; «Thử lại N dòng lỗi» / «Tiếp tục» (RetryOfRequestId + RequestId mới) · «Xác nhận lại N dòng» = lô MỚI ───
   # [dev 2026-12-24, S1a + S2 + S4] Cột «Phòng» (số phòng, bỏ Id phòng-đơn) · «Folio» («P.103 · Folio 10» / «Sổ quỹ chung») · «Ghi chú» (thay «Mã và thông điệp»); thuế suất / phí phục vụ «8,5%» qua folioRate; bảng khoá dòng theo phòng-đơn.
   - name: FolioRoomChargeDialog
     type: form-dialog
-    ui: { goal: "Tính và ghi tiền phòng hệ thống cho nhiều phòng-đơn đang ở theo một biến thể.", emphasis: [page, note] }
+    ui: { goal: "Tính và ghi tiền phòng theo ngày cho mọi phòng đang ở của khách sạn.", emphasis: [page, note] }
     mode: create
     dialog: { size: 2xl, variant: primary }
     dto: FolioRoomChargePreviewDTO
@@ -390,7 +409,6 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: checkoutTime, control: datetime }   # [2026-12-11] «Giờ ra» của một phòng thuê giờ / phí về muộn (R-08-06-10); A-233: cận tương lai theo timeMarks của máy chủ
           - { field: page, control: number }
           - { field: note, control: textarea, rows: 2 }
 

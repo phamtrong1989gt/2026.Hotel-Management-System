@@ -948,7 +948,6 @@
     "roomCharge": {
       "title": "Tính tiền phòng",
       "loadError": "Không tải được bảng tính tiền phòng",
-      "band": "Ngày hệ thống {{date}} · Dịch vụ: {{service}} · Đơn {{ref}}",
       "bandHotel": "Ngày hệ thống {{date}} · Dịch vụ: {{service}} · Toàn khách sạn",
       "chip": {
         "all": "Tất cả",
@@ -976,7 +975,7 @@
       "next": "Trang sau",
       "pageOf": "Trang {{page}}/{{pages}} · {{total}} dòng",
       "picked": "Đã chọn {{n}} dòng · tổng tạm tính {{total}} · {{batches}} lô",
-      "overLimit": "Phạm vi một đơn tối đa {{max}} dòng mỗi lô — bỏ bớt dòng hoặc chọn «Toàn khách sạn»",
+      "overLimit": "Mỗi lần tạo tối đa {{max}} dòng — hãy bỏ bớt dòng",
       "create": "Tạo giao dịch",
       "confirmTitle": "Tạo giao dịch tiền phòng",
       "confirmMessage": "Đã chọn {{n}} dòng, tổng tạm tính {{total}}; bạn có muốn tạo không? (ngày hệ thống {{date}}, chạy {{batches}} lô)",
@@ -985,16 +984,57 @@
       "dayStopped": "Ngày hệ thống đã đổi, lô dừng; bấm «Tiếp tục» để xác nhận ngày mới",
       "reconfirm": "Xác nhận lại {{n}} dòng",
       "backToPreview": "Về xem trước",
-      "variant": {
-        "ROOM_DAY": "Theo ngày đêm",
-        "ROOM_HOUR": "Theo giờ",
+      "rates": "Thuế suất {{tax}} · Phí phục vụ {{fee}}"
+    },
+    "roomDue": {
+      "title": "Tiền phòng",
+      "caption": "Các khoản tiền phòng còn thiếu của đơn",
+      "loadError": "Không tải được các khoản tiền phòng",
+      "noDate": "Khách sạn chưa có ngày hệ thống nên chưa tính được tiền phòng",
+      "band": "Ngày hệ thống {{date}} · Đơn {{ref}} · Ghi vào {{where}}",
+      "eachRoom": "Folio của từng phòng",
+      "already": "Đã ghi trước đó {{n}} khoản",
+      "allPosted": "Đã ghi đủ tiền phòng ngày {{date}} ({{n}} khoản).",
+      "none": "Ngày {{date}} đơn này không có khoản tiền phòng nào cần ghi.",
+      "noneConfigured": "Ngày {{date}} không còn khoản nào cần ghi ở các loại đã gán dịch vụ.",
+      "unconfigured": "Không tính được vì chưa gán dịch vụ: {{kinds}}.",
+      "kind": {
+        "ROOM_DAY": "Tiền đêm",
+        "ROOM_HOUR": "Tiền giờ",
         "EAL_IN": "Phí Check-in sớm",
         "EAL_OUT": "Phí Check-out muộn"
       },
-      "rates": "Thuế suất {{tax}} · Phí phục vụ {{fee}}",
-      "checkoutTimeTip": "Giờ trả dùng để tính tiền; mặc định như hộp Check-out, sửa được (không trước giờ vào, không sau giờ hiện tại).",
+      "col": {
+        "pick": "Chọn",
+        "room": "Phòng",
+        "item": "Khoản",
+        "stay": "Thời gian",
+        "total": "Thành tiền",
+        "note": "Ghi chú"
+      },
+      "in": "Vào {{time}}",
+      "out": "ra {{time}}",
+      "until": "tạm tính tới {{time}}",
+      "minutes": "{{n}} phút",
+      "pickAll": "Chọn mọi khoản ghi được",
+      "pickAria": "Chọn {{item}} phòng {{room}}",
+      "picked": "Đã chọn {{n}} khoản",
+      "count": "{{n}} khoản tiền phòng",
+      "noCheckout": "Chưa có giờ ra",
+      "noFee": "Giờ ra này không phát sinh phí",
       "enterTime": "Nhập giờ ra",
-      "allRooms": "Về danh sách mọi phòng"
+      "editTime": "Sửa giờ ra",
+      "dropTime": "Bỏ giờ ra",
+      "timeLabel": "Giờ ra phòng {{room}}",
+      "timeTip": "Giờ trả dùng để tính tiền; mặc định như hộp Check-out, sửa được (không trước giờ vào, không sau giờ hiện tại).",
+      "save": "Ghi tiền phòng",
+      "nothingPicked": "Hãy chọn ít nhất một khoản",
+      "posted": "Đã ghi {{n}} khoản tiền phòng · {{total}}",
+      "postedElsewhere": "{{n}} khoản đã có người ghi trước.",
+      "leftLine": "Chưa ghi phòng {{room}} · {{item}}: {{why}}.",
+      "dayChanged": "Ngày hệ thống đã đổi, hãy xem lại các khoản rồi ghi tiếp.",
+      "lost": "Chưa nhận được kết quả ghi nên chưa rõ khoản nào đã ghi. Hãy xem lại danh sách trước khi ghi tiếp.",
+      "replayed": "Lần ghi trước đã có kết quả. Danh sách dưới đây là các khoản còn thiếu."
     },
     "batch": {
       "summary": "Đã ghi {{processed}} · Bỏ qua {{skipped}} · Lỗi {{errors}} · Chưa xử lý {{pending}}",
@@ -1221,7 +1261,7 @@
       "elsewhere": {
         "title": "Ghi ở chỗ khác",
         "compensation": "Mở hộp Ghi đền bù",
-        "roomCharge": "Ghi ở Tiền phòng hệ thống",
+        "roomCharge": "Ghi ở nút Tiền phòng",
         "cancelFee": "Ghi khi Huỷ đơn / NoShow",
         "discount": "Mở hộp Giảm giá"
       },

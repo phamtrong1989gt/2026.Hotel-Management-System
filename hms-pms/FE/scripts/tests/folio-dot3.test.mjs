@@ -1,6 +1,6 @@
 // =============================================================================
 // folio-dot3.test.mjs — canh HÀM THUẦN của module Folio ĐỢT 3 (src/app/features/main/folio/folio.dot3.util.ts, #31, A-136):
-//   (1) tập chọn tiền phòng (M17): chỉ dòng chọn được, đảo chọn, «chọn tất cả theo bộ lọc», tổng tạm tính + số lô, trần lô phạm vi đơn, thân lệnh (đủ trường, thứ tự phòng-đơn);
+//   (1) tập chọn tiền phòng (M17): chỉ dòng chọn được, đảo chọn, «chọn tất cả theo bộ lọc», tổng tạm tính + số lô, trần một lần tạo, thân lệnh (đủ trường, thứ tự phòng-đơn);
 //   (2) kết quả lô (M19 / M7): đếm, Thử lại / Tiếp tục, dòng «Cần xác nhận lại» = lô mới với số tiền MỚI; mã lô ≤ 48 không «#»;
 //   (3) M7: xác nhận chỉ khi đã xem trước ĐÚNG bảng đang nhập và không còn dòng Chặn; (4) F-08-08: dòng từ giao dịch đã chọn, dòng cân gợi ý, xác nhận khi mọi bill về 0 + có lý do;
 //   (5) M5 «Lưu và thêm mới» GIỮ dịch vụ / phòng / Folio / trang (BR-M08-047). Biên hai phía (lessons #29) để đột biến làm test ĐỎ.
@@ -53,12 +53,9 @@ test('Tóm tắt: số dòng, tổng tạm tính, số lô CF-10 (biên chia h�
   assert.equal(d.pickSummary(new Map(), 100).batches, 0);
 });
 
-test('Trần lô: phạm vi đơn vượt CF-10 ⇒ chặn; bằng CF-10 thì được; phạm vi khách sạn chỉ chặn trên 1000', () => {
-  assert.equal(d.pickOverLimit(100, 100, true), false);
-  assert.equal(d.pickOverLimit(101, 100, true), true);
-  assert.equal(d.pickOverLimit(101, 100, false), false);
-  assert.equal(d.pickOverLimit(1000, 100, false), false);
-  assert.equal(d.pickOverLimit(1001, 100, false), true);
+test('Trần một lần tạo ở phạm vi khách sạn: 1000 dòng thì được, 1001 thì chặn', () => {
+  assert.equal(d.pickOverLimit(1000), false);
+  assert.equal(d.pickOverLimit(1001), true);
 });
 
 test('Thân lệnh Commit: dòng theo phòng-đơn tăng dần, mang số tiền + cơ sở giá đang hiện, đủ trường; giờ ra chỉ khi MỘT dòng', () => {
