@@ -248,6 +248,7 @@
 | A-240 | 2026-12-28 | ✅ | Dashboard: lũy kế Công suất, ADR, RevPAR của tháng khách sạn bắt đầu hoạt động tính từ ngày đó |  |
 | A-241 | 2026-12-28 | ✅ | Ngừng dùng danh mục đang được việc chưa xong dùng: vẫn cho ngừng, nêu số đang mở và bắt xác nhận | A-238 |
 | A-242 | 2026-12-28 | ✅ | Phiếu thanh toán Folio là giấy đưa cho KHÁCH: không con số nào âm, chữ là chữ của khách | A-232 |
+| A-244 | 2026-12-28 | ✅ | Màn «Báo cáo» có đủ hai báo cáo còn thiếu: «Kiểm soát nội bộ» và «Đối chiếu doanh thu và hoá đơn» | A-219, A-222 |
 
 ## Q — câu hỏi còn mở (2; 73 đã đóng không liệt kê — dùng `get Q-nn`)
 | # | Ngày | Tiêu đề | Liên quan |

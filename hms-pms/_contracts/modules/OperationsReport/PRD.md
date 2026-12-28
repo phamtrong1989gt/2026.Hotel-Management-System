@@ -19,7 +19,7 @@ Lễ tân, Kế toán và Quản lý khách sạn xem số liệu vận hành c�
 | M7 | Báo cáo tồn kho | F-15-09 | GetStock · Export · Print |
 | M8 | Hộp biến động kho của sản phẩm | F-15-09 | GetStockMovements |
 | M9 | Dashboard của quản lý khách sạn (ô số, 7 ngày, 14 đêm tới, dịch vụ doanh thu cao, phòng trống đêm mai, khách đến và đi, tình trạng phòng, cần chú ý; tiền chỉ khi có quyền `RevenueReport/Index`) | F-15-10 | GetDashboard · GetOverview (tự nạp, song song; không Xuất / In) |
-| M10 | Kiểm soát nội bộ (hai bảng) | F-15-12 | GetInternalControl · Export (không In) |
+| M10 | Kiểm soát nội bộ (hai bảng) | F-15-12 | GetInternalControl · Export (không In; bản in ở màn «Báo cáo», R-15-12-39) |
 
 Mở màn KHÔNG tự chạy báo cáo (R-15-05-50, R-15-06-34, R-15-07-31, R-15-09-32, UI-15-12-3) — trừ Dashboard tự nạp (R-15-10-6).
 

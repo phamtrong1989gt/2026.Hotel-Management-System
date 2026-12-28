@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `37b15bd12cad646e`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `b38cf07396e73300`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 17 endpoint · screens 9 màn) · BE ≈ 45 tệp mới (+1 dòng DI PmsModule) · 7 export.json · sso-110 + sso-132 (đã chạy HMS.SSO dev; hai quyền Reconciliation chưa cấp vai trò nào) · test 7 tệp · FE 29 tệp `features/main/revenue-report/` + 7 route + 2 test node (nợ UI: `../ui-debt.md`)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-28) «Đối chiếu doanh thu và hoá đơn» đã có bản DevExpress ở màn «Báo cáo» (decisions #29, A-244, R-15-11-35); đã xem PDF thật do Report Service dựng, CHƯA mở trên màn thật. Máy chủ cần chạy `scripts/sql/2026-12-28_report-center-seed-bo-sung.sql`. Vai trò cần `RevenueReport/Reconciliation` mới thấy báo cáo này.
 - (2026-12-27) Báo cáo mở từ Dashboard bằng địa chỉ / F5 không còn về trống (`shared/report-drill.util.ts`, OperationsReport decisions #41). Đã commit 27/12 cùng đợt Dashboard một trang.
 - (2026-12-24) Đợt review UX: khoá Xuất / In khi ô lọc đã đổi; nhận `?date=` từ Dashboard vận hành; «Ca {{n}}», «Doanh thu ghi sổ», thuế «8%», «đ» ở Night Audit. Cần ghi history sau review độc lập.
 - (2026-12-21) Logo khách sạn đã lên mọi bản in (Hotel · A-216): khi nghiệm thu bản in, kiểm góc trái đầu trang có logo và không lệch bảng.

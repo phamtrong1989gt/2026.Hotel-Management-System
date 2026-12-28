@@ -148,7 +148,7 @@ root:
     permission: Print
     body: OperationsReportOutputCommand
     response: OperationsReportPrintDTO
-    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; FE không còn gọi endpoint này (in bằng PrintPdf). KHÔNG cho Dashboard (R-15-10-23) và Kiểm soát nội bộ (R-15-12-34) ⇒ PARAM_INVALID."
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; FE không còn gọi endpoint này (in bằng PrintPdf). Kiểm soát nội bộ: đủ dòng CẢ hai bảng (InternalControl), trần tính tổng hai bảng, dùng cho nguồn báo cáo ở màn «Báo cáo» (R-15-12-39), màn M10 không gọi. KHÔNG cho Dashboard (R-15-10-23) ⇒ PARAM_INVALID."
 
   - action: PrintPdf
     method: POST

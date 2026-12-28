@@ -154,7 +154,7 @@ screens:
           - { field: nights }
           - { field: nightsPercent }
 
-  # ─── M8 Đối chiếu doanh thu và hoá đơn (F-15-11): lọc khoảng ngày (mặc định đầu tháng … D), không chọn khách sạn (suy từ vai trò, A-83); «Đi tới» hai thẻ; KHÔNG «In».
+  # ─── M8 Đối chiếu doanh thu và hoá đơn (F-15-11): lọc khoảng ngày (mặc định đầu tháng … D), không chọn khách sạn (suy từ vai trò, A-83); «Đi tới» hai thẻ; KHÔNG «In» (bản in ở màn «Báo cáo», R-15-11-35).
   # Thẻ 1: bảng HTML tay 5 nhóm thuế suất + Tổng, ba nhóm cột Sổ cái · Hoá đơn · Chênh lệch (tiêu đề gộp — UI-15-11-9), ghi chú «chưa có hoá đơn», dải dòng lệch. Thẻ 2: bảng bill phân trang 20 / 50 / 100, hàng Tổng; nút «Mở màn lập hoá đơn» (quyền EInvoice/Index).
   - name: RevenueReconciliation
     type: analytics-dashboard

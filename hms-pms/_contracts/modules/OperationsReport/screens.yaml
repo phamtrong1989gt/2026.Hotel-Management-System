@@ -306,7 +306,7 @@ screens:
         nodes:
           - [ { field: productName }, { field: unitName }, { field: closing }, { field: minimumInventory }, { field: maximumInventory }, { field: levelLabel } ]
 
-  # ─── M10 Báo cáo kiểm soát nội bộ (F-15-12): Từ ngày / Đến ngày (mặc định ba tháng gần nhất), Xem theo (Theo người | Theo tháng | Theo người và tháng); hai bảng phân trang riêng; chỉ Xuất (không In).
+  # ─── M10 Báo cáo kiểm soát nội bộ (F-15-12): Từ ngày / Đến ngày (mặc định ba tháng gần nhất), Xem theo (Theo người | Theo tháng | Theo người và tháng); hai bảng phân trang riêng; chỉ Xuất (không In — bản in ở màn «Báo cáo», R-15-12-39).
   - name: OperationsInternalControl
     type: analytics-dashboard
     ui: { goal: "Giám sát đền bù, điều chỉnh doanh thu và điều chỉnh kiểm kê theo người, theo tháng và theo tuần.", emphasis: [deduction, percent] }

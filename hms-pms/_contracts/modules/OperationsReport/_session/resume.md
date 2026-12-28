@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `008e032b4b87d3d8`
+- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `741e34ce1640bc3b`
 - Đã sinh: spec 5 tệp (PRD · module · model · api 16 endpoint · screens 11 màn) · BE ≈ 55 tệp mới (+1 khối DI PmsModule) · 8 export.json · sso-112 · test 7 tệp · FE chưa (lượt 2)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- (2026-12-28) «Kiểm soát nội bộ» đã có bản DevExpress ở màn «Báo cáo» (decisions #50, A-244, R-15-12-39); đã xem PDF thật do Report Service dựng, CHƯA mở trên màn thật. Máy chủ cần chạy `scripts/sql/2026-12-28_report-center-seed-bo-sung.sql` thì báo cáo mới hiện trong danh sách. Dev quyết: bỏ nốt liên kết «Mở báo cáo đầy đủ» ở ô «Đền bù và điều chỉnh» và xoá các trang báo cáo cũ.
 - (2026-12-28) Dashboard không còn dẫn sang các trang báo cáo cũ (decisions #48, #49): bỏ nút «Báo cáo chi tiết» và liên kết «Mở báo cáo đầy đủ», trừ Đền bù và điều chỉnh → Kiểm soát nội bộ. CHƯA quyết: có xoá các trang cũ (operations-report/*, revenue-report/*, guest-report/*) không; muốn xoá thì Kiểm soát nội bộ và Đối chiếu doanh thu và hoá đơn phải có bản ở màn «Báo cáo» trước.
 - (2026-12-28) Lũy kế Công suất, ADR, RevPAR của tháng khách sạn bắt đầu hoạt động tính từ ngày đó (decisions #47, A-240, R-15-10-48): ngày bắt đầu = dòng Close sớm nhất, chưa Close thì ngày hệ thống; API trả `monthFrom`, nhãn «Lũy kế từ dd/MM», hộp ADR / RevPAR đi cùng kỳ; Tổng doanh thu vẫn từ ngày 1. Đã soát độc lập và sửa. Commit 28/12/2026 trên nền 37282f7a. Trước khi commit màn mới xem bằng phản hồi vá trên trình duyệt thử. Giới hạn đã ghi ở R-15-10-48: khách sạn đóng ngày chạy thử trước khi đón khách thì kỳ tính từ ngày chạy thử.
 - (2026-12-27) Bấm số trên Dashboard mở hộp chi tiết chỉ xem (decisions #46, A-239, R-15-10-47): 11 ô / dòng, một khuôn `dashboard-detail/`, cột và kỳ đọc ở `parts/ops-dash-detail.util.ts`; Đóng ngày, Ca, Tình trạng phòng vẫn chuyển màn. Cùng đợt: bảng đêm mai và trục tiền (decisions #44). BE không đổi. «Mở báo cáo đầy đủ» mở đúng khoảng ngày / thẻ của bảng (`?from=`, `?tab=1`). Đã sửa theo fe-review và xem màn thật ngày 24/12, ngày hệ thống, cỡ 1920 và 1366. Commit 28/12/2026 trên nền 0a72e840.

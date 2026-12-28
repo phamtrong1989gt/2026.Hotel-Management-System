@@ -161,6 +161,6 @@ root:
     permission: ReconciliationExport
     body: RevenueReportReconciliationExportCommand   # FromDate · ToDate (bộ lọc của lần Xem gần nhất)
     response: file
-    note: "R-15-11-30…33: xlsx HAI trang tính («Đối chiếu» · «Bill chưa có hoá đơn», mọi dòng) dựng ở module (RevenueReconciliationWorkbook — hàm xuất của lõi chỉ một trang tính; KHÔNG nhúng logo); trần 50.000 bill ⇒ EXPORT_LIMIT, không tệp, không nhật ký; ghi adm.Log TRƯỚC (M15-F11-EXPORT + kỳ + số dòng; lỗi ⇒ LOG_FAILED). KHÔNG có In."
+    note: "R-15-11-30…33: xlsx HAI trang tính («Đối chiếu» · «Bill chưa có hoá đơn», mọi dòng) dựng ở module (RevenueReconciliationWorkbook — hàm xuất của lõi chỉ một trang tính; KHÔNG nhúng logo); trần 50.000 bill ⇒ EXPORT_LIMIT, không tệp, không nhật ký; ghi adm.Log TRƯỚC (M15-F11-EXPORT + kỳ + số dòng; lỗi ⇒ LOG_FAILED). KHÔNG có endpoint In: bản in là nguồn báo cáo của màn «Báo cáo» (R-15-11-35), gọi thẳng service PrintReconciliation (mọi bill, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log M15-F11-PRINT TRƯỚC)."
 
 # Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối Night Audit) — `// R88-OK` ở DTO.
