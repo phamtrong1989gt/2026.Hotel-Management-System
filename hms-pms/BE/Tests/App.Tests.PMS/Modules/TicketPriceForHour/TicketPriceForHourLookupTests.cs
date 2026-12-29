@@ -203,6 +203,77 @@ public sealed class TicketPriceForHourLookupTests : IDisposable
             queries.Should().OnlyContain(x => !x.Contains($"\"{column}\""), "cột {0} không được đọc", column);
     }
 
+    /// <summary>Tra nhiều lời gọi một lượt: mỗi kết quả đúng của lời gọi cùng vị trí và giống hệt tra từng lời; lời gọi sai không làm hỏng lời khác.</summary>
+    [Fact]
+    public async Task TraMotLuot_DungThuTu_GiongTraTungLoi_LoiSaiKhongAnhHuongLoiKhac()
+    {
+        await SeedManyAsync();
+        var requests = ManyRequests();
+
+        var results = await _rig.Request().Lookup.LookupManyAsync(requests);
+
+        results.Select(x => (x.Reason, x.Price, x.PriceBasis, x.ChargedHours, x.Notice)).Should().Equal([
+            (null, 2001m, "Hour", 1, null),
+            ("INPUT_INVALID", null, null, null, null),
+            (null, 4001m, "Hour", 3, null),
+            ("REF_INVALID", null, null, null, null),
+            (null, 3002m, "Hour", 1, null),
+            ("THIEU_MOC_GIO", null, null, 1, null),
+            (null, 500000m, "Day", 10, null),
+            (null, 600000m, "Day", 10, null),
+            ("THIEU_GIA", null, null, 10, null),
+            (null, 4001m, "Hour", 5, "VUOT_MOC_CAO_NHAT"),
+            ("INPUT_INVALID", null, null, null, null),
+            (null, 2001m, "Hour", 1, null),
+        ]);
+        for (var i = 0; i < requests.Count; i++)
+            results[i].Should().Be(await _rig.Request().Lookup.LookupAsync(requests[i]), "lời gọi {0}", i);
+        (await _rig.Request().Lookup.LookupManyAsync([])).Should().BeEmpty();
+    }
+
+    /// <summary>Số truy vấn không tăng theo số lời gọi.</summary>
+    [Fact]
+    public async Task TraMotLuot_SoTruyVanKhongTangTheoSoLoiGoi()
+    {
+        await SeedManyAsync();
+        var requests = ManyRequests();
+        async Task<List<string>> QueriesAsync(int times)
+        {
+            var recorder = new TicketPriceForHourCommandRecorder();
+            await _rig.Request(interceptors: recorder).Lookup.LookupManyAsync(Enumerable.Repeat(requests, times).SelectMany(x => x).ToList());
+            return recorder.Commands.ToList();
+        }
+
+        var once = await QueriesAsync(1);
+        once.Should().HaveCount(7, "loại phòng, nhóm, khách sạn, tiêu đề, mốc, tham số, giá ngày — mỗi thứ một lần");
+        once.Should().ContainSingle(x => x.Contains("FROM \"TicketPriceForDay\"")).Which.Should().MatchRegex("(?s)WHERE.*\"Date\" (IN|=)", "chỉ đọc giá của các ngày cần, không đọc cả bảng giá ngày");
+        (await QueriesAsync(20)).Should().HaveCount(once.Count);
+    }
+
+    /// <summary>Hai loại phòng, hai nhóm, chuyển giá ngày từ mốc cao nhất cộng 3 giờ; cặp (Suite, OTA) không có bảng.</summary>
+    private async Task SeedManyAsync()
+    {
+        await _rig.CreateActiveAsync("A", Rig.Deluxe, Rig.Walkin, 2, 4);
+        await _rig.CreateActiveAsync("B", Rig.Suite, Rig.Walkin, 3);
+        await _rig.CreateActiveAsync("C", Rig.Deluxe, Rig.Ota, 5);
+        _rig.SeedSetting(EHourTierMode.SmallestNotBelow, 3);
+        _rig.SeedDayPrice(Rig.Deluxe, Rig.Walkin, Rig.Monday, 500000);
+        _rig.SeedDayPrice(Rig.Deluxe, Rig.Walkin, Rig.Monday.AddDays(1), 600000);
+        _rig.SeedDayPrice(Rig.Suite, Rig.Ota, Rig.Monday, 1);
+    }
+
+    /// <summary>Các lời gọi trộn: hợp lệ, sai đầu vào, khác khách sạn, thiếu mốc, chuyển giá ngày (hai ngày, có và thiếu ô giá), vượt mốc, trùng nhau.</summary>
+    private static List<HourPriceRequest> ManyRequests()
+    {
+        var basic = new HourPriceRequest(1, Rig.Deluxe, Rig.Walkin, 60, Rig.Monday);
+        return
+        [
+            basic, basic with { Minutes = null }, basic with { Minutes = 190 }, basic with { RoomTypeId = Rig.OtherHotelRoomType }, basic with { RoomTypeId = Rig.Suite, Date = Rig.Monday.AddDays(1) },
+            basic with { RoomTypeId = Rig.Suite, PartnerGroupId = Rig.Ota }, basic with { Minutes = 610 }, basic with { Minutes = 610, Date = Rig.Monday.AddDays(1).AddHours(9) }, basic with { RoomTypeId = Rig.Suite, Minutes = 610 },
+            basic with { Minutes = 310 }, basic with { HotelId = 2 }, basic,
+        ];
+    }
+
     /// <summary>Tra giá của (Deluxe, Khách lẻ) khách sạn 1.</summary>
     private Task<HourPriceResult> Lookup(int minutes, DateTime? date = null)
         => _rig.Request().Lookup.LookupAsync(new HourPriceRequest(1, Rig.Deluxe, Rig.Walkin, minutes, date ?? Rig.Monday));

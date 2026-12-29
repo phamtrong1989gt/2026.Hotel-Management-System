@@ -1,5 +1,6 @@
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
+using App.Tests.PMS.Modules.TicketPriceForHour;
 using Rig = App.Tests.PMS.Modules.TicketPriceEarlyLate.TicketPriceEarlyLateRig;
 
 namespace App.Tests.PMS.Modules.TicketPriceEarlyLate;
@@ -110,6 +111,70 @@ public sealed class TicketPriceEarlyLateLookupTests : IDisposable
         (await _rig.Request(Rig.Dept2).Lookup.LookupAsync(valid)).Reason.Should().Be("REF_INVALID", "ngữ cảnh khách sạn 2 không tra được giá của khách sạn 1");
         (await _rig.Request().Lookup.LookupAsync(valid)).Success.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\"").Should().Be(2, "tra giá không ghi gì");
+    }
+
+    /// <summary>Tra nhiều lời gọi một lượt: mỗi kết quả đúng của lời gọi cùng vị trí và giống hệt tra từng lời; lời gọi sai không làm hỏng lời khác.</summary>
+    [Fact]
+    public async Task TraMotLuot_DungThuTu_GiongTraTungLoi_LoiSaiKhongAnhHuongLoiKhac()
+    {
+        var requests = await SeedManyAsync();
+
+        var results = await _rig.Request().Lookup.LookupManyAsync(requests);
+
+        results.Select(x => (x.Reason, x.Price, x.ItemHour, x.ChargedHours, x.Notice)).Should().Equal([
+            (null, 2001m, 2, 1, null),
+            ("INPUT_INVALID", null, null, null, null),
+            (null, 7001m, 3, 1, null),
+            ("REF_INVALID", null, null, null, null),
+            (null, 9002m, 4, 1, null),
+            ("THIEU_MOC_GIO", null, null, 1, null),
+            (null, 5001m, 5, 10, "VUOT_MOC_CAO_NHAT"),
+            ("THIEU_MOC_GIO", null, null, 1, null),
+            ("INPUT_INVALID", null, null, null, null),
+            (null, 2001m, 2, 1, null),
+        ]);
+        var (deluxe, suite) = (results[0].TicketPriceEALCheckInId, results[4].TicketPriceEALCheckInId);
+        deluxe.Should().NotBeNull().And.NotBe(suite);
+        results.Select(x => x.TicketPriceEALCheckInId).Should().Equal([deluxe, null, deluxe, null, suite, null, deluxe, suite, null, deluxe], "thiếu mốc trong bảng đang áp dụng vẫn nêu bảng đó; không có bảng thì để trống");
+        for (var i = 0; i < requests.Count; i++)
+            results[i].Should().Be(await _rig.Request().Lookup.LookupAsync(requests[i]), "lời gọi {0}", i);
+        (await _rig.Request().Lookup.LookupManyAsync([])).Should().BeEmpty();
+    }
+
+    /// <summary>Số truy vấn không tăng theo số lời gọi.</summary>
+    [Fact]
+    public async Task TraMotLuot_SoTruyVanKhongTangTheoSoLoiGoi()
+    {
+        var requests = await SeedManyAsync();
+        async Task<int> CountAsync(int times)
+        {
+            var recorder = new TicketPriceForHourCommandRecorder();
+            await _rig.Request(interceptors: recorder).Lookup.LookupManyAsync(Enumerable.Repeat(requests, times).SelectMany(x => x).ToList());
+            return recorder.Commands.Count;
+        }
+
+        var once = await CountAsync(1);
+        once.Should().Be(6, "loại phòng, nhóm, khách sạn, tiêu đề, mốc, tham số — mỗi thứ một lần");
+        (await CountAsync(20)).Should().Be(once);
+    }
+
+    /// <summary>Hai loại phòng, đến sớm và về muộn; cặp (Deluxe, OTA) không có bảng, Suite không có mốc về muộn. Trả về các lời gọi trộn hợp lệ, sai, khác khách sạn, thiếu mốc, vượt mốc, trùng nhau.</summary>
+    private async Task<List<EarlyLatePriceRequest>> SeedManyAsync()
+    {
+        var deluxe = await _rig.CreateHeaderAsync("A");
+        await _rig.CreateItemAsync(deluxe, 2, price: 2000);
+        await _rig.CreateItemAsync(deluxe, 5, price: 5000);
+        await _rig.CreateItemAsync(deluxe, 3, ETicketPriceEALCheckInItemType.CheckOutMuon, price: 7000);
+        await _rig.ActivateAsync(deluxe);
+        var suite = await _rig.CreateHeaderAsync("B", Rig.Suite);
+        await _rig.CreateItemAsync(suite, 4, price: 9000);
+        await _rig.ActivateAsync(suite);
+        var basic = new EarlyLatePriceRequest(1, Rig.Deluxe, Rig.Walkin, 0, 70, Monday);
+        return
+        [
+            basic, basic with { Minutes = Rig.MinutesBlock }, basic with { EalType = 1 }, basic with { RoomTypeId = Rig.OtherHotelRoomType }, basic with { RoomTypeId = Rig.Suite, Date = Monday.AddDays(1) },
+            basic with { PartnerGroupId = Rig.Ota }, basic with { Minutes = 610 }, basic with { RoomTypeId = Rig.Suite, EalType = 1 }, basic with { EalType = 2 }, basic,
+        ];
     }
 
     /// <summary>Một lần tra: gọi dịch vụ của khách sạn 1.</summary>

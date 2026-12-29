@@ -44,62 +44,117 @@ public class EarlyLatePriceLookup : IEarlyLatePriceLookup
     public async Task<EarlyLatePriceResult> LookupAsync(EarlyLatePriceRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return (await LookupManyAsync([request], ct))[0];
+    }
 
-        // [Guard] Thiếu / sai đầu vào ⇒ từ chối lời gọi (R-04-03-38).
-        if (request.RoomTypeId is not { } roomTypeId || request.PartnerGroupId is not { } partnerGroupId || request.Minutes is not { } minutes || request.Date is not { } date)
+    /// <inheritdoc />
+    /// <remarks>[Rule] Đọc theo tập, từng bước; không còn lời gọi nào chờ thì dừng, không đọc bước sau. [Side-effect] Không ghi.</remarks>
+    public async Task<IReadOnlyList<EarlyLatePriceResult>> LookupManyAsync(IReadOnlyList<EarlyLatePriceRequest> requests, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        var results = new EarlyLatePriceResult[requests.Count];
+        var open = new List<Ask>();
+        for (var i = 0; i < requests.Count; i++)
+        {
+            // [Guard] Thiếu / sai đầu vào ⇒ từ chối lời gọi (R-04-03-38).
+            if (CheckInput(requests[i]) is { } bad)
+                results[i] = bad;
+            else
+                open.Add(new Ask(i, requests[i].HotelId, requests[i].RoomTypeId!.Value, requests[i].PartnerGroupId!.Value, (ETicketPriceEALCheckInItemType)requests[i].EalType!.Value, requests[i].Minutes!.Value, requests[i].Date!.Value));
+        }
+
+        // Ghi kết quả của các lời gọi trả lời được ở bước này rồi bỏ chúng khỏi danh sách chờ; true ⇒ không còn lời gọi nào chờ.
+        bool Settle(Func<Ask, EarlyLatePriceResult?> answer)
+        {
+            open.RemoveAll(x =>
+            {
+                if (answer(x) is not { } result)
+                    return false;
+                results[x.Index] = result;
+                return true;
+            });
+            return open.Count == 0;
+        }
+
+        if (open.Count == 0)
+            return results;
+
+        // [Guard] Loại phòng và nhóm phải thuộc đúng khách sạn của lời gọi (R-04-03-2/38). Truy vấn theo điều kiện trên repository có phạm vi: khách sạn khác ⇒ không thấy.
+        var typeIds = open.Select(x => x.RoomTypeId).Distinct().ToList();
+        var groupIds = open.Select(x => x.PartnerGroupId).Distinct().ToList();
+        var roomTypes = (await _roomTypeRepository.SearchAsync(predicate: x => typeIds.Contains(x.Id), select: x => new { x.Id, x.HotelId }, cancellationToken: ct)).Select(x => (x.HotelId, x.Id)).ToHashSet();
+        var groups = (await _partnerGroupRepository.SearchAsync(predicate: x => groupIds.Contains(x.Id), select: x => new { x.Id, x.HotelId }, cancellationToken: ct)).Select(x => (x.HotelId, x.Id)).ToHashSet();
+        if (Settle(x => roomTypes.Contains((x.HotelId, x.RoomTypeId)) && groups.Contains((x.HotelId, x.PartnerGroupId))
+            ? null
+            : new EarlyLatePriceResult { Reason = EarlyLatePriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" }))
+            return results;
+
+        var hotelIds = open.Select(x => x.HotelId).Distinct().ToList();
+        var blocks = (await _hotelRepository.SearchAsync(predicate: x => hotelIds.Contains(x.Id), select: x => new { x.Id, x.MinutesBlock }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.MinutesBlock);
+        long Billable(Ask x) => (long)x.Minutes - blocks[x.HotelId];
+        if (Settle(x =>
+        {
+            if (!blocks.ContainsKey(x.HotelId))
+                return Invalid("Khách sạn không tồn tại");
+            // [Guard] Số phút tính ≤ 0 là đầu vào sai: KHÔNG trả giá mốc nhỏ nhất, KHÔNG trả thiếu mốc (R-04-03-33).
+            return Billable(x) <= 0 ? Invalid("Số phút lệch không vượt phút ân hạn của khách sạn") : null;
+        }))
+            return results;
+
+        int Charged(Ask x) => RatePriceRules.ChargedHours((int)Math.Min(Billable(x), int.MaxValue));
+        EarlyLatePriceResult Missing(Ask x, int? headerId = null) => new()
+        {
+            Reason = EarlyLatePriceResult.MissingTier,
+            Message = $"Thiếu mốc giờ phụ phí {x.Type.ToDisplayName()} cho số giờ tính {Charged(x)}",
+            ChargedHours = Charged(x),
+            Type = x.Type,
+            TicketPriceEALCheckInId = headerId,
+        };
+
+        // Mỗi bộ (khách sạn, loại phòng, nhóm) có tối đa MỘT tiêu đề đang bật (chỉ mục duy nhất có lọc ở CSDL).
+        var headers = (await _repository.SearchAsync(predicate: x => hotelIds.Contains(x.HotelId) && typeIds.Contains(x.RoomTypeId) && groupIds.Contains(x.PartnerGroupId) && x.IsActive,
+            select: x => new { x.Id, x.HotelId, x.RoomTypeId, x.PartnerGroupId }, cancellationToken: ct)).ToDictionary(x => (x.HotelId, x.RoomTypeId, x.PartnerGroupId), x => x.Id);
+        if (Settle(x => headers.ContainsKey((x.HotelId, x.RoomTypeId, x.PartnerGroupId)) ? null : Missing(x)))
+            return results;
+
+        var headerIds = open.Select(x => headers[(x.HotelId, x.RoomTypeId, x.PartnerGroupId)]).Distinct().ToList();
+        var tiers = (await _itemRepository.GetAllAsync(x => headerIds.Contains(x.TicketPriceEALCheckInId), ct)).ToLookup(x => (x.TicketPriceEALCheckInId, x.Type));
+        var modes = (await _hourSettingRepository.SearchAsync(predicate: x => hotelIds.Contains(x.HotelId), select: x => new { x.HotelId, x.HourTierMode }, cancellationToken: ct)).ToDictionary(x => x.HotelId, x => x.HourTierMode);
+        Settle(x =>
+        {
+            var headerId = headers[(x.HotelId, x.RoomTypeId, x.PartnerGroupId)];
+            var charged = Charged(x);
+            var (item, exceeded) = TicketPriceEALRules.SelectTier(tiers[(headerId, x.Type)].ToList(), charged, modes.GetValueOrDefault(x.HotelId, EHourTierMode.SmallestNotBelow));
+            if (item is null)
+                return Missing(x, headerId);
+
+            return new EarlyLatePriceResult
+            {
+                Price = TicketPriceEALRules.PriceFor(item, x.Date.DayOfWeek),
+                IsNET = item.IsNET,
+                Notice = exceeded ? EarlyLatePriceResult.AboveHighestTier : null,
+                PriceBasis = EarlyLatePriceResult.EalPriceBasis,
+                ChargedHours = charged,
+                Type = x.Type,
+                TicketPriceEALCheckInId = headerId,
+                ItemId = item.Id,
+                ItemHour = item.Hour,
+            };
+        });
+        return results;
+    }
+
+    /// <summary>Một lời gọi hợp lệ còn chờ kết quả: vị trí trong danh sách gửi vào và các đầu vào đã chắc có giá trị.</summary>
+    private sealed record Ask(int Index, int HotelId, int RoomTypeId, int PartnerGroupId, ETicketPriceEALCheckInItemType Type, int Minutes, DateTime Date);
+
+    /// <summary>Hàm làm gì: kiểm hình dạng MỘT lời gọi (R-04-03-38). Tham số: <paramref name="request"/>. Trả về: kết quả từ chối, hoặc null khi hợp lệ. Tác dụng phụ: không.</summary>
+    private static EarlyLatePriceResult? CheckInput(EarlyLatePriceRequest request)
+    {
+        if (request.RoomTypeId is null || request.PartnerGroupId is null || request.Minutes is null || request.Date is null)
             return Invalid("Thiếu loại phòng, nhóm đối tác, số phút hoặc ngày tra phụ phí");
         if (request.EalType is not (0 or 1))
             return Invalid("Loại phụ phí chỉ nhận 0 (đến sớm) hoặc 1 (về muộn)");
-        if (request.RatePlanId is not null)
-            return Invalid("RatePlanId phải để trống ở giai đoạn 1");
-
-        var hotelId = request.HotelId;
-        // [Guard] Loại phòng và nhóm phải thuộc đúng khách sạn của lời gọi (R-04-03-2/38). Truy vấn theo điều kiện trên repository có phạm vi: khách sạn khác ⇒ không thấy.
-        if (!await _roomTypeRepository.AnyAsync(x => x.Id == roomTypeId && x.HotelId == hotelId, ct)
-            || !await _partnerGroupRepository.AnyAsync(x => x.Id == partnerGroupId && x.HotelId == hotelId, ct))
-            return new EarlyLatePriceResult { Reason = EarlyLatePriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" };
-
-        var hotel = await _hotelRepository.GetSingleAsync(true, x => x.Id == hotelId, ct);
-        if (hotel is null)
-            return Invalid("Khách sạn không tồn tại");
-
-        // [Guard] Số phút tính ≤ 0 là đầu vào sai: KHÔNG trả giá mốc nhỏ nhất, KHÔNG trả thiếu mốc (R-04-03-33).
-        var billable = (long)minutes - hotel.MinutesBlock;
-        if (billable <= 0)
-            return Invalid("Số phút lệch không vượt phút ân hạn của khách sạn");
-
-        var charged = RatePriceRules.ChargedHours((int)Math.Min(billable, int.MaxValue));
-        var type = (ETicketPriceEALCheckInItemType)request.EalType.Value;
-        var missing = new EarlyLatePriceResult
-        {
-            Reason = EarlyLatePriceResult.MissingTier,
-            Message = $"Thiếu mốc giờ phụ phí {type.ToDisplayName()} cho số giờ tính {charged}",
-            ChargedHours = charged,
-            Type = type,
-        };
-
-        var header = await _repository.FirstOrDefaultAsync(x => x.HotelId == hotelId && x.RoomTypeId == roomTypeId && x.PartnerGroupId == partnerGroupId && x.IsActive, cancellationToken: ct);
-        if (header is null)
-            return missing;
-
-        var items = await _itemRepository.GetAllAsync(x => x.TicketPriceEALCheckInId == header.Id && x.Type == type, ct);
-        var setting = await _hourSettingRepository.FirstOrDefaultAsync(x => x.HotelId == hotelId, cancellationToken: ct);
-        var (item, exceeded) = TicketPriceEALRules.SelectTier(items, charged, setting?.HourTierMode ?? EHourTierMode.SmallestNotBelow);
-        if (item is null)
-            return missing with { TicketPriceEALCheckInId = header.Id };
-
-        return new EarlyLatePriceResult
-        {
-            Price = TicketPriceEALRules.PriceFor(item, date.DayOfWeek),
-            IsNET = item.IsNET,
-            Notice = exceeded ? EarlyLatePriceResult.AboveHighestTier : null,
-            PriceBasis = EarlyLatePriceResult.EalPriceBasis,
-            ChargedHours = charged,
-            Type = type,
-            TicketPriceEALCheckInId = header.Id,
-            ItemId = item.Id,
-            ItemHour = item.Hour,
-        };
+        return request.RatePlanId is null ? null : Invalid("RatePlanId phải để trống ở giai đoạn 1");
     }
 
     /// <summary>Hàm làm gì: dựng kết quả «đầu vào sai». Tham số: <paramref name="message"/>. Trả về: kết quả không giá. Tác dụng phụ: không.</summary>

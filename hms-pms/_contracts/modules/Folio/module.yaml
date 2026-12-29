@@ -98,7 +98,7 @@ notes:
 
 ## ═══ ĐỢT 3 (A-136) — bổ sung vào cây ở trên ═══
 ##   (mọi lệnh ghi) khung chung thêm bước 3b: sau khoá Reservation ⇒ khoá CHIA SẺ mọi ReservationRoom của đơn (IFolioRowLock.LockReservationRoomsSharedAsync) RỒI mới đọc trạng thái / INSERT — drift #28 đợt 3 (A-134)
-##   RoomChargePreview  → chỉ đọc { dịch vụ gán → phòng-đơn Checkin phù hợp biến thể → báo giá (ReservationRoomPrice · IHourPriceLookup · IEarlyLatePriceLookup — VW-08) → mã dòng → trang 50 / tập chọn }
+##   RoomChargePreview  → chỉ đọc { dịch vụ gán → phòng-đơn Checkin phù hợp biến thể → báo giá CẢ TẬP một lượt (ReservationRoomPrice · IHourPriceLookup · IEarlyLatePriceLookup — VW-08, LookupManyAsync; số truy vấn không tăng theo số phòng, #106) → mã dòng → trang 50 / tập chọn }
 ##   PostRoomCharge     → lô TINH_TIEN_PHONG (CF-10) → MỖI dòng TX-05 { TimeSystem S → Reservation X → ReservationRoom S → báo giá lại → TRUNG / CAN_XAC_NHAN_LAI → INSERT Transaction (ROOM_*, PostMode 0) → nhật ký → CommandRequest «RequestId#k.n» }
 ##   PostServiceByRoom  → xem trước chỉ đọc | lô GHI_DICH_VU_THEO_SO_PHONG → MỖI dòng = PostService (K13) với khoá con, phòng-đơn PHẢI còn Checkin dưới khoá
 ##   Adjust             → xem trước chỉ đọc | TX-05 { TimeSystem S → Reservation X → ReservationRoom S → Shift S (tiền mặt) → giao dịch gốc X → kế hoạch → bill trống trước / về 0 sau → Product (K59) → INSERT (PostMode 1, MAIN, ngày hiện tại) → nhật ký AdjustTransaction → CommandRequest }

@@ -11,4 +11,8 @@ public sealed class FakeHourPriceLookup : IHourPriceLookup
         => Task.FromResult(HasTier
             ? new HourPriceResult { Price = 100_000m, IsNET = false, PriceBasis = HourPriceResult.HourPriceBasis }
             : new HourPriceResult { Reason = HourPriceResult.MissingTier, Message = "Chưa có bảng giá giờ" });
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<HourPriceResult>> LookupManyAsync(IReadOnlyList<HourPriceRequest> requests, CancellationToken ct = default)
+        => await Task.WhenAll(requests.Select(x => LookupAsync(x, ct)));
 }

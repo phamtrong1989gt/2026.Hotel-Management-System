@@ -11,10 +11,17 @@ public sealed class FakeHourPriceLookup : IHourPriceLookup
     /// <summary>Kết quả trả cho lời tra (mặc định: giá 150 000, mốc giờ).</summary>
     public Func<HourPriceRequest, HourPriceResult> Reply { get; set; } = _ => new HourPriceResult { Price = 150_000m, PriceBasis = HourPriceResult.HourPriceBasis, ChargedHours = 3 };
 
+    /// <summary>Số LƯỢT gọi: một lượt mang được nhiều lời tra (kiểm «tra một lượt cho cả tập»).</summary>
+    public int Rounds { get; private set; }
+
     /// <inheritdoc />
-    public Task<HourPriceResult> LookupAsync(HourPriceRequest request, CancellationToken ct = default)
+    public async Task<HourPriceResult> LookupAsync(HourPriceRequest request, CancellationToken ct = default) => (await LookupManyAsync([request], ct))[0];
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<HourPriceResult>> LookupManyAsync(IReadOnlyList<HourPriceRequest> requests, CancellationToken ct = default)
     {
-        Calls.Add(request);
-        return Task.FromResult(Reply(request));
+        Rounds++;
+        Calls.AddRange(requests);
+        return Task.FromResult<IReadOnlyList<HourPriceResult>>(requests.Select(Reply).ToList());
     }
 }

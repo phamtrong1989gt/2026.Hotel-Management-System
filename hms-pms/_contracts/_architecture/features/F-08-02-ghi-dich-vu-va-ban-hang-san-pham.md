@@ -167,6 +167,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Trạng thái đã đổi so với lúc mở (vd. ca đã đóng giữa chừng, gốc điều chỉnh đã bị huỷ) | ERR-STATE | "Trạng thái đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại."; lưu theo `RequestId`; giao diện sinh `RequestId` mới |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | "Lệnh này đã được xử lý ở lần gửi trước, kết quả lần đó được giữ nguyên."; không ghi lần hai |
 | Chờ khoá `TimeSystem` quá thời hạn (CF-31 cộng 5 giây) | ERR-BUSY | "Hệ thống đang đóng ngày, thử lại sau ít phút"; giữ hộp và `RequestId`; ở lô thì dòng Lỗi `ERR-BUSY` Thử lại được, không dừng lô |
+| Lỗi hệ thống bất ngờ ở một dòng của lô (không phải do người dùng nhập) | ERR-ROW | Dòng ghi Lỗi `ERR-ROW` "Lỗi bất ngờ", Thử lại được; không dừng lô, dòng khác vẫn ghi |
 | MOD-12 lỗi khi nhận EV-05 | EV_SYNC_FAILED | Toàn bộ giao dịch bị huỷ, không ghi gì [AI đề xuất tên mã] |
 
 ## Phạm vi dữ liệu & quyền

@@ -81,5 +81,6 @@ notes:
     R-04-02-22 (DC-12): ITicketPriceForHourReferenceCounter — giai đoạn 1 không bảng nào tham chiếu hai bảng giá giờ nên bản mặc định trả rỗng; xoá vẫn gọi và chặn nếu > 0.
   lookup: |
     R-04-02-34…39: IHourPriceLookup (nội bộ, chỉ đọc, KHÔNG controller). Giá ngày đọc qua ITicketPriceForDayRepository (không phụ thuộc dịch vụ của #21).
+    LookupManyAsync tra nhiều lời gọi một lượt (số truy vấn không tăng theo số lời gọi); LookupAsync gọi lại chính hàm đó. Bên gọi: Folio (xem trước và ghi tiền giờ, Folio #106), Reservation (kiểm có bảng giá giờ).
   seed: |
     Không có dữ liệu khởi tạo cho ba bảng (R-04-02-45). Đăng ký chức năng SSO: scripts/sql/*_sso-084_ticket-price-for-hour.sql (repo phần mềm) — coder chạy.

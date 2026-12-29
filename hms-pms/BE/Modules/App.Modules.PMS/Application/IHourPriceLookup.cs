@@ -10,4 +10,13 @@ public interface IHourPriceLookup
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Giá hoặc lý do.</returns>
     Task<HourPriceResult> LookupAsync(HourPriceRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: tra giá giờ của NHIỀU lời gọi trong một lượt; số truy vấn KHÔNG tăng theo số lời gọi (xem trước tiền phòng của cả khách sạn). Mỗi lời gọi cho đúng kết quả như <see cref="LookupAsync"/>; lời gọi sai chỉ hỏng kết quả của chính nó.
+    /// Tham số: <paramref name="requests"/>, <paramref name="ct"/>. Trả về: kết quả theo ĐÚNG thứ tự lời gọi. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="requests">Các đầu vào (được trùng nhau, được rỗng).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Kết quả thứ i là của lời gọi thứ i.</returns>
+    Task<IReadOnlyList<HourPriceResult>> LookupManyAsync(IReadOnlyList<HourPriceRequest> requests, CancellationToken ct = default);
 }

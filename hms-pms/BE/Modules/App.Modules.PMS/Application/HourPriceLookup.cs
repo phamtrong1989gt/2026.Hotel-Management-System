@@ -50,69 +50,129 @@ public class HourPriceLookup : IHourPriceLookup
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// [Rule] Giá đã lưu của loại phòng / nhóm đã Ngừng sử dụng vẫn tra được (R-04-02-2). Không có tiêu đề bật, tiêu đề chưa có mốc, hoặc không có mốc khớp ⇒ <c>THIEU_MOC_GIO</c> kèm số giờ (R-04-02-37/38).
-    /// Khi thiếu giá KHÔNG thay bằng giá nhóm khác, loại phòng khác hay bộ giá khác, trừ chuyển giá ngày (R-04-02-4/37). [Side-effect] Không ghi.
-    /// </remarks>
     public async Task<HourPriceResult> LookupAsync(HourPriceRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return (await LookupManyAsync([request], ct))[0];
+    }
 
-        // [Guard] Thiếu / sai đầu vào, mã gói giá hoặc loại phụ phí khác trống ⇒ từ chối lời gọi (R-04-02-39).
-        if (request.RoomTypeId is not { } roomTypeId || request.PartnerGroupId is not { } partnerGroupId || request.Minutes is not { } minutes || request.Date is not { } date)
+    /// <inheritdoc />
+    /// <remarks>
+    /// [Rule] Giá đã lưu của loại phòng / nhóm đã Ngừng sử dụng vẫn tra được (R-04-02-2). Không có tiêu đề bật, tiêu đề chưa có mốc, hoặc không có mốc khớp ⇒ <c>THIEU_MOC_GIO</c> kèm số giờ (R-04-02-37/38).
+    /// Khi thiếu giá KHÔNG thay bằng giá nhóm khác, loại phòng khác hay bộ giá khác, trừ chuyển giá ngày (R-04-02-4/37). Đọc theo tập, từng bước; không còn lời gọi nào chờ thì dừng, không đọc bước sau. [Side-effect] Không ghi.
+    /// </remarks>
+    public async Task<IReadOnlyList<HourPriceResult>> LookupManyAsync(IReadOnlyList<HourPriceRequest> requests, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        var results = new HourPriceResult[requests.Count];
+        var open = new List<Ask>();
+        for (var i = 0; i < requests.Count; i++)
+        {
+            // [Guard] Thiếu / sai đầu vào, mã gói giá hoặc loại phụ phí khác trống ⇒ từ chối lời gọi (R-04-02-39).
+            if (CheckInput(requests[i]) is { } bad)
+                results[i] = bad;
+            else
+                open.Add(new Ask(i, requests[i].HotelId, requests[i].RoomTypeId!.Value, requests[i].PartnerGroupId!.Value, requests[i].Minutes!.Value, requests[i].Date!.Value));
+        }
+
+        // Ghi kết quả của các lời gọi trả lời được ở bước này rồi bỏ chúng khỏi danh sách chờ; true ⇒ không còn lời gọi nào chờ.
+        bool Settle(Func<Ask, HourPriceResult?> answer)
+        {
+            open.RemoveAll(x =>
+            {
+                if (answer(x) is not { } result)
+                    return false;
+                results[x.Index] = result;
+                return true;
+            });
+            return open.Count == 0;
+        }
+
+        if (open.Count == 0)
+            return results;
+
+        // [Guard] Khách sạn của lời gọi phải là khách sạn đang mở (R-04-02-1/39).
+        var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
+        if (Settle(x => x.HotelId == hotelId ? null : Invalid("Khách sạn của lời gọi không phải khách sạn đang mở")))
+            return results;
+
+        // [Guard] Loại phòng và nhóm phải thuộc khách sạn (R-04-02-2/39). Truy vấn theo điều kiện trên repository có phạm vi: khách sạn khác ⇒ không thấy.
+        var typeIds = open.Select(x => x.RoomTypeId).Distinct().ToList();
+        var groupIds = open.Select(x => x.PartnerGroupId).Distinct().ToList();
+        var roomTypes = (await _roomTypeRepository.SearchAsync(predicate: x => typeIds.Contains(x.Id), select: x => new { x.Id, x.Name }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.Name);
+        var groups = (await _partnerGroupRepository.SearchAsync(predicate: x => groupIds.Contains(x.Id), select: x => new { x.Id, x.Name }, cancellationToken: ct)).ToDictionary(x => x.Id, x => x.Name);   // chỉ cột được phép đọc (R-04-02-3)
+        if (Settle(x => roomTypes.ContainsKey(x.RoomTypeId) && groups.ContainsKey(x.PartnerGroupId)
+            ? null
+            : new HourPriceResult { Reason = HourPriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" }))
+            return results;
+
+        var hotel = await _hotelRepository.GetSingleAsync(true, x => x.Id == hotelId, ct);
+        if (hotel is null)
+        {
+            Settle(_ => Invalid("Khách sạn không tồn tại"));
+            return results;
+        }
+
+        int Charged(Ask x) => RatePriceRules.ChargedHours((int)Math.Max(0L, (long)x.Minutes - hotel.MinutesBlock));
+        HourPriceResult Missing(Ask x) => new()
+        {
+            Reason = HourPriceResult.MissingTier,
+            Message = $"Thiếu mốc giá giờ của loại phòng '{roomTypes[x.RoomTypeId]}', nhóm đối tác '{groups[x.PartnerGroupId]}' cho số giờ tính {Charged(x)}",
+            ChargedHours = Charged(x),
+        };
+
+        // Mỗi cặp (loại phòng, nhóm) có tối đa MỘT tiêu đề đang bật (chỉ mục duy nhất có lọc ở CSDL).
+        var headers = (await _repository.SearchAsync(predicate: x => typeIds.Contains(x.RoomTypeId) && groupIds.Contains(x.PartnerGroupId) && x.IsActive,
+            select: x => new { x.Id, x.RoomTypeId, x.PartnerGroupId }, cancellationToken: ct)).ToDictionary(x => (x.RoomTypeId, x.PartnerGroupId), x => x.Id);
+        if (Settle(x => headers.ContainsKey((x.RoomTypeId, x.PartnerGroupId)) ? null : Missing(x)))
+            return results;
+
+        var headerIds = open.Select(x => headers[(x.RoomTypeId, x.PartnerGroupId)]).Distinct().ToList();
+        var tiers = (await _itemRepository.GetAllAsync(x => headerIds.Contains(x.TicketPriceForHourId), ct)).ToLookup(x => x.TicketPriceForHourId);
+        List<TicketPriceForHourItem> TiersOf(Ask x) => tiers[headers[(x.RoomTypeId, x.PartnerGroupId)]].ToList();
+        if (Settle(x => TiersOf(x).Count == 0 ? Missing(x) : null))
+            return results;
+
+        var setting = await _hourSettingRepository.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
+        if (Settle(x => FromTiers(TiersOf(x), x.Date, Charged(x), setting, () => Missing(x))))
+            return results;
+
+        // Lời gọi còn lại: vượt mốc cao nhất tới ngưỡng chuyển giá ngày (R-04-02-37 c).
+        var dates = open.Select(x => x.Date.Date).Distinct().ToList();
+        var cells = (await _dayRepository.GetAllAsync(x => typeIds.Contains(x.RoomTypeId) && groupIds.Contains(x.PartnerGroupId) && dates.Contains(x.Date), ct))
+            .ToDictionary(x => (x.RoomTypeId, x.PartnerGroupId, x.Date.Date));
+        Settle(x => FromDayPrice(cells.GetValueOrDefault((x.RoomTypeId, x.PartnerGroupId, x.Date.Date)), roomTypes[x.RoomTypeId], groups[x.PartnerGroupId], x.Date.Date, Charged(x),
+            TiersOf(x).Max(t => t.Hour) + setting!.HourToDayAfterHours!.Value));
+        return results;
+    }
+
+    /// <summary>Một lời gọi hợp lệ còn chờ kết quả: vị trí trong danh sách gửi vào và các đầu vào đã chắc có giá trị.</summary>
+    private sealed record Ask(int Index, int HotelId, int RoomTypeId, int PartnerGroupId, int Minutes, DateTime Date);
+
+    /// <summary>Hàm làm gì: kiểm hình dạng MỘT lời gọi (R-04-02-39). Tham số: <paramref name="request"/>. Trả về: kết quả từ chối, hoặc null khi hợp lệ. Tác dụng phụ: không.</summary>
+    private static HourPriceResult? CheckInput(HourPriceRequest request)
+    {
+        if (request.RoomTypeId is null || request.PartnerGroupId is null || request.Minutes is not { } minutes || request.Date is null)
             return Invalid("Thiếu loại phòng, nhóm đối tác, số phút hoặc ngày tra giá giờ");
         if (minutes < 0)
             return Invalid("Số phút không được âm");
         if (request.RatePlanId is not null)
             return Invalid("RatePlanId phải để trống ở giai đoạn 1");
-        if (request.EalType is not null)
-            return Invalid("Tra giá giờ không nhận loại phụ phí (EalType phải để trống)");
+        return request.EalType is null ? null : Invalid("Tra giá giờ không nhận loại phụ phí (EalType phải để trống)");
+    }
 
-        // [Guard] Khách sạn của lời gọi phải là khách sạn đang mở (R-04-02-1/39).
-        var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
-        if (request.HotelId != hotelId)
-            return Invalid("Khách sạn của lời gọi không phải khách sạn đang mở");
-
-        // [Guard] Loại phòng và nhóm phải thuộc khách sạn (R-04-02-2/39). Truy vấn theo điều kiện trên repository có phạm vi: khách sạn khác ⇒ không thấy.
-        var roomType = await _roomTypeRepository.FirstOrDefaultAsync(x => x.Id == roomTypeId, cancellationToken: ct);
-        var group = (await _partnerGroupRepository.SearchTopAsync(1, x => x.Id == partnerGroupId, q => q.OrderBy(x => x.Id),
-            x => new PartnerGroup { Id = x.Id, HotelId = x.HotelId, Name = x.Name, Status = x.Status }, ct)).FirstOrDefault();   // chỉ bốn cột được phép đọc (R-04-02-3)
-        if (roomType is null || group is null)
-            return new HourPriceResult { Reason = HourPriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" };
-
-        var hotel = await _hotelRepository.GetSingleAsync(true, x => x.Id == hotelId, ct);
-        if (hotel is null)
-            return Invalid("Khách sạn không tồn tại");
-
-        var billable = (int)Math.Max(0L, (long)minutes - hotel.MinutesBlock);
-        var charged = RatePriceRules.ChargedHours(billable);
-        var missing = new HourPriceResult
-        {
-            Reason = HourPriceResult.MissingTier,
-            Message = $"Thiếu mốc giá giờ của loại phòng '{roomType.Name}', nhóm đối tác '{group.Name}' cho số giờ tính {charged}",
-            ChargedHours = charged,
-        };
-
-        var header = await _repository.FirstOrDefaultAsync(x => x.RoomTypeId == roomTypeId && x.PartnerGroupId == partnerGroupId && x.IsActive, cancellationToken: ct);
-        if (header is null)
-            return missing;
-
-        var items = await _itemRepository.GetAllAsync(x => x.TicketPriceForHourId == header.Id, ct);
-        if (items.Count == 0)
-            return missing;
-
-        var setting = await _hourSettingRepository.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
+    /// <summary>
+    /// Hàm làm gì: chọn mốc giờ theo tham số của khách sạn (R-04-02-35, R-04-02-37 a, b). Tham số: các mốc của tiêu đề (ít nhất một), ngày, số giờ tính, tham số giá giờ, <paramref name="missing"/> — dựng kết quả khi không có mốc khớp.
+    /// Trả về: giá mốc hoặc thiếu mốc; null ⇒ phải lấy giá ngày. Tác dụng phụ: không.
+    /// </summary>
+    private static HourPriceResult? FromTiers(List<TicketPriceForHourItem> items, DateTime date, int charged, TicketPriceHourSetting? setting, Func<HourPriceResult> missing)
+    {
         var highest = items.MaxBy(x => x.Hour)!;
         if (charged > highest.Hour)
-        {
-            if (!TicketPriceForHourRules.SwitchesToDayPrice(charged, highest.Hour, setting?.HourToDayAfterHours))
-                return FromTier(highest, date, charged, HourPriceResult.AboveHighestTier);
-
-            return await FromDayPriceAsync(roomType, group, date.Date, charged, highest.Hour + setting!.HourToDayAfterHours!.Value, ct);
-        }
+            return TicketPriceForHourRules.SwitchesToDayPrice(charged, highest.Hour, setting?.HourToDayAfterHours) ? null : FromTier(highest, date, charged, HourPriceResult.AboveHighestTier);
 
         var selected = TicketPriceForHourRules.SelectTier(items, charged, setting?.HourTierMode ?? EHourTierMode.SmallestNotBelow);
-        return selected is null ? missing : FromTier(selected, date, charged, notice: null);
+        return selected is null ? missing() : FromTier(selected, date, charged, notice: null);
     }
 
     /// <summary>Hàm làm gì: giá của mốc theo thứ của ngày (R-04-02-36). Tham số: mốc, ngày, số giờ tính, lưu ý. Trả về: kết quả thành công. Tác dụng phụ: không.</summary>
@@ -127,16 +187,15 @@ public class HourPriceLookup : IHourPriceLookup
     };
 
     /// <summary>
-    /// Hàm làm gì: lấy ô giá ngày đúng (khách sạn đang mở, nhóm, loại phòng, ngày); thiếu ⇒ <c>THIEU_GIA</c> nêu số giờ tính và ô thiếu, KHÔNG dùng giá mốc (R-04-02-37 c). Tham số: loại phòng, nhóm, ngày, số giờ tính, ngưỡng giờ (mốc cao nhất cộng N), <paramref name="ct"/>. Trả về: kết quả. Tác dụng phụ: chỉ đọc.
+    /// Hàm làm gì: giá của ô giá ngày đúng (khách sạn đang mở, nhóm, loại phòng, ngày); thiếu ⇒ <c>THIEU_GIA</c> nêu số giờ tính và ô thiếu, KHÔNG dùng giá mốc (R-04-02-37 c). Tham số: ô giá ngày (null = thiếu), tên loại phòng, tên nhóm, ngày, số giờ tính, ngưỡng giờ (mốc cao nhất cộng N). Trả về: kết quả. Tác dụng phụ: không.
     /// </summary>
-    private async Task<HourPriceResult> FromDayPriceAsync(RoomType roomType, PartnerGroup group, DateTime date, int charged, int threshold, CancellationToken ct)
+    private static HourPriceResult FromDayPrice(TicketPriceForDay? cell, string roomType, string group, DateTime date, int charged, int threshold)
     {
-        var cell = await _dayRepository.FirstOrDefaultAsync(x => x.RoomTypeId == roomType.Id && x.PartnerGroupId == group.Id && x.Date == date, cancellationToken: ct);
         if (cell is null)
             return new HourPriceResult
             {
                 Reason = HourPriceResult.MissingDayPrice,
-                Message = $"Thuê giờ từ {threshold} giờ tính giá ngày nhưng chưa có giá ngày {date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} của {roomType.Name}, {group.Name} (số giờ tính {charged})",
+                Message = $"Thuê giờ từ {threshold} giờ tính giá ngày nhưng chưa có giá ngày {date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} của {roomType}, {group} (số giờ tính {charged})",
                 ChargedHours = charged,
             };
 

@@ -29,3 +29,4 @@ giờ > mốc lớn nhất                                                      
 chế độ 0: mốc nhỏ nhất ≥ giờ ; chế độ 1: mốc lớn nhất ≤ giờ (không có → THIEU_MOC_GIO)
 giá = cột theo thứ của Date; PriceBasis = "EAL"; IsNET của mốc
 ```
+Bên gọi cần nhiều kết quả thì dùng `LookupManyAsync` (một lượt, số truy vấn không tăng theo số lời gọi; kết quả theo đúng thứ tự); `LookupAsync` gọi lại chính hàm đó nên chỉ có một cách tính.

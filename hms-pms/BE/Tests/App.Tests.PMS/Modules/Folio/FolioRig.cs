@@ -10,6 +10,7 @@ using App.Tests.PMS.Modules.Room;
 using App.Tests.PMS.Modules.Shift;
 using App.Tests.PMS.Modules.StockTransfer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using PTCore.Application;
@@ -78,10 +79,16 @@ public sealed class FolioRig : IDisposable
     /// <param name="earlyLatePrices">ĐỢT 3: VW-08 phụ phí (bản giả của test).</param>
     /// <param name="allocationCheck">ĐỢT 3: kiểm phân bổ phiếu thu #32 (bản giả của test).</param>
     /// <param name="invoiceGate">GATE-09 phần hoá đơn (bản giả của test); null ⇒ không kiểm.</param>
+    /// <param name="realPrices">true ⇒ VW-08 giá giờ và phụ phí là bản THẬT trên cùng CSDL (bỏ qua hai bản giả).</param>
+    /// <param name="interceptor">Chen vào câu SQL của yêu cầu này (đếm truy vấn).</param>
     public FolioRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, DateTime? systemDate = null, IHourPriceLookup? hourPrices = null, IEarlyLatePriceLookup? earlyLatePrices = null,
-        IPartnerReceiptAllocationCheck? allocationCheck = null, IFolioStockSink? stockSink = null, Func<ICommandRequestRepository, ICommandRequestRepository>? wrapCommandRequests = null, IFolioInvoiceLockGate? invoiceGate = null)
+        IPartnerReceiptAllocationCheck? allocationCheck = null, IFolioStockSink? stockSink = null, Func<ICommandRequestRepository, ICommandRequestRepository>? wrapCommandRequests = null, IFolioInvoiceLockGate? invoiceGate = null,
+        bool realPrices = false, IInterceptor? interceptor = null)
     {
-        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        var options = new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection);
+        if (interceptor is not null)
+            options.AddInterceptors(interceptor);
+        var db = new ProbeOperationalContext(options.Options);
         _owned.Add(db);
         var hotel = new HotelContext(new FakeCurrentUserService(departmentId), Base.Users, Base.Resolver, NullLogger<HotelContext>.Instance);
         hotel.PrefetchAsync().GetAwaiter().GetResult();
@@ -97,6 +104,15 @@ public sealed class FolioRig : IDisposable
         var journal = new List<string>();
         bool InTransaction() => db.Database.CurrentTransaction is not null;
         var locks = new FakeFolioRowLock(journal, InTransaction, systemDate ?? Today);
+
+        if (realPrices)
+        {
+            var settings = new TicketPriceHourSettingRepository(db, _cache, hotel);
+            var types = new RoomTypeRepository(db, _cache, hotel);
+            var groups = new PartnerGroupRepository(db, _cache, hotel);
+            hourPrices = new HourPriceLookup(new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceForHourItemRepository(db, _cache), settings, new TicketPriceForDayRepository(db, _cache, hotel), types, groups, new HotelRepository(db, _cache), hotel);
+            earlyLatePrices = new EarlyLatePriceLookup(new TicketPriceEALCheckInRepository(db, _cache, hotel), new TicketPriceEALCheckInItemRepository(db, _cache), settings, types, groups, new HotelRepository(db, _cache));
+        }
 
         var transactions = new TransactionRepository(db, _cache, hotel);
         var reservationRepo = new ReservationRepository(db, _cache, hotel);

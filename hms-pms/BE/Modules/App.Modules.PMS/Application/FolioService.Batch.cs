@@ -327,12 +327,12 @@ public partial class FolioService
         Beat(batch);
     }
 
-    /// <summary>Đổi phản hồi của MỘT lệnh ghi thành kết quả dòng (R-08-06-17, R-08-02-33): thành công (kể cả phát lại ERR-DUP) ⇒ Đã xử lý; TRUNG / CAN_XAC_NHAN_LAI ⇒ Bỏ qua; ERR-DAY ⇒ Chưa xử lý; còn lại ⇒ Lỗi kèm mã.</summary>
+    /// <summary>Đổi phản hồi của MỘT lệnh ghi thành kết quả dòng (R-08-06-17, R-08-02-33): thành công (kể cả phát lại ERR-DUP) ⇒ Đã xử lý; TRUNG / CAN_XAC_NHAN_LAI ⇒ Bỏ qua; ERR-DAY ⇒ Chưa xử lý; còn lại ⇒ Lỗi kèm mã (<see cref="FolioRules.RejectedRowCode"/>).</summary>
     private static (EBatchItemResult Result, string Code) Classify(APIResponse<FolioPostResultDTO> response)
     {
         if (response.Status)
             return (EBatchItemResult.Processed, response.Data?.ResultCode is { Length: > 0 } ok ? ok : CommandRequestGuard.CodeOk);
-        var code = response.Data?.ResultCode is { Length: > 0 } c ? c : FolioRules.CodeErrInput;
+        var code = FolioRules.RejectedRowCode(response.Data?.ResultCode, response.Field);
         return code switch
         {
             FolioRules.CodeErrDay => (EBatchItemResult.NotProcessed, code),

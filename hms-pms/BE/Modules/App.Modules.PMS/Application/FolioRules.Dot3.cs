@@ -63,6 +63,13 @@ public static partial class FolioRules
     /// <summary>Dòng của lô gặp lỗi bất ngờ (không phải mã nghiệp vụ).</summary>
     public const string RowUnexpected = "ERR-ROW";
 
+    /// <summary>
+    /// Mã lưu cho một dòng bị từ chối: mã nghiệp vụ nếu có; từ chối theo Ô nhập (có <paramref name="field"/>) không mang mã ⇒ <c>ERR-INPUT</c>; không có cả hai là lỗi hệ thống ⇒ <c>ERR-ROW</c>,
+    /// để bảng kết quả xem lại không nói «Dữ liệu chưa hợp lệ» khi người dùng không nhập sai gì.
+    /// </summary>
+    public static string RejectedRowCode(string? resultCode, string? field)
+        => resultCode is { Length: > 0 } ? resultCode : string.IsNullOrEmpty(field) ? RowUnexpected : CodeErrInput;
+
     /// <summary>Khách sạn chưa gán dịch vụ cho mã của biến thể (R-08-06-4) [AI đề xuất tên mã].</summary>
     public const string CodeNotConfigured = "NOT_CONFIGURED";
 

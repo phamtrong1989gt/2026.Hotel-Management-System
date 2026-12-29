@@ -14,7 +14,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// F-08-06 Tính tiền phòng hàng loạt — K14 <c>PostRoomCharge</c> (ĐỢT 3, A-136 mục 1): ĐƯỜNG DUY NHẤT ghi tiền phòng hệ thống (R-08-06-2; PostService chặn bốn mã gán — R-08-06-29). Bốn biến thể ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT dùng CHUNG
-/// MỘT hàm báo giá (<see cref="QuoteRoomChargeAsync"/>) cho xem trước và cho từng dòng lúc ghi; giá giờ / phụ phí tra qua VW-08 của MOD-04 (<see cref="IHourPriceLookup"/>, <see cref="IEarlyLatePriceLookup"/>) — Folio KHÔNG tự làm tròn giờ,
+/// MỘT hàm báo giá (<see cref="QuoteRoomChargesAsync"/>) cho xem trước và cho từng dòng lúc ghi; giá giờ / phụ phí tra qua VW-08 của MOD-04 (<see cref="IHourPriceLookup"/>, <see cref="IEarlyLatePriceLookup"/>) — Folio KHÔNG tự làm tròn giờ,
 /// KHÔNG tự chọn mốc (R-08-06-6); giá đêm đọc <c>ReservationRoomPrice</c> (R-08-06-5). Đếm trùng theo MỘT định nghĩa với VW-06 và kiểm NA-06 (<see cref="FolioRules.IsRoomChargeRoot"/>).
 /// GATE-09 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, F-09-06 R-09-06-45). Bỏ qua (chưa có module chủ): EV-05 tới MOD-12 (giao dịch tiền phòng không có dòng sản phẩm), EV-26 (chờ A-55).
 /// </summary>
@@ -22,6 +22,12 @@ public partial class FolioService
 {
     /// <summary>Báo giá MỘT phòng-đơn của một biến thể; <see cref="RowCode"/> trống = hợp lệ.</summary>
     private sealed record RoomChargeQuote(string? RowCode, string? RowMessage, decimal? Price, bool IsNet, string? PriceBasis, string? Notice, int? ChargedHours, int? Minutes, DateTime? ChargedTo, FolioAmounts? Amounts);
+
+    /// <summary>Khoảng thời gian tính tiền của một phòng-đơn: số phút, mốc tính tới (chỉ tiền giờ và về muộn) và cờ «chưa có giờ ra, chỉ xem».</summary>
+    private sealed record RoomChargeSpan(ReservationRoom Room, int PartnerGroupId, int? Minutes, DateTime? ChargedTo, bool ViewOnly);
+
+    /// <summary>Giá tìm được của một phòng-đơn, hoặc mã dòng và câu báo khi không có giá.</summary>
+    private sealed record RoomChargePrice(string? RowCode, string? RowMessage, decimal? Price = null, bool? IsNet = null, string? Basis = null, string? Notice = null, int? Hours = null);
 
     /// <summary>Dữ kiện đọc theo tập: giá đêm đã chốt của ngày hệ thống và các giao dịch tiền phòng GỐC đã ghi (cùng mã gán) của các phòng-đơn.</summary>
     private sealed record RoomChargeFacts(Dictionary<int, (decimal Price, bool? IsNet)> NightPrices, ILookup<int, (DateTime DateSystem, DateTime CreatedDate)> Charges);
@@ -91,16 +97,10 @@ public partial class FolioService
                 result.DefaultCheckoutTime = staying.ActualCheckInTime is { } inAt && stamp < inAt ? inAt : stamp;
             }
 
-            var rows = new List<FolioRoomChargeRowDTO>();
-            foreach (var rr in candidates)
-            {
-                ct.ThrowIfCancellationRequested();
-                var reservation = reservations[rr.ReservationId];
-                var quote = await QuoteRoomChargeAsync(code, service, rr, reservation.PartnerGroupId, hotel, date, query.CheckoutTime, now, facts, ct);
-                if (quote is null)
-                    continue;   // phụ phí: số phút không vượt MinutesBlock ⇒ không liệt kê (R-08-06-7, 8)
-                rows.Add(ToRow(rr, reservation, rr.RoomId is { } r && rooms.TryGetValue(r, out var room) ? room : null, quote));
-            }
+            // Báo giá cả tập một lượt: số truy vấn không tăng theo số phòng. Phòng vắng mặt = phụ phí không vượt MinutesBlock ⇒ không liệt kê (R-08-06-7, 8).
+            var quotes = await QuoteRoomChargesAsync(code, service, candidates.Select(x => (x, reservations[x.ReservationId].PartnerGroupId)).ToList(), hotel, date, query.CheckoutTime, now, facts, ct);
+            var rows = candidates.Where(x => quotes.ContainsKey(x.Id))
+                .Select(x => ToRow(x, reservations[x.ReservationId], x.RoomId is { } r ? rooms.GetValueOrDefault(r) : null, quotes[x.Id])).ToList();
 
             result.CountAll = rows.Count;
             result.CountValid = rows.Count(x => x.Selectable);
@@ -237,8 +237,8 @@ public partial class FolioService
 
         var hotel = await CurrentHotelRowAsync(ct);
         var facts = await LoadRoomChargeFactsAsync(code, [rr.Id], date, ct);
-        var quote = await QuoteRoomChargeAsync(code, service, rr, ctx.Reservation.PartnerGroupId, hotel, date, checkoutTime, AppClock.Now, facts, ct);
-        if (quote is null)
+        var quotes = await QuoteRoomChargesAsync(code, service, [(rr, ctx.Reservation.PartnerGroupId)], hotel, date, checkoutTime, AppClock.Now, facts, ct);
+        if (!quotes.TryGetValue(rr.Id, out var quote))
             return Stop("NOT_CANDIDATE", "Phòng không còn phù hợp loại tiền phòng này, hãy tải lại màn hình");
         if (quote.RowCode == FolioRules.RowDuplicate)
             return Stop(FolioRules.RowDuplicate, $"Tiền phòng ngày {FolioRules.FormatDate(date)} của {ctx.Names.Room(rr.Id)} đã ghi");   // R-08-06-18 lớp 1 (dưới khoá)
@@ -322,83 +322,78 @@ public partial class FolioService
     }
 
     /// <summary>
-    /// Hàm làm gì: báo giá MỘT phòng-đơn của biến thể (R-08-06-5…15): trùng → nguồn giá (giá đêm / VW-08 giờ / VW-08 phụ phí) → cờ NET (dòng giá, trống ⇒ dịch vụ) → MỘT hàm thuế phí (Quantity 1, không chiết khấu).
-    /// Trả về null khi phụ phí không vượt MinutesBlock (không liệt kê). Tác dụng phụ: chỉ đọc (qua VW-08).
+    /// Hàm làm gì: báo giá các phòng-đơn <paramref name="rooms"/> của một biến thể (R-08-06-5…15): khoảng tính tiền → giá (giá đêm / VW-08 giờ / VW-08 phụ phí, tra MỘT lượt cho cả tập) → cờ NET (dòng giá, trống ⇒ dịch vụ) → MỘT hàm thuế phí (Quantity 1, không chiết khấu) → trùng / chỉ xem.
+    /// Trả về: báo giá theo mã phòng-đơn; phụ phí không vượt MinutesBlock thì VẮNG MẶT (không liệt kê). Tác dụng phụ: chỉ đọc (qua VW-08).
     /// </summary>
-    private async Task<RoomChargeQuote?> QuoteRoomChargeAsync(string code, Service service, ReservationRoom rr, int partnerGroupId, Hotel? hotel, DateTime date, DateTime? checkoutTime, DateTime now, RoomChargeFacts facts, CancellationToken ct)
+    private async Task<Dictionary<int, RoomChargeQuote>> QuoteRoomChargesAsync(string code, Service service, IReadOnlyCollection<(ReservationRoom Room, int PartnerGroupId)> rooms, Hotel? hotel, DateTime date, DateTime? checkoutTime,
+        DateTime now, RoomChargeFacts facts, CancellationToken ct)
     {
-        var inTime = rr.ActualCheckInTime ?? rr.CheckInTime;
-        var block = hotel?.MinutesBlock ?? 0;
-        var charged = facts.Charges[rr.Id];
-        var duplicate = code == FolioRules.BindingRoomHour
-            ? charged.Any(x => x.CreatedDate >= inTime)                 // thuê giờ: theo phòng-đơn kể từ giờ vào thực (R-08-06-14)
-            : charged.Any(x => x.DateSystem.Date == date.Date);         // ngày / phụ phí: theo ô (phòng-đơn, ngày, mã)
+        var spans = rooms.Select(x => MeasureRoomCharge(code, x.Room, x.PartnerGroupId, hotel, checkoutTime, now)).OfType<RoomChargeSpan>().ToList();
+        var prices = await FindRoomChargePricesAsync(code, spans, date, facts, ct);
+        return spans.Select((span, i) => (span, price: prices[i])).ToDictionary(x => x.span.Room.Id, x =>
+        {
+            var (span, price) = x;
+            var isNet = price.IsNet ?? service.IsNET;   // R-08-06-12: cờ của dòng giá, trống ⇒ theo dịch vụ gán
+            var amounts = price.Price is { } p ? FolioMath.Compute(p, 1, 0, 0, service.TaxRate, service.ServiceCharge, isNet) : null;
+            var (rowCode, message) = IsAlreadyCharged(code, span.Room, date, facts) ? (FolioRules.RowDuplicate, FolioRules.MsgRoomChargeDuplicate)
+                : price.RowCode is null && span.ViewOnly ? (FolioRules.RowNoCheckout, FolioRules.MsgNoCheckoutYet)
+                : (price.RowCode, price.RowMessage);
+            return new RoomChargeQuote(rowCode, message, price.Price, isNet, price.Basis, price.Notice, price.Hours, span.Minutes, span.ChargedTo, amounts);
+        });
+    }
 
-        decimal? price = null;
-        bool? lineNet = null;
-        string? basis = null, notice = null, rowCode = null, message = null;
-        int? hours = null, minutes = null;
-        DateTime? chargedTo = null;
-        var viewOnly = false;
+    /// <summary>Ô tiền phòng này đã có giao dịch gốc chưa (R-08-06-14): thuê giờ tính theo phòng-đơn kể từ giờ vào thực; ngày / phụ phí tính theo ô (phòng-đơn, ngày, mã).</summary>
+    private static bool IsAlreadyCharged(string code, ReservationRoom rr, DateTime date, RoomChargeFacts facts)
+        => code == FolioRules.BindingRoomHour
+            ? facts.Charges[rr.Id].Any(x => x.CreatedDate >= (rr.ActualCheckInTime ?? rr.CheckInTime))
+            : facts.Charges[rr.Id].Any(x => x.DateSystem.Date == date.Date);
+
+    /// <summary>
+    /// Khoảng tính tiền của một phòng-đơn: tiền giờ từ giờ vào tới giờ ra, phụ phí là số phút lệch giờ chuẩn; chưa có giờ ra ⇒ tạm tính tới <paramref name="now"/> và chỉ xem (R-08-06-10). Tiền phòng ngày không có khoảng.
+    /// null ⇒ phụ phí không vượt MinutesBlock, không liệt kê (R-08-06-7, 8).
+    /// </summary>
+    private static RoomChargeSpan? MeasureRoomCharge(string code, ReservationRoom rr, int partnerGroupId, Hotel? hotel, DateTime? checkoutTime, DateTime now)
+    {
+        var outTime = checkoutTime ?? rr.ActualCheckOutTime;
+        var chargedTo = outTime ?? now;
+        var span = code switch
+        {
+            FolioRules.BindingRoomHour => new RoomChargeSpan(rr, partnerGroupId, FolioRules.WholeMinutes(rr.ActualCheckInTime ?? rr.CheckInTime, chargedTo), chargedTo, outTime is null),
+            FolioRules.BindingLateOut => new RoomChargeSpan(rr, partnerGroupId, FolioRules.LateMinutes(rr, hotel?.SettingCheckOutTime, chargedTo), chargedTo, outTime is null),
+            FolioRules.BindingEarlyIn => new RoomChargeSpan(rr, partnerGroupId, FolioRules.EarlyMinutes(rr, hotel?.SettingCheckInTime), null, false),
+            _ => new RoomChargeSpan(rr, partnerGroupId, null, null, false),
+        };
+        return code is FolioRules.BindingEarlyIn or FolioRules.BindingLateOut && span.Minutes <= (hotel?.MinutesBlock ?? 0) ? null : span;
+    }
+
+    /// <summary>Giá của từng khoảng tính tiền, theo ĐÚNG thứ tự <paramref name="spans"/>: giá đêm lấy từ dữ kiện đã nạp; giá giờ và phụ phí tra VW-08 MỘT lượt cho cả tập (R-08-06-6: Folio không tự làm tròn giờ, không tự chọn mốc). Chỉ đọc.</summary>
+    private async Task<IReadOnlyList<RoomChargePrice>> FindRoomChargePricesAsync(string code, List<RoomChargeSpan> spans, DateTime date, RoomChargeFacts facts, CancellationToken ct)
+    {
+        if (spans.Count == 0)
+            return [];
         switch (code)
         {
+            case FolioRules.BindingRoomHour when _hourPrices is not null:
+                var hours = await _hourPrices.LookupManyAsync(spans.Select(x => new HourPriceRequest(x.Room.HotelId, x.Room.RoomTypeId, x.PartnerGroupId, x.Minutes, date)).ToList(), ct);
+                return hours.Select(r => r.Success
+                    ? new RoomChargePrice(null, null, r.Price, r.IsNET, r.PriceBasis, r.Notice, r.ChargedHours)
+                    : new RoomChargePrice(r.Reason == HourPriceResult.MissingTier ? FolioRules.RowMissingTier : FolioRules.RowMissingPrice, r.Message)).ToList();
+
+            case FolioRules.BindingEarlyIn or FolioRules.BindingLateOut when _earlyLatePrices is not null:
+                var type = code == FolioRules.BindingEarlyIn ? 0 : 1;
+                var fees = await _earlyLatePrices.LookupManyAsync(spans.Select(x => new EarlyLatePriceRequest(x.Room.HotelId, x.Room.RoomTypeId, x.PartnerGroupId, type, x.Minutes, date)).ToList(), ct);
+                return fees.Select(r => r.Success
+                    ? new RoomChargePrice(null, null, r.Price, r.IsNET, r.PriceBasis, r.Notice, r.ChargedHours)
+                    : new RoomChargePrice(r.Reason == EarlyLatePriceResult.MissingTier ? FolioRules.RowMissingTier : FolioRules.RowMissingPrice, r.Message)).ToList();
+
             case FolioRules.BindingRoomDay:
-                if (facts.NightPrices.TryGetValue(rr.Id, out var night))
-                    (price, lineNet) = (night.Price, night.IsNet);
-                else
-                    (rowCode, message) = (FolioRules.RowMissingPrice, FolioRules.MsgMissingNightPrice(date));
-                break;
+                return spans.Select(x => facts.NightPrices.TryGetValue(x.Room.Id, out var night)
+                    ? new RoomChargePrice(null, null, night.Price, night.IsNet)
+                    : new RoomChargePrice(FolioRules.RowMissingPrice, FolioRules.MsgMissingNightPrice(date))).ToList();
 
-            case FolioRules.BindingRoomHour:
-            {
-                var outTime = checkoutTime ?? rr.ActualCheckOutTime;
-                viewOnly = outTime is null;
-                chargedTo = outTime ?? now;
-                minutes = FolioRules.WholeMinutes(inTime, chargedTo.Value);
-                if (_hourPrices is null)
-                    return new RoomChargeQuote(FolioRules.CodeNotConfigured, FolioRules.MsgBatchNotWired, null, service.IsNET, null, null, null, minutes, chargedTo, null);
-                var r = await _hourPrices.LookupAsync(new HourPriceRequest(rr.HotelId, rr.RoomTypeId, partnerGroupId, minutes, date), ct);
-                if (r.Success)
-                    (price, lineNet, basis, notice, hours) = (r.Price, r.IsNET, r.PriceBasis, r.Notice, r.ChargedHours);
-                else
-                    (rowCode, message) = (r.Reason == HourPriceResult.MissingTier ? FolioRules.RowMissingTier : FolioRules.RowMissingPrice, r.Message);
-                break;
-            }
-
-            case FolioRules.BindingEarlyIn:
-            case FolioRules.BindingLateOut:
-            {
-                var early = code == FolioRules.BindingEarlyIn;
-                if (early)
-                    minutes = FolioRules.EarlyMinutes(rr, hotel?.SettingCheckInTime);
-                else
-                {
-                    var outTime = checkoutTime ?? rr.ActualCheckOutTime;
-                    viewOnly = outTime is null;
-                    chargedTo = outTime ?? now;
-                    minutes = FolioRules.LateMinutes(rr, hotel?.SettingCheckOutTime, chargedTo.Value);
-                }
-
-                if (minutes <= block)
-                    return null;   // R-08-06-7, 8: không thoả thì không liệt kê
-                if (_earlyLatePrices is null)
-                    return new RoomChargeQuote(FolioRules.CodeNotConfigured, FolioRules.MsgBatchNotWired, null, service.IsNET, null, null, null, minutes, chargedTo, null);
-                var r = await _earlyLatePrices.LookupAsync(new EarlyLatePriceRequest(rr.HotelId, rr.RoomTypeId, partnerGroupId, early ? 0 : 1, minutes, date), ct);
-                if (r.Success)
-                    (price, lineNet, basis, notice, hours) = (r.Price, r.IsNET, r.PriceBasis, r.Notice, r.ChargedHours);
-                else
-                    (rowCode, message) = (r.Reason == EarlyLatePriceResult.MissingTier ? FolioRules.RowMissingTier : FolioRules.RowMissingPrice, r.Message);
-                break;
-            }
+            default:
+                return spans.Select(_ => new RoomChargePrice(FolioRules.CodeNotConfigured, FolioRules.MsgBatchNotWired)).ToList();   // VW-08 chưa nối dây
         }
-
-        var isNet = lineNet ?? service.IsNET;   // R-08-06-12: cờ của dòng giá, trống ⇒ theo dịch vụ gán
-        var amounts = price is { } p ? FolioMath.Compute(p, 1, 0, 0, service.TaxRate, service.ServiceCharge, isNet) : null;
-        if (duplicate)
-            (rowCode, message) = (FolioRules.RowDuplicate, FolioRules.MsgRoomChargeDuplicate);
-        else if (rowCode is null && viewOnly)
-            (rowCode, message) = (FolioRules.RowNoCheckout, FolioRules.MsgNoCheckoutYet);
-        return new RoomChargeQuote(rowCode, message, price, isNet, basis, notice, hours, minutes, chargedTo, amounts);
     }
 
     /// <summary>Một dòng của bảng xem trước từ phòng-đơn và báo giá; chỉ chọn được khi không có mã dòng và đã tính ra tiền. Folio nhận là MAIN khi đơn bật «tự chuyển về MAIN», còn lại là Folio của phòng.</summary>

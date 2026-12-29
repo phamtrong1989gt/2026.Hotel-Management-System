@@ -124,6 +124,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Ngày hệ thống đổi giữa chừng | ERR-DAY | Dừng lô; dòng chưa chạy "Chưa xử lý (ERR-DAY)"; "Ngày hệ thống đã đổi từ [ngày cũ] sang [ngày mới], vui lòng tải lại màn hình; chỉ ghi sang ngày mới sau khi bạn xác nhận lại."; không lưu theo `RequestId` |
 | Phòng-đơn đổi trạng thái giữa lúc xem trước và lúc ghi | ERR-STATE | "Trạng thái đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại."; lưu theo `RequestId` |
 | Chờ khoá `TimeSystem` quá (CF-31 cộng 5 giây) | ERR-BUSY | Dòng ghi Lỗi `ERR-BUSY`, "Hệ thống đang đóng ngày, thử lại sau ít phút", Thử lại được; không dừng lô; không lưu theo `RequestId` |
+| Lỗi hệ thống bất ngờ ở một dòng (không phải do người dùng nhập) | ERR-ROW | Dòng ghi Lỗi `ERR-ROW` "Lỗi bất ngờ", Thử lại được; không dừng lô, dòng khác vẫn ghi |
 | Gửi lại cùng `RequestId` của lô | ERR-DUP | Trả bảng kết quả cũ, chỉ xử lý dòng chưa có kết quả; không ghi lần hai; dòng đã ghi hiện trang và số tiền trong sổ |
 | Gửi lại cùng `RequestId` nhưng khác loại tiền phòng, hoặc khác danh sách phòng | ITEMS_MISMATCH | Từ chối, không ghi; khác loại thì câu báo nói loại đã gửi lần trước |
 | Folio chịu ghi đã đóng sổ | FOLIO_CLOSED | "Ghi thất bại, Folio [tên Folio] đã đóng sổ; hãy ghi vào Folio của phòng đang ở hoặc vào sổ quỹ chung, hoặc dùng Điều chỉnh sau Check-out"; dòng Lỗi |

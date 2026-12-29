@@ -11,10 +11,17 @@ public sealed class FakeEarlyLatePriceLookup : IEarlyLatePriceLookup
     /// <summary>Kết quả trả (mặc định: 50 000, cơ sở EAL).</summary>
     public Func<EarlyLatePriceRequest, EarlyLatePriceResult> Reply { get; set; } = _ => new EarlyLatePriceResult { Price = 50_000m, PriceBasis = EarlyLatePriceResult.EalPriceBasis, ChargedHours = 1 };
 
+    /// <summary>Số LƯỢT gọi: một lượt mang được nhiều lời tra (kiểm «tra một lượt cho cả tập»).</summary>
+    public int Rounds { get; private set; }
+
     /// <inheritdoc />
-    public Task<EarlyLatePriceResult> LookupAsync(EarlyLatePriceRequest request, CancellationToken ct = default)
+    public async Task<EarlyLatePriceResult> LookupAsync(EarlyLatePriceRequest request, CancellationToken ct = default) => (await LookupManyAsync([request], ct))[0];
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<EarlyLatePriceResult>> LookupManyAsync(IReadOnlyList<EarlyLatePriceRequest> requests, CancellationToken ct = default)
     {
-        Calls.Add(request);
-        return Task.FromResult(Reply(request));
+        Rounds++;
+        Calls.AddRange(requests);
+        return Task.FromResult<IReadOnlyList<EarlyLatePriceResult>>(requests.Select(Reply).ToList());
     }
 }
