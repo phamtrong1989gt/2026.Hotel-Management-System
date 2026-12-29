@@ -16,11 +16,10 @@ export const SAMPLE_ROUTES: Routes = [
   { path: 'early-late-fee', loadComponent: () => import('./early-late-fee/early-late-fee.sample.component').then(c => c.EarlyLateFeeSampleComponent), data: { breadcrumb: '' } },
   { path: 'e-invoice-list', loadComponent: () => import('./e-invoice-list/e-invoice-list.sample.component').then(c => c.EInvoiceListSampleComponent), data: { breadcrumb: '' } },
   { path: 'tax-lookup-source', loadComponent: () => import('./tax-lookup-source/tax-lookup-source.sample.component').then(c => c.TaxLookupSourceSampleComponent), data: { breadcrumb: '' } },
-  // Kênh bán Hotel Link (A-202, A-207): bốn màn.
+  // Kênh bán Hotel Link (A-202, A-207): ba màn của bản đầu. «Đóng bán» (channel-stop-sell/) hoãn tới khi Hotel Link xác nhận nhận lệnh đóng bán (A-251): tệp mẫu còn, không mở route.
   { path: 'channel-config', loadComponent: () => import('./channel-config/channel-config.sample.component').then(c => c.ChannelConfigSampleComponent), canDeactivate: [unsavedChangesGuard], data: { breadcrumb: '' } },
   { path: 'channel-order', loadComponent: () => import('./channel-order/channel-order.sample.component').then(c => c.ChannelOrderSampleComponent), data: { breadcrumb: '' } },
   { path: 'channel-sync', loadComponent: () => import('./channel-sync/channel-sync.sample.component').then(c => c.ChannelSyncSampleComponent), canDeactivate: [unsavedChangesGuard], data: { breadcrumb: '' } },
-  { path: 'channel-stop-sell', loadComponent: () => import('./channel-stop-sell/channel-stop-sell.sample.component').then(c => c.ChannelStopSellSampleComponent), data: { breadcrumb: '' } },
   { path: 'hotel', loadComponent: () => import('./hotel/hotel.sample.component').then(c => c.HotelSampleComponent), data: { breadcrumb: '' } },
   // Quản lý báo cáo (lõi, D-CORE-206 đợt 3): xem báo cáo · quản lý báo cáo. Màn thật là module dùng chung của lõi.
   { path: 'report-view', providers: [provideReportSampleLabels()], loadComponent: () => import('./report-view/report-view.sample.component').then(c => c.ReportViewSampleComponent), data: { breadcrumb: '' } },

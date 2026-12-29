@@ -33,7 +33,8 @@ public sealed class HotelServiceRig : IDisposable
 
     /// <summary>Dựng giàn thử + schema.</summary>
     /// <param name="roleHotelId">Khách sạn mà đơn vị của vai trò được gán (null = CHƯA gán — khách sạn đầu tiên, mặc định). Đặt khi ca cần đọc chéo mức thuế phí của khách sạn đang sửa (<c>GetAllFromHotelAsync</c> đòi ngữ cảnh khách sạn — GAP G10), vd đổi mức mặc định (A-145).</param>
-    public HotelServiceRig(int? roleHotelId = null)
+    /// <param name="channelAvailable">Phần mềm đã nối được với kênh bán (A-251). Mặc định true để các ca cũ thử được đường BẬT; bản chạy thật hiện là false.</param>
+    public HotelServiceRig(int? roleHotelId = null, bool channelAvailable = true)
     {
         Connection = new SqliteConnection("DataSource=:memory:");
         Connection.Open();
@@ -67,7 +68,8 @@ public sealed class HotelServiceRig : IDisposable
             Departments,
             References,
             ResolverCache,
-            Events);
+            Events,
+            Microsoft.Extensions.Options.Options.Create(new ChannelConnectionOptions { Available = channelAvailable }));
     }
 
     /// <summary>Mức cô lập của mọi giao dịch dịch vụ đã mở (theo thứ tự) — test xoá trước khi đo.</summary>

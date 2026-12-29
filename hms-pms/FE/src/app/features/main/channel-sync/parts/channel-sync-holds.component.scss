@@ -1,0 +1,4 @@
+// parts/channel-sync-holds.component.scss — phép trừ một hàng (số trên, tên dưới) rồi tới danh sách phòng. Chỉ token lõi.
+:host { display: flex; flex-direction: column; gap: var(--g-space-2); }
+.csh__sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-3); }
+.csh__part { display: flex; flex-direction: column; align-items: center; }

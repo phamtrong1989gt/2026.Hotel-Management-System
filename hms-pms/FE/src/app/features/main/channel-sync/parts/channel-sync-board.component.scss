@@ -27,11 +27,8 @@
 
 // Ô nhập vừa đủ hai – ba chữ số và THẤP (26px — lõi mới có cỡ sm 32px): đệm nhỏ, số canh giữa (bỏ mũi tên tăng giảm), ô sai viền + nền đỏ, câu lỗi của lõi hiện khi rê / đặt con trỏ.
 .csb__input { inline-size: 2.75rem; }
-.csb__line--push ::ng-deep .mat-mdc-form-field.input-sm {
-  --mat-form-field-container-height: 26px;
-  --mat-form-field-container-text-line-height: 18px;
-}
-.csb__line--push ::ng-deep .mat-mdc-form-field.input-sm .mat-mdc-form-field-infix { min-height: 18px !important; padding-block: 4px !important; }
+// Phần ruột 32px của lõi giữ nguyên, lề âm trên dưới bằng nhau kéo khung về 26px nên số vẫn ở giữa.
+.csb__line--push ::ng-deep .mat-mdc-form-field.input-sm .mat-mdc-form-field-infix { margin-block: -3px; }
 .csb__line--push ::ng-deep .mat-mdc-text-field-wrapper { padding-inline: var(--g-space-1); background: var(--g-color-surface); }
 .csb__line--push ::ng-deep input.mat-mdc-input-element { text-align: center; appearance: textfield; }
 .csb__line--push ::ng-deep input::-webkit-inner-spin-button,
@@ -39,19 +36,41 @@
 .csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-flex::after { content: none; }
 // Ô chỉ rộng 44px nên khung câu lỗi của lõi phải nới ra ngoài ô; hàng cuối hiện phía TRÊN kẻo bị khung bảng cắt.
 .csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid:is(:hover, .mat-focused) .mat-mdc-form-field-subscript-wrapper {
-  inset-inline: calc(50% - 5rem) auto !important;
-  width: 10rem !important;
+  min-inline-size: 10rem;
+  translate: calc(10px - 5rem) 0; // lõi đặt mép trái cách ô 12px; ô rộng 44px nên tâm ô ở 22px
   text-align: center;
 }
-.csb ::ng-deep tbody > tr:last-child .mat-mdc-form-field.mat-form-field-invalid:is(:hover, .mat-focused) .mat-mdc-form-field-subscript-wrapper { top: auto !important; bottom: calc(100% - 4px) !important; }
+.csb ::ng-deep tbody > tr:last-child .mat-mdc-form-field.mat-form-field-invalid:is(:hover, .mat-focused) .mat-mdc-form-field-subscript-wrapper { translate: calc(10px - 5rem) calc(-100% - 18px); }
+
+// Chú giải màu ngay dưới bảng; phần giải thích dài nằm trong dấu «?» để bảng có thêm chỗ ở màn thấp.
+.csb__legend { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: var(--g-space-1) var(--g-space-4); padding-block-start: var(--g-space-1); }
+.csb__legend > span { display: inline-flex; align-items: center; gap: var(--g-space-1); }
+.csb__swatch { inline-size: 14px; block-size: 14px; border: 1px solid; border-radius: var(--g-radius-sm); }
+.csb__swatch--over { border-color: var(--csb-over-line); background: var(--csb-over); }
+.csb__swatch--under { border-color: var(--csb-under-line); background: var(--csb-under); }
+.csb__swatch--error { border-color: var(--g-color-error); background: var(--g-color-error-bg); }
+.csb__help { width: 18px; height: 18px; font-size: 18px; line-height: 18px; cursor: help; }
 .csb__value { display: block; border-radius: var(--g-radius-sm); text-align: center; line-height: 26px; }
 
-// Ô VÀNG = khác số Hotel Link đang giữ (có thay đổi, chưa đẩy). Đỏ = Hotel Link từ chối.
-.csb__line--push.is-changed ::ng-deep .mat-mdc-form-field:not(.mat-form-field-invalid) .mat-mdc-text-field-wrapper,
-.csb__line--push.is-changed .csb__value { background: color-mix(in srgb, var(--g-color-amber-light) 45%, var(--g-color-surface)); }
-.csb__line--push.is-changed ::ng-deep .mat-mdc-form-field:not(.mat-form-field-invalid) .mdc-notched-outline > * { border-color: var(--g-color-amber) !important; }
+// Màu theo CHIỀU lệch với số Hotel Link đang giữ (A-251): cam = kênh mở nhiều hơn, dễ bán trùng · xanh = kênh mở ít hơn. Đỏ = số sai hoặc Hotel Link từ chối; ô đỏ không mang thêm màu chiều lệch.
+:host {
+  --csb-over: color-mix(in srgb, var(--g-color-warn-light) 50%, var(--g-color-surface));
+  --csb-over-line: var(--g-color-warn);
+  --csb-under: color-mix(in srgb, var(--g-color-info-light) 25%, var(--g-color-surface));
+  --csb-under-line: var(--g-color-info);
+}
+.csb__line--push.is-over { --csb-tone: var(--csb-over); --csb-tone-line: var(--csb-over-line); }
+.csb__line--push.is-under { --csb-tone: var(--csb-under); --csb-tone-line: var(--csb-under-line); }
+.csb__line--push:is(.is-over, .is-under) ::ng-deep .mat-mdc-form-field:not(.mat-form-field-invalid) .mat-mdc-text-field-wrapper,
+.csb__line--push:is(.is-over, .is-under) .csb__value { background: var(--csb-tone); }
+.csb__line--push:is(.is-over, .is-under) ::ng-deep .mat-mdc-form-field {
+  --mat-form-field-outlined-outline-color: var(--csb-tone-line);
+  --mat-form-field-outlined-hover-outline-color: var(--csb-tone-line);
+}
 .csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-text-field-wrapper,
 .csb__line--push.is-failed ::ng-deep .mat-mdc-text-field-wrapper,
 .csb__line--push.is-failed .csb__value { background: var(--g-color-error-bg); }
-.csb__line--push ::ng-deep .mat-mdc-form-field.mat-form-field-invalid .mdc-notched-outline > *,
-.csb__line--push.is-failed ::ng-deep .mdc-notched-outline > * { border-color: var(--g-color-error) !important; }
+.csb__line--push.is-failed ::ng-deep .mat-mdc-form-field {
+  --mat-form-field-outlined-outline-color: var(--g-color-error);
+  --mat-form-field-outlined-hover-outline-color: var(--g-color-error);
+}

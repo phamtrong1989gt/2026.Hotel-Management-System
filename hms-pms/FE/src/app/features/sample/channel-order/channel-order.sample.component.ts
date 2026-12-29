@@ -1,4 +1,5 @@
 // channel-order.sample.component.ts — BẢN MẪU «Đơn từ Hotel Link» (decisions A-202): màn theo dõi đơn kéo từ API. Đơn tự vào đặt phòng; đơn vướng ở trạng thái «Cần xử lý» / «Lỗi».
+// Vừa bề ngang 1920 (A-251): lý do đứng cạnh trạng thái, ngày nhận – trả một cột, lọc theo loại đơn ở «Bộ lọc nâng cao», bấm mã đặt phòng để mở đơn. Đơn vướng xếp trước, rồi mới tới đơn nhận gần nhất.
 // Chỉ FE, dữ liệu giả ở `channel-order.sample-data.ts`; khung danh sách ghép như màn thật (g-header → g-table-template → g-table-footer + paginator).
 import { SelectionModel } from '@angular/cdk/collections';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
@@ -8,8 +9,9 @@ import { PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { GListToolbarComponent } from '@ui/advanced-search/g-list-toolbar.component';
-import { cellDate, cellDateTime, cellMoney, cellName, cellPill, cellText, col, colAction, colStt, pageBtn, rowBtn } from '@ui/base/table-builders';
-import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
+import { cellDateTime, cellMoney, cellName, cellPill, cellText, col, colAction, colStt, pageBtn, rowBtn } from '@ui/base/table-builders';
+import { BatchConfirmDialogComponent } from '@ui/dialogs/batch-confirm/batch-confirm.component';
+import type { BatchConfirmData, BatchConfirmResult } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { GSnackbarService } from '@ui/feedback/g-snackbar/g-snackbar.service';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
@@ -22,7 +24,9 @@ import type { SampleOrderDetailData, SampleOrderDetailResult } from './channel-o
 import { ORDER_STATUS as S, ORDER_STATUS_PILL, ORDER_TYPE_PILL, SAMPLE_CASES, SAMPLE_SOURCES, caseOf, pulledOrder, sampleOrders } from './channel-order.sample-data';
 import type { SampleCase, SampleOrderRow } from './channel-order.sample-data';
 
-const STATUS_ORDER = [S.NeedAction, S.Failed, S.Applied, S.Handled, S.TestOnly];
+const STATUS_ORDER = [S.NeedAction, S.Failed, S.Applied, S.Handled, S.Ignored, S.TestOnly];
+/** Đơn còn phải có người xử lý. */
+const isPending = (row: SampleOrderRow): boolean => row.status === S.NeedAction || row.status === S.Failed;
 const PAGE_SIZES = [10, 20, 50];
 
 @Component({
@@ -47,23 +51,19 @@ export class ChannelOrderSampleComponent implements OnInit {
 
   readonly columnConfigs = [
     colStt(),
-    col('code', { label: 'channel-order.code', sortable: false, codeLength: 18, sticky: true, cell: cellText(), find: { ...findText({ maxLength: 100 }), param: 'code' } }),
-    col('guestName', { label: 'channel-order.guestName', width: '180px', sortable: false, sticky: true, cell: cellName(), find: { ...findText({ maxLength: 200 }), param: 'guestName' } }),
-    col('status', { label: 'channel-order.status', sortable: false, cell: cellPill(ORDER_STATUS_PILL), find: { type: 'select', items: () => this.statusItems, isNumber: true, multi: true, param: 'status' } }),
-    col('reason', { label: 'channel-order.reason', width: '240px', sortable: false, cell: cellText() }),
-    col('arrival', { label: 'channel-order.arrival', width: '110px', sortable: false, cell: cellDate(), find: { ...findDateRange({ compact: true }), param: 'arrival' } }),
-    col('departure', { label: 'channel-order.departure', width: '110px', sortable: false, cell: cellDate() }),
-    col('roomsText', { label: 'channel-order.rooms', width: '170px', sortable: false, cell: cellText() }),
+    col('code', { label: 'channel-order.code', sortable: false, codeLength: 15, sticky: true, cell: cellText(), find: { ...findText({ maxLength: 100 }), param: 'code' } }),
+    col('guestName', { label: 'channel-order.guestName', width: '140px', sortable: false, sticky: true, cell: cellName(), find: { ...findText({ maxLength: 200 }), param: 'guestName' } }),
+    col('status', { label: 'channel-order.status', width: '300px', sortable: false, cell: cellPill(ORDER_STATUS_PILL), find: { type: 'select', items: () => this.statusItems, isNumber: true, multi: true, param: 'status' } }),
+    col('type', { label: 'channel-order.type', width: '80px', sortable: false, cell: cellPill(ORDER_TYPE_PILL) }),
+    col('stayText', { label: 'channel-order.stay', width: '160px', sortable: false, cell: cellText(), find: { ...findDateRange({ compact: true }), param: 'arrival' } }),
+    col('roomsText', { label: 'channel-order.rooms', width: '158px', sortable: false, cell: cellText() }),
     col('source', { label: 'channel-order.source', width: '120px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.sourceItems, param: 'source' } }),
-    // WIDTH-OK: nhãn ngắn nhưng ô lọc ở cột cần đủ chỗ cho «Tất cả» — để lõi tự tính thì bị cắt
-    col('type', { label: 'channel-order.type', width: '120px', sortable: false, cell: cellPill(ORDER_TYPE_PILL), find: { type: 'select', items: () => this.typeItems, isNumber: true, param: 'type' } }),
-    col('totalAmount', { label: 'channel-order.totalAmount', width: '120px', sortable: false, align: 'right', cell: cellMoney() }),
+    col('totalAmount', { label: 'channel-order.totalAmount', width: '104px', sortable: false, align: 'right', cell: cellMoney() }),
     col('reservationCode', { label: 'channel-order.reservationCode', sortable: false, codeLength: 13, cell: cellText(), find: { ...findText({ maxLength: 50 }), param: 'reservationCode' } }),
-    col('receivedAt', { label: 'channel-order.receivedAt', width: '150px', sortable: false, cell: cellDateTime() }),
+    col('receivedAt', { label: 'channel-order.receivedAt', width: '98px', sortable: false, cell: cellDateTime() }),
     colAction(),
   ];
   statusItems: { id: number; name: string }[] = [];
-  typeItems: { id: number; name: string }[] = [];
   readonly sourceItems = SAMPLE_SOURCES.map((name) => ({ id: name, name }));
   readonly displayedColumns = this.columnConfigs.map((c) => c.key);
   readonly displayedColumnsFind = this.columnConfigs.map((c) => c.key + '_find');
@@ -91,7 +91,6 @@ export class ChannelOrderSampleComponent implements OnInit {
 
   ngOnInit(): void {
     this.statusItems = STATUS_ORDER.map((id) => ({ id, name: this.translate.instant(`channel-order.statuses.${id}`) }));
-    this.typeItems = [1, 2, 3].map((id) => ({ id, name: this.translate.instant(`channel-order.types.${id}`) }));
     this.destroyRef.onDestroy(() => this.dialog.closeAll());
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
       this.state = caseOf(q.get('state'));
@@ -123,7 +122,8 @@ export class ChannelOrderSampleComponent implements OnInit {
     const statuses = selectedStatusIds(this.params['status']);
     const base = this.all.filter((r) => this.matches(r));
     this.chips.applyCounts([{ status: null, count: base.length }, ...STATUS_ORDER.map((id) => ({ status: id, count: base.filter((r) => r.status === id).length }))]);
-    const hits = statuses.length ? base.filter((r) => statuses.includes(r.status)) : base;
+    const hits = (statuses.length ? base.filter((r) => statuses.includes(r.status)) : [...base])
+      .sort((a, b) => Number(isPending(b)) - Number(isPending(a)) || b.receivedAt.localeCompare(a.receivedAt));
     this.total = hits.length;
     const size = Number(this.params['pageSize']);
     const start = (Number(this.params['pageIndex']) - 1) * size;
@@ -136,9 +136,8 @@ export class ChannelOrderSampleComponent implements OnInit {
     const from = day(this.params['arrivalFrom']);
     const to = day(this.params['arrivalTo']);
     const source = String(this.params['source'] ?? '');
-    const type = Number(this.params['type'] ?? 0);
     return text(r.code, 'code') && text(r.guestName, 'guestName') && text(r.reservationCode, 'reservationCode')
-      && (!from || r.arrival >= from) && (!to || r.arrival <= to) && (!source || r.source === source) && (!type || r.type === type);
+      && (!from || r.arrival >= from) && (!to || r.arrival <= to) && (!source || r.source === source);
   }
 
   get filtered(): boolean { return Object.keys(this.params).some((k) => k !== 'pageIndex' && k !== 'pageSize' && String(this.params[k] ?? '') !== ''); }
@@ -164,14 +163,15 @@ export class ChannelOrderSampleComponent implements OnInit {
   }
 
   private buildRowActions(viewer: boolean): ReturnType<typeof rowBtn>[] {
-    const pending = (r: SampleOrderRow) => !viewer && (r.status === S.NeedAction || r.status === S.Failed);
+    const pending = (r: SampleOrderRow) => !viewer && isPending(r);
     const act = (icon: string, key: string, click: (r: SampleOrderRow) => void, show: (r: SampleOrderRow) => boolean, out = true) =>
       rowBtn(icon, click, { label: this.t(key), tooltip: this.t(key), out, show });
     return [
       act('replay', 'channel-order.retry', (r) => this.retryOrder(r), pending),
-      act('done_all', 'channel-order.markHandled', (r) => this.markHandled(r), pending),
       act('visibility', 'channel-order.viewDetail', (r) => this.openDetail(r), () => true),
-      act('open_in_new', 'channel-order.openReservation', (r) => this.openReservation(r), (r) => !!r.reservationCode, false),
+      act('hotel_class', 'channel-order.overbook', (r) => this.overbook(r), (r) => pending(r) && !!r.noRoom, false),
+      act('done_all', 'channel-order.markHandled', (r) => this.markHandled(r), pending, false),
+      act('block', 'channel-order.ignore', (r) => this.ignore(r), pending, false),
     ];
   }
 
@@ -198,7 +198,7 @@ export class ChannelOrderSampleComponent implements OnInit {
       this.snack.warn({ title: row.reason });
     } else {
       row.status = S.Applied;
-      row.reason = '';
+      this.clearReason(row);
       row.reservationCode = 'BK-2026-00043';
       this.snack.success({ title: this.t('channel-order.applied', { no: row.reservationCode }) });
     }
@@ -206,17 +206,55 @@ export class ChannelOrderSampleComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  markHandled(row: SampleOrderRow): void {
-    const ref = this.dialog.open(ConfirmationDialogComponent, {
-      data: { title: this.t('channel-order.markHandled'), message: this.t('channel-order.markHandledConfirm', { code: row.code }), variant: 'warn', okLabel: this.t('channel-order.markHandled') },
-      panelClass: ['dialog-md', 'dialog-confirmation'],
+  /** Đơn hết phòng nhưng khách sạn vẫn nhận (BR-M16-105): tạo đặt phòng vượt số phòng còn, lý do bắt buộc. */
+  overbook(row: SampleOrderRow): void {
+    if (!row.noRoom) return;
+    const message = this.t('channel-order.overbookMessage', { room: row.rooms[0].roomType, night: row.noRoom.night, n: row.noRoom.missing });
+    this.askReason('channel-order.overbook', message, (note) => {
+      row.status = S.Applied;
+      this.clearReason(row);
+      row.reservationCode = 'BK-2026-00044';
+      this.addLog(row, 'channel-order.overbook', note);
+      this.snack.success({ title: this.t('channel-order.applied', { no: row.reservationCode }) });
     });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok !== true) return;
+  }
+
+  /** Nhân viên đã tự tạo / sửa đặt phòng (BR-M16-106). */
+  markHandled(row: SampleOrderRow): void {
+    this.askReason('channel-order.markHandled', this.t('channel-order.markHandledConfirm', { code: row.code }), (note) => {
       row.status = S.Handled;
+      this.addLog(row, 'channel-order.markHandled', note);
+    });
+  }
+
+  /** Không áp đơn này (BR-M16-107); đơn trên kênh bán giữ nguyên. */
+  ignore(row: SampleOrderRow): void {
+    this.askReason('channel-order.ignore', this.t('channel-order.ignoreMessage', { code: row.code }), (note) => {
+      row.status = S.Ignored;
+      this.addLog(row, 'channel-order.ignore', note);
+    });
+  }
+
+  /** Hộp xác nhận kèm lý do bắt buộc, dùng chung cho ba thao tác xử lý đơn vướng. */
+  private askReason(titleKey: string, message: string, done: (note: string) => void): void {
+    const data: BatchConfirmData = { title: this.t(titleKey), message, showNote: true, noteRequired: true, noteLabel: this.t('channel-order.reason'), confirmLabel: this.t(titleKey), confirmColor: 'primary' };
+    const ref = this.dialog.open<BatchConfirmDialogComponent, BatchConfirmData, BatchConfirmResult>(BatchConfirmDialogComponent, { data, panelClass: 'dialog-md', autoFocus: false });
+    ref.afterClosed().subscribe((result) => {
+      if (!result?.confirmed) return;
+      done(result.note ?? '');
       this.refresh();
       this.cdr.markForCheck();
     });
+  }
+
+  private clearReason(row: SampleOrderRow): void {
+    row.reason = '';
+    row.reasonShort = '';
+    row.noRoom = null;
+  }
+
+  private addLog(row: SampleOrderRow, actionKey: string, result: string): void {
+    row.log = [...row.log, { id: row.log.length + 1, at: '2026-12-16T10:45:00', action: this.t(actionKey), result }];
   }
 
   openDetail(row: SampleOrderRow): void {
@@ -224,7 +262,9 @@ export class ChannelOrderSampleComponent implements OnInit {
     const ref = this.dialog.open<ChannelOrderDetailDialogSampleComponent, SampleOrderDetailData, SampleOrderDetailResult>(ChannelOrderDetailDialogSampleComponent, { data, autoFocus: false, panelClass: ['dialog-2xl'] });
     ref.afterClosed().subscribe((result) => {
       if (result === 'retry') this.retryOrder(row);
+      if (result === 'overbook') this.overbook(row);
       if (result === 'handled') this.markHandled(row);
+      if (result === 'ignore') this.ignore(row);
       if (result === 'reservation') this.openReservation(row);
     });
   }

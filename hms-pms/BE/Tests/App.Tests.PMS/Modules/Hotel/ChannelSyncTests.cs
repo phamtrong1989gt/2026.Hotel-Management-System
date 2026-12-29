@@ -1,5 +1,9 @@
 using System.Globalization;
+using App.Modules.PMS;
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using PTCore.Common;
 
 namespace App.Tests.PMS.Modules.Hotel;
@@ -144,6 +148,64 @@ public sealed class ChannelSyncTests : IDisposable
         _rig.Stamp(id).Should().Be(stamp, "không đẩy mốc");
         _rig.LogActions().Count.Should().Be(logsBefore, "không nhật ký");
     }
+
+    /// <summary>
+    /// A-251: phần mềm chưa nối được với kênh bán ⇒ BẬT bị từ chối dưới ô công tắc, KHÔNG ghi, KHÔNG nhật ký, mốc không đổi — kể cả gọi thẳng API. Bỏ guard <c>enabled &amp;&amp; !_channelAvailable</c> ⇒ ca này ĐỎ.
+    /// </summary>
+    [Fact]
+    public async Task ChuaNoiDuocKenh_BatBiTuChoiDuoiOCongTac_KhongGhi_KhongNhatKy()
+    {
+        using var rig = new HotelServiceRig(channelAvailable: false);
+        var id = await rig.CreateAsync();
+        var stamp = rig.Stamp(id);
+        var logsBefore = rig.LogActions().Count;
+
+        var on = await rig.ChannelSyncAsync(Command(id, true, "bật thử"));
+
+        (on.Status, on.Message, on.Field).Should().Be((false, HotelRules.ChannelSyncUnavailableMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled)), rig.Errors);
+        rig.Rows("SELECT IFNULL(ChannelSyncEnabled, 0) FROM Hotel").Should().Equal("0");
+        rig.Stamp(id).Should().Be(stamp, "không đẩy mốc");
+        rig.LogActions().Count.Should().Be(logsBefore, "không nhật ký");
+    }
+
+    /// <summary>A-251: khách sạn đã bật từ trước vẫn TẮT được khi phần mềm chưa nối được với kênh; tắt xong thì không bật lại được.</summary>
+    [Fact]
+    public async Task ChuaNoiDuocKenh_KhachSanDangBat_VanTatDuoc_TatXongKhongBatLaiDuoc()
+    {
+        using var rig = new HotelServiceRig(channelAvailable: false);
+        var id = await rig.CreateAsync();
+        rig.Execute($"UPDATE Hotel SET ChannelSyncEnabled = 1 WHERE Id = {id}");
+        rig.Db.ChangeTracker.Clear();
+
+        var off = await rig.ChannelSyncAsync(Command(id, false, "chưa có kết nối thật"));
+
+        off.Status.Should().BeTrue(off.Message + rig.Errors);
+        rig.Rows("SELECT ChannelSyncEnabled FROM Hotel").Should().Equal("0");
+        (await rig.ChannelSyncAsync(Command(id, true, "bật lại"))).Message.Should().Be(HotelRules.ChannelSyncUnavailableMessage);
+    }
+
+    /// <summary>A-251: giao diện biết có bật được hay không từ <c>ChannelSyncAvailable</c> của GetById và của phản hồi ghi, không tự đoán.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BanGhiTraVe_NoiRoBatDuocHayKhong(bool available)
+    {
+        using var rig = new HotelServiceRig(channelAvailable: available);
+        var id = await rig.CreateAsync();
+
+        (await rig.Service.GetById(id)).Data!.ChannelSyncAvailable.Should().Be(available);
+        (await rig.ChannelSyncAsync(Command(id, false))).Data!.ChannelSyncAvailable.Should().Be(available);
+    }
+
+    /// <summary>A-251: bản đăng ký THẬT của module để «chưa nối được». Có bộ kết nối kênh bán rồi mới đổi, và sửa ca này cùng lúc.</summary>
+    [Fact]
+    public void DangKyThatCuaModule_ChuaNoiDuocKenh()
+    {
+        using var provider = new ServiceCollection().AddPmsModule().BuildServiceProvider();
+
+        provider.GetRequiredService<IOptions<ChannelConnectionOptions>>().Value.Available.Should().BeFalse();
+    }
+
     /// <summary>A-143 (dev chốt 2026-12-03): lệnh ChannelSync mang mốc khoá lạc quan BẮT BUỘC — bỏ trường / null ⇒ lỗi kiểm lệnh dưới khoá ExpectedUpdatedDate, không bỏ qua kiểm mốc.</summary>
     [Theory]
     [InlineData("{\"id\":1,\"channelSyncEnabled\":true,\"channelSyncReason\":\"bật\"}")]

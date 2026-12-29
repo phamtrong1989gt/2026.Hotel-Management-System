@@ -1,7 +1,7 @@
 // channel-sync.sample-data.ts — DỮ LIỆU GIẢ của bản mẫu «Đồng bộ phòng trống» (decisions A-202). Số phòng là minh hoạ, ngày hệ thống minh hoạ 16/12/2026.
 
-import { HOLD_BLOCKED } from './parts/channel-sync-holds.component';
-import type { ChannelSyncHold } from './parts/channel-sync-holds.component';
+import { HOLD_BLOCKED } from '../../main/channel-sync/parts/channel-sync-holds.component';
+import type { ChannelSyncHold } from '../../main/channel-sync/parts/channel-sync-holds.component';
 import { RESERVATION_STATUS } from '../../main/reservation/reservation.model';
 
 export type SampleCase = 'default' | 'read' | 'synced' | 'auto-late' | 'auto-error' | 'push-error' | 'test' | 'off' | 'nomap' | 'loading' | 'error' | 'viewer';

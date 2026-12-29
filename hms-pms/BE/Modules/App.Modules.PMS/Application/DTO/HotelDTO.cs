@@ -109,6 +109,9 @@ public class HotelDTO
     /// <summary>Giờ Việt Nam của lần đổi kết nối kênh bán gần nhất.</summary>
     public DateTime? ChannelSyncChangedAt { get; set; }
 
+    /// <summary>Phần mềm đã nối được với kênh bán nên BẬT được công tắc (A-251). Không phải cột; chỉ điền ở GetById + phản hồi Thêm / Sửa / ChannelSync, danh sách luôn false.</summary>
+    public bool ChannelSyncAvailable { get; set; }
+
     /// <summary>Phí dịch vụ mặc định (%).</summary>
     public decimal? DefaultServiceCharge { get; set; }
 

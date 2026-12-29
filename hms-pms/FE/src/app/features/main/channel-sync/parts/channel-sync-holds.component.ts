@@ -1,13 +1,13 @@
 // parts/channel-sync-holds.component.ts — «VÌ SAO CÒN N PHÒNG»: nội dung khung nổi khi rê chuột 3 giây vào một ô lịch (decisions A-206).
 // Phép trừ như PMS đang tính tồn (quỹ phòng − khoá − Booked − In-house = còn trống; − giữ lại = số mặc định đẩy) + danh sách phòng đang giữ chỗ đêm đó.
-// KHỐI HIỂN THỊ THUẦN, sẽ chuyển sang màn thật (màn thật nạp danh sách khi khung mở).
+// KHỐI HIỂN THỊ THUẦN: bản mẫu và màn thật dùng chung (màn thật nạp danh sách khi khung mở).
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { cellPill } from '@ui/base/table-builders';
 import { SharedModule } from '@ui/shared.module';
 import type { SimpleTableColumn } from '@ui/simple-table';
-import { RESERVATION_STATUS } from '../../../main/reservation/reservation.model';
-import { RESERVATION_STATUS_PILL } from '../../../main/reservation/reservation.list.util';
+import { RESERVATION_STATUS } from '../../reservation/reservation.model';
+import { RESERVATION_STATUS_PILL } from '../../reservation/reservation.list.util';
 import type { ChannelSyncCell } from './channel-sync-board.component';
 
 /** Trạng thái của một dòng giữ chỗ: hai trạng thái phòng-đơn của PMS, thêm «khoá phòng». */
@@ -48,11 +48,7 @@ const HOLD_PILL = {
     }
     <g-simple-table dense [columns]="columns" [rows]="holds()" [trackBy]="trackHold" ariaLabel="channel-sync.holdList" emptyText="channel-sync.holdNone" />
   `,
-  styles: `
-    :host { display: flex; flex-direction: column; gap: var(--g-space-2); }
-    .csh__sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-3); }
-    .csh__part { display: flex; flex-direction: column; align-items: center; }
-  `,
+  styleUrl: './channel-sync-holds.component.scss',
 })
 export class ChannelSyncHoldsComponent {
   readonly cell = input.required<ChannelSyncCell>();
@@ -61,6 +57,7 @@ export class ChannelSyncHoldsComponent {
 
   private readonly translate = inject(TranslateService);
 
+  /** Đếm phòng đang giữ chỗ theo một trạng thái (đặt, đang ở, khoá). */
   private count(status: number): number { return this.holds().filter((h) => h.status === status).length; }
 
   readonly parts = computed(() => [

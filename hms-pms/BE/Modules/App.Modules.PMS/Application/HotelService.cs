@@ -59,6 +59,7 @@ public partial class HotelService : IHotelService
     private readonly IHotelReferenceCounter _references;
     private readonly IHotelResolverCacheInvalidator _resolverCache;
     private readonly IEventPublisher _events;
+    private readonly bool _channelAvailable;
 
     /// <summary>
     /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, ba repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, gắn người tạo / sửa, danh bạ đơn vị, bộ đếm DC-12, cửa xoá cache resolver, bộ phát sự kiện).
@@ -78,6 +79,7 @@ public partial class HotelService : IHotelService
     /// <param name="references">Bộ đếm tham chiếu DC-12 (kết nối riêng).</param>
     /// <param name="resolverCache">Cửa xoá bộ nhớ đệm <c>IHotelResolver</c> theo đơn vị.</param>
     /// <param name="events">Bộ phát sự kiện H3 (EV-18).</param>
+    /// <param name="channelConnection">Phần mềm đã nối được với kênh bán chưa (A-251); không truyền = CHƯA.</param>
     public HotelService(
         ILogger<HotelService> logger,
         IHotelRepository repository,
@@ -92,7 +94,8 @@ public partial class HotelService : IHotelService
         IDepartmentDirectory departments,
         IHotelReferenceCounter references,
         IHotelResolverCacheInvalidator resolverCache,
-        IEventPublisher events)
+        IEventPublisher events,
+        Microsoft.Extensions.Options.IOptions<ChannelConnectionOptions>? channelConnection = null)
     {
         _logger = logger;
         _repository = repository;
@@ -108,6 +111,7 @@ public partial class HotelService : IHotelService
         _references = references;
         _resolverCache = resolverCache;
         _events = events;
+        _channelAvailable = channelConnection?.Value.Available == true;
     }
 
     // ──────────────────────────────────────────

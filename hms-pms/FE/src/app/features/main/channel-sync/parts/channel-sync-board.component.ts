@@ -1,8 +1,8 @@
 // parts/channel-sync-board.component.ts — LỊCH KÊNH của màn «Đồng bộ phòng trống»: bảng lõi viền mảnh, ba cột trái đứng yên (Loại phòng · Tổng phòng · tên dòng), mỗi ngày một cột.
 // Mỗi loại phòng một hàng, trong ô xếp hai dòng (Hotel Link đang giữ · Đẩy lên kênh = ô nhập) nên số thẳng hàng với tên dòng.
-// Ô nhập mặc định là số của PMS (còn trống − giữ lại, rê chuột xem); khác số Hotel Link ở dòng trên thì tô vàng (= có thay đổi).
+// Ô nhập mặc định là số của PMS (còn trống − giữ lại, rê chuột xem); khác số Hotel Link ở dòng trên thì tô màu theo CHIỀU lệch (A-251): cam = kênh mở nhiều hơn số sẽ đẩy, dễ bán trùng; xanh = kênh mở ít hơn. Chú giải màu nằm ngay dưới bảng.
 // Rê chuột vào một ô đủ 3 giây ⇒ khung nổi «vì sao còn N phòng» (`channel-sync-holds`); đưa chuột vào khung được, rời đi / gõ số / Esc thì đóng.
-// KHỐI HIỂN THỊ THUẦN (Input, ô nhập do trang dựng), sẽ chuyển sang màn thật.
+// KHỐI HIỂN THỊ THUẦN (Input, ô nhập do trang dựng): bản mẫu và màn thật dùng chung.
 import { OverlayModule } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, computed, inject, input } from '@angular/core';
 import type { ControlOptions } from '@core/models/app.model';
@@ -33,6 +33,12 @@ export interface ChannelSyncDay {
   weekend: boolean;
 }
 
+/** `over` = kênh đang mở NHIỀU hơn số sẽ đẩy, khách có thể đặt vào phòng không còn · `under` = kênh mở ít hơn, chỉ mất cơ hội bán. */
+export type ChannelSyncTone = 'over' | 'under';
+
+/** Chiều lệch khi kênh giữ `held` phòng mà PMS sẽ đẩy `push`. */
+export const toneOf = (held: number, push: number): ChannelSyncTone | null => (held > push ? 'over' : held < push ? 'under' : null);
+
 export interface ChannelSyncCell {
   date: string;
   /** Phòng trống của PMS. */
@@ -47,8 +53,8 @@ export interface ChannelSyncCell {
   options: ControlOptions;
   /** Số Hotel Link đang giữ; null = chưa đọc. */
   channel: number | null;
-  /** Khác số Hotel Link đang giữ (chưa đọc kênh: khác số đã gửi lần cuối) — tô vàng. */
-  changed: boolean;
+  /** Chiều lệch so với số Hotel Link đang giữ (chưa đọc kênh: so với số đã gửi lần cuối); null = khớp. */
+  tone: ChannelSyncTone | null;
   failed: boolean;
   /** Số đang gõ không hợp lệ (trống, lẻ, ngoài 0 … số phòng) — lõi tô đỏ và giữ câu lỗi. */
   invalid: boolean;
@@ -61,6 +67,8 @@ export interface ChannelSyncRoom {
   total: number;
   reserve: number;
   drift: number;
+  /** Trong số ô lệch, bao nhiêu ô kênh mở nhiều hơn. */
+  over: number;
   cells: ChannelSyncCell[];
 }
 
@@ -107,13 +115,24 @@ export class ChannelSyncBoardComponent {
     })),
   ]);
 
+  /** Rời màn khi khung đang chờ mở / đóng thì huỷ hẹn giờ. */
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearTimers());
   }
 
+  /** Câu khi rê chuột: ô lệch thì nói rõ kênh mở dư / thiếu mấy phòng. */
+  tipKey(cell: ChannelSyncCell): string {
+    if (cell.failed) return 'channel-sync.cellFailed';
+    return cell.channel === null || !cell.tone ? 'channel-sync.cellPms' : cell.tone === 'over' ? 'channel-sync.cellOver' : 'channel-sync.cellUnder';
+  }
+
+  /** Số phòng kênh mở dư hoặc thiếu so với số sẽ đẩy; chưa đọc kênh thì 0. */
+  diff(cell: ChannelSyncCell): number { return Math.abs((cell.channel ?? cell.push) - cell.push); }
+
   /** Hàng và ô đang được giải thích — đọc lại từ dữ liệu mới nhất mỗi lần vẽ. */
   get tipRoom(): ChannelSyncRoom | undefined { return this.rooms().find((r) => r.roomTypeId === this.tip?.roomTypeId); }
 
+  /** Con trỏ vào một ô: chờ đủ lâu mới mở khung giải thích các phòng đang giữ chỗ đêm đó. */
   enterCell(event: Event, room: ChannelSyncRoom, day: number): void {
     clearTimeout(this.openTimer);
     // Ô đang báo lỗi thì không mở khung: khung che mất câu lỗi.
@@ -131,6 +150,7 @@ export class ChannelSyncBoardComponent {
     }, HOVER_DELAY_MS);
   }
 
+  /** Con trỏ rời ô: bỏ lịch mở, khung đang mở thì hẹn đóng. */
   leaveCell(): void {
     clearTimeout(this.openTimer);
     this.leaveTip();
@@ -139,6 +159,7 @@ export class ChannelSyncBoardComponent {
   /** Chuột đã vào khung: giữ khung, huỷ lịch mở của ô vừa lướt qua. */
   keepTip(): void { this.clearTimers(); }
 
+  /** Hẹn đóng khung, chừa thời gian để chuột kịp di từ ô vào khung. */
   leaveTip(): void {
     clearTimeout(this.closeTimer);
     if (this.tip) this.closeTimer = setTimeout(() => this.closeTip(), LEAVE_DELAY_MS);
@@ -152,6 +173,7 @@ export class ChannelSyncBoardComponent {
     this.cdr.markForCheck();
   }
 
+  /** Huỷ cả hai hẹn giờ mở và đóng khung. */
   private clearTimers(): void {
     clearTimeout(this.openTimer);
     clearTimeout(this.closeTimer);
@@ -177,6 +199,7 @@ export class ChannelSyncBoardComponent {
     if (target instanceof HTMLInputElement && target === document.activeElement) target.blur();
   }
 
+  /** Đưa con trỏ tới ô nhập cách ô hiện tại `step` ô và bôi đen số; hết bảng thì đứng yên. */
   private focusInput(event: Event, step: number): void {
     const inputs = Array.from(this.element.nativeElement.querySelectorAll<HTMLInputElement>('input'));
     const next = inputs[inputs.indexOf(event.target as HTMLInputElement) + step];

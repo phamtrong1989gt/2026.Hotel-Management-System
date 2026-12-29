@@ -181,8 +181,12 @@
           </div>
           <div class="g-field hft__divide" [formGroup]="channelForm()">
             <div class="ct-toggle-field"><ct-field type="toggle" [options]="channelOptions()['channelSyncEnabled']" /></div>
-            <p class="g-field__note">{{ 'hotel.note.channel' | translate }}</p>
-            @if (channelInactive()) { <p class="g-field__note">{{ 'hotel.note.channelInactive' | translate }}</p> }
+            @if (channelUnavailable()) {
+              <p class="g-field__note">{{ 'hotel.note.channelUnavailable' | translate }}</p>
+            } @else {
+              <p class="g-field__note">{{ 'hotel.note.channel' | translate }}</p>
+              @if (channelInactive()) { <p class="g-field__note">{{ 'hotel.note.channelInactive' | translate }}</p> }
+            }
           </div>
         </div>
       }

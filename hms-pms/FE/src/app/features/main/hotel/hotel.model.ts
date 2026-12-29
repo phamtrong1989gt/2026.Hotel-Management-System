@@ -80,6 +80,8 @@ export class HotelDTO {
   reservationRetentionYears?: number | null;
   channelSyncEnabled?: boolean | null;
   channelSyncChangedAt?: Date | null;
+  /** Phần mềm đã nối được với kênh bán nên BẬT được công tắc (A-251); chỉ có ở GetById / phản hồi Thêm · Sửa · ChannelSync. Vắng ⇒ coi như chưa nối được. */
+  channelSyncAvailable?: boolean;
   defaultServiceCharge?: number | null;
   defaultTaxRate?: number | null;
   status: boolean;

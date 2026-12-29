@@ -53,6 +53,8 @@ export class HotelFormTabsComponent {
   readonly statusBlocked = input('');
   /** Khách sạn ĐANG LƯU là Ngừng sử dụng ⇒ câu nhắc ở đầu thân hộp + chỉ được tắt kết nối kênh bán. */
   readonly channelInactive = input(false);
+  /** Phần mềm chưa nối được với kênh bán ⇒ dưới công tắc nêu lý do chưa bật được, thay câu hướng dẫn bật (A-251). */
+  readonly channelUnavailable = input(false);
   readonly startDateMin = input<Date>();
   readonly startDateMax = input<Date>();
   readonly rates = input<HotelRateFields>({ charges: [], taxes: [], chargeNote: 'hotel.note.rateCharge', taxNote: 'hotel.note.rateTax' });

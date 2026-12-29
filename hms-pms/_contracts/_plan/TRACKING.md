@@ -71,7 +71,7 @@
 
 | Phần | Tình trạng |
 |---|---|
-| Kênh bán phòng trực tuyến (MOD-16) | Mới có hàng đợi ghi lại thay đổi phòng, giá (A-211). Chưa có kết nối, chưa có màn. Giữ TẮT tới khi chốt phạm vi bản đầu (A-237 mục 9) |
+| Kênh bán phòng trực tuyến (MOD-16) | Mới có hàng đợi ghi lại thay đổi phòng, giá (A-211). Chưa có kết nối, chưa có màn thật; bản đầu gồm ba màn Cấu hình, Đơn, Đồng bộ, đang chờ dev chốt trên bản mẫu. Máy chủ không cho bật công tắc tới khi nối được (A-251) |
 | Cho thuê hội trường (A-186) | Đã có mã. Phần loại sảnh khỏi báo cáo công suất đang làm ở A-238 mục 5 |
 | Trung tâm «Báo cáo», «Quản lý báo cáo» | Của lõi. Kế toán và Quản lý mở được 27/12; «Quản lý báo cáo» chỉ «Quản trị viên» có quyền |
 

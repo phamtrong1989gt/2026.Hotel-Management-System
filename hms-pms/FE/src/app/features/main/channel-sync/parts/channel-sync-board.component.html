@@ -5,7 +5,7 @@
   <ng-template gSimpleCell="room" let-row>
     <div class="csb__name">
       <span class="g-text--strong g-text--truncate" [title]="row.roomTypeName">{{ row.roomTypeName }}</span>
-      @if (row.drift) { <span class="g-text--xs g-text--warn g-text--strong">{{ 'channel-sync.roomDrift' | translate: { n: row.drift } }}</span> }
+      @if (row.drift) { <span class="g-text--xs g-text--strong" [class.g-text--warn]="row.over" [class.g-text--info]="!row.over">{{ 'channel-sync.roomDrift' | translate: { n: row.drift } }}</span> }
     </div>
     <div class="csb__name g-text--xs g-text--muted">
       <span class="g-text--truncate" [title]="row.channelName">{{ row.channelName }}</span>
@@ -29,12 +29,12 @@
     <ng-template [gSimpleCell]="day.key" [gSimpleCellRows]="rooms()" let-row>
       @let cell = row.cells[i];
       <div class="csb__cell" (mouseenter)="enterCell($event, row, i)" (mouseleave)="leaveCell()" (click)="closeTip()" (input)="closeTip()" (keydown)="closeTip()" (wheel)="releaseWheel($event)">
-      <div class="csb__line"><span class="g-num g-text--muted">{{ cell.channel ?? '–' }}</span></div>
-      <div class="csb__line csb__line--push" [class.is-changed]="cell.changed" [class.is-failed]="cell.failed">
+      <div class="csb__line"><span class="g-num" [class.g-text--muted]="!cell.tone || cell.channel === null" [class.g-text--strong]="cell.tone && cell.channel !== null">{{ cell.channel ?? '–' }}</span></div>
+      <div class="csb__line csb__line--push" [class.is-over]="cell.tone === 'over' && !cell.failed" [class.is-under]="cell.tone === 'under' && !cell.failed" [class.is-failed]="cell.failed">
         <div class="csb__input" role="group"
-             [attr.aria-label]="row.roomTypeName + ', ' + day.short + (cell.channel === null ? '' : ', ' + ('channel-sync.cellHeld' | translate: { n: cell.channel }))"
+             [attr.aria-label]="row.roomTypeName + ', ' + day.short + (cell.channel === null ? '' : ', ' + ('channel-sync.cellHeld' | translate: { n: cell.channel }) + (cell.tone ? ', ' + ('channel-sync.tone.' + cell.tone | translate) : ''))"
              [matTooltipDisabled]="cell.invalid || tip?.key === row.roomTypeId + ':' + i"
-             [matTooltip]="(cell.failed ? 'channel-sync.cellFailed' : 'channel-sync.cellPms') | translate: { free: cell.free, total: cell.total, reserve: row.reserve }">
+             [matTooltip]="tipKey(cell) | translate: { free: cell.free, total: cell.total, reserve: row.reserve, diff: diff(cell) }">
           @if (readonly()) {
             <span class="csb__value g-num">{{ cell.push }}</span>
           } @else {
@@ -49,6 +49,14 @@
     </ng-template>
   }
 </g-simple-table>
+</div>
+
+<div class="csb__legend g-text--xs g-text--muted">
+  <span><i class="csb__swatch csb__swatch--over" aria-hidden="true"></i>{{ 'channel-sync.legendOver' | translate }}</span>
+  <span><i class="csb__swatch csb__swatch--under" aria-hidden="true"></i>{{ 'channel-sync.legendUnder' | translate }}</span>
+  <span><i class="csb__swatch csb__swatch--error" aria-hidden="true"></i>{{ 'channel-sync.legendError' | translate }}</span>
+  <span>{{ 'channel-sync.legendManual' | translate }}</span>
+  <mat-icon class="g-icon-baseline csb__help" tabindex="0" role="img" [attr.aria-label]="'channel-sync.legendMore' | translate" [matTooltip]="'channel-sync.legendMore' | translate">help_outline</mat-icon>
 </div>
 
 <!-- Khung «vì sao còn N phòng»: không nền chặn (chuột vẫn đi giữa ô và khung), vỏ là g-popover-panel của lõi. -->

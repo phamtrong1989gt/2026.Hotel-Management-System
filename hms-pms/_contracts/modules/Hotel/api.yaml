@@ -101,7 +101,7 @@ root:
       Giá trị KHÁC giá trị hiện có (cột trống đọc là Tắt): MỘT giao dịch ghi ChannelSyncEnabled + ChannelSyncChangedAt (giờ Việt Nam, mỗi lần đổi một lần, cả bật lẫn tắt) + UpdatedDate + UpdatedUser;
       nhật ký MỘT dòng adm.Log cho MỖI trường đổi (ChannelSyncEnabled, ChannelSyncChangedAt), Action = "trường: cũ → mới", kèm lý do (chỗ đặt lý do trong dòng nhật ký chốt ở GĐ 6) (R-02-01-42, A-67).
       Giá trị BẰNG giá trị hiện có ⇒ thành công, KHÔNG ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE) [AI-PROPOSED: thành công, không phải lỗi]. KHÔNG gọi module nào, KHÔNG sửa / xoá / phát sự kiện về dữ liệu đã có,
-      KHÔNG lưu mã hay thông tin kết nối của nhà cung cấp kênh bán (R-02-01-43). Khách sạn Ngừng sử dụng: CHỈ được TẮT (OQ-M02-040, PRD 5.6) — BẬT ⇒ từ chối dưới ô ChannelSyncEnabled (HotelRules.ChannelSyncInactiveMessage), không ghi, không nhật ký (A-145). Không còn bản ghi ⇒ "Dữ liệu không tồn tại".
+      KHÔNG lưu mã hay thông tin kết nối của nhà cung cấp kênh bán (R-02-01-43). Khách sạn Ngừng sử dụng: CHỈ được TẮT (OQ-M02-040, PRD 5.6) — BẬT ⇒ từ chối dưới ô ChannelSyncEnabled (HotelRules.ChannelSyncInactiveMessage), không ghi, không nhật ký (A-145). Phần mềm CHƯA nối được với kênh bán (`ChannelConnectionOptions.Available` = false, mặc định trong mã, không đọc từ cấu hình): CHỈ được TẮT — BẬT ⇒ từ chối dưới ô ChannelSyncEnabled (HotelRules.ChannelSyncUnavailableMessage), không ghi, không nhật ký; xét sau mốc và NO_CHANGE, trước luật khách sạn Ngừng (A-251). Không còn bản ghi ⇒ "Dữ liệu không tồn tại".
       A-143 (dev chốt theo đề xuất reviewer 2026-12-03): lệnh mang `ExpectedUpdatedDate` (DateTime? + [Required]) = mốc (`UpdatedDate ?? CreatedDate`) của bản hộp Sửa đang hiện; so bằng `CatalogEditStamp.Matches` SAU khi nạp, TRƯỚC NO_CHANGE —
       thiếu ⇒ "Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại", lệch ⇒ "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại", cả hai kèm Field = ExpectedUpdatedDate (ERR-STATE), không ghi, giao diện đóng M6 + nạp lại.
       A-142: ghi `UpdatedDate = CatalogEditStamp.Next(...)` (hộp Sửa đang mở với mốc cũ sẽ nhận ERR-STATE thay vì đè); lượt Sửa chen giữa lúc so mốc và lúc lưu (concurrency token) ⇒ cùng ERR-STATE kèm Field, không ghi; deadlock ⇒ ConcurrentWrite.
@@ -181,6 +181,7 @@ commandVariants:
 # ═════════════════════════════════════════════════════════════════════════════
 # HotelDTO (mirror đủ cột) mặc định luôn có; KHÔNG MinHotelDTO / categoryData trong lượt này (xem module.yaml categoryData).
 # LogoImage (2026-12-21, R-02-01-9): thuộc tính của HotelDTO nhưng CHỈ điền ở GetById + phản hồi Thêm / Sửa; SearchPaged / Export để trống (không đọc cột). Lệnh Thêm / Sửa nhận `logoImage` (trống = không logo / xoá logo — Sửa là PUT toàn phần nên FE chỉ cho Lưu sau khi GetById xong); luật PNG / JPEG ở máy chủ, câu lỗi hiện dưới ô.
+# ChannelSyncAvailable (2026-12-29, A-251): thuộc tính chỉ đọc của HotelDTO, KHÔNG phải cột: phần mềm đã nối được với kênh bán chưa. Chỉ điền ở GetById + phản hồi ghi (Thêm / Sửa / ChannelSync); SearchPaged / Export để false. FE dùng để khoá chiều Bật của công tắc.
 dtoVariants:
   HotelReferenceCountDTO:
     purpose: "Số bản ghi tham chiếu một khách sạn theo từng bảng (chỉ bảng có số đếm > 0) — cho hộp M5 ngừng sử dụng (R-02-01-37)"

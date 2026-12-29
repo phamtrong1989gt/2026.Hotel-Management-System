@@ -1,6 +1,6 @@
 // hotel-channel-sync.util.ts — luật THUẦN của công tắc «Kết nối kênh bán» trong hộp Sửa khách sạn (M6 → ChannelSync; R-02-01-38, 40, 41; PRD 5.6; A-143 decisions #22 / #26; A-145).
 // Tách khỏi `hotel-edit.component.ts` để test HÀNH VI bằng node (component kéo Angular): quyết định một cú gạt (đang Lưu ⇒ bỏ qua; khách sạn Ngừng sử dụng mà BẬT ⇒ chặn;
-// form bẩn ⇒ hỏi «Bỏ thay đổi chưa lưu?» trước; còn lại ⇒ mở M6) và khi nào công tắc KHOÁ (Thêm mới · thiếu quyền ChannelSync · khách sạn Ngừng sử dụng mà kênh đang Tắt — chiều Bật bị cấm, A-145).
+// form bẩn ⇒ hỏi «Bỏ thay đổi chưa lưu?» trước; còn lại ⇒ mở M6) và khi nào công tắc KHOÁ (Thêm mới · thiếu quyền ChannelSync · kênh đang Tắt mà chiều Bật bị cấm: khách sạn Ngừng sử dụng — A-145, hoặc phần mềm chưa nối được với kênh — A-251).
 // Không import gì (tệp thuần).
 
 /** Trạng thái lúc người dùng gạt công tắc. */
@@ -58,10 +58,10 @@ export async function runChannelToggle(s: ChannelToggleState, deps: ChannelToggl
 }
 
 /**
- * Hàm làm gì: công tắc kênh bán có phải KHOÁ không — hộp Thêm (kênh luôn Tắt khi tạo, R-02-01-40) · thiếu quyền `ChannelSync` · khách sạn Ngừng sử dụng VÀ kênh đang Tắt
- * (chiều duy nhất còn lại là Bật, bị cấm — A-145). Khách sạn Ngừng mà kênh còn Bật (dữ liệu cũ) ⇒ KHÔNG khoá, để tắt được.
+ * Hàm làm gì: công tắc kênh bán có phải KHOÁ không — hộp Thêm (kênh luôn Tắt khi tạo, R-02-01-40) · thiếu quyền `ChannelSync` · kênh đang Tắt mà khách sạn Ngừng sử dụng (A-145) hoặc phần mềm chưa nối được
+ * với kênh (A-251): chiều duy nhất còn lại là Bật, bị cấm. Kênh còn Bật (dữ liệu cũ) ⇒ KHÔNG khoá, để tắt được.
  * Tham số: `s` các cờ. Trả về: true = khoá. Không tác dụng phụ.
  */
-export function channelToggleLocked(s: { isCreate: boolean; canChannelSync: boolean; hotelActive: boolean; channelOn: boolean }): boolean {
-  return s.isCreate || !s.canChannelSync || (!s.hotelActive && !s.channelOn);
+export function channelToggleLocked(s: { isCreate: boolean; canChannelSync: boolean; hotelActive: boolean; channelOn: boolean; channelAvailable: boolean }): boolean {
+  return s.isCreate || !s.canChannelSync || (!s.channelOn && (!s.hotelActive || !s.channelAvailable));
 }

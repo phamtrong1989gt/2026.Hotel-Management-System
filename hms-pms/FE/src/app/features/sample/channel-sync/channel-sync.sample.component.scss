@@ -36,5 +36,14 @@
   box-shadow: var(--g-shadow-lg);
 }
 
+// Màn thấp (1366×768): bớt đệm dải số và thanh đẩy để bảng thấy đủ bốn loại phòng.
+@media (max-height: 760px) {
+  .css > .box-sh > .css__body { gap: var(--g-space-1); }
+  .css__kpis > .g-stat-tile { padding-block: var(--g-space-1); }
+  .css__kpis .g-stat-tile__value { line-height: 1; }
+  .css__kpis .g-stat-tile__label { margin-block-start: 0; line-height: 1.4; }
+  .css__tools { padding-block: var(--g-space-1) 0; }
+  .css__unsent { margin-block-start: var(--g-space-1); padding-block: var(--g-space-1); }
+}
 @media (max-width: 1200px) { .css__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .css__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

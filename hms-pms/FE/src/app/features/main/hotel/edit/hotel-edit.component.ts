@@ -649,7 +649,7 @@ export class HotelEditComponent
   }
 
   /**
-   * Khoá / mở công tắc kênh bán theo `channelToggleLocked` (hàm thuần): hộp Thêm · thiếu quyền `ChannelSync` (RD-75 — `hasRole`) · khách sạn ĐANG LƯU là Ngừng sử dụng mà kênh đang Tắt (chiều Bật bị cấm — PRD 5.6, A-145).
+   * Khoá / mở công tắc kênh bán theo `channelToggleLocked` (hàm thuần): hộp Thêm · thiếu quyền `ChannelSync` (RD-75 — `hasRole`) · kênh đang Tắt mà khách sạn ĐANG LƯU là Ngừng sử dụng (PRD 5.6, A-145) hoặc phần mềm chưa nối được với kênh (A-251) — chiều Bật bị cấm.
    * Chỉ đổi khi trạng thái khoá thật sự đổi; `rebuildOptions` ⇒ dựng lại `channelOptions` (ảnh chụp `disabled` của ô). Tác dụng phụ: disable / enable ô công tắc (không phát valueChanges).
    */
   private syncChannelLock(rebuildOptions = true): void {
@@ -660,6 +660,7 @@ export class HotelEditComponent
       canChannelSync: this.hasRole(this.data?.roleKey?.ChannelSync),
       hotelActive: this.data?.dto?.status !== false,
       channelOn: this.data?.dto?.channelSyncEnabled === true,
+      channelAvailable: this.data?.dto?.channelSyncAvailable === true,
     });
     if (locked === ctrl.disabled) return;
     if (locked) ctrl.disable({ emitEvent: false });
@@ -670,6 +671,11 @@ export class HotelEditComponent
   /** Khách sạn ĐANG LƯU là Ngừng sử dụng (hộp Sửa) ⇒ hiện câu nhắc ở đầu thân hộp và câu «chỉ được tắt kết nối kênh bán» dưới công tắc (A-145). */
   get channelInactive(): boolean {
     return !this.isCreate && this.data?.dto?.status === false;
+  }
+
+  /** Phần mềm chưa nối được với kênh bán (máy chủ báo qua `channelSyncAvailable`) ⇒ câu lý do dưới công tắc thay cho câu hướng dẫn bật (A-251). */
+  get channelUnavailable(): boolean {
+    return !this.isCreate && this.data?.dto?.channelSyncAvailable !== true;
   }
 
   /**

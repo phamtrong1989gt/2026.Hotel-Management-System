@@ -87,6 +87,7 @@
       "checkInUndoWithinMinutes": "Undoing a check-in is only allowed within this many minutes after the check-in was recorded. After that it is blocked. From 1 to 1440 minutes, default 15.",
       "bookingTerms": "Up to 2000 characters, line breaks included ({{n}}/2000). Blank: the booking confirmation does not print this part. A change applies only to notifications or printouts created afterwards.",
       "channel": "Takes effect as soon as you confirm, is not part of the Save button, and always asks for a reason. On: the hotel's sales channel connection screen appears and the connection starts unconfigured. Off: all syncing stops, data is kept and the channel keeps its old numbers. While it is on, the hotel cannot be deactivated.",
+      "channelUnavailable": "The software cannot connect to sales channels yet, so this cannot be turned on. A hotel that is already on can still be turned off.",
       "channelInactive": "The hotel is deactivated — the sales channel connection can only be turned off. Reactivate the hotel (Status + Save) before turning the connection on.",
       "rateLoading": "Loading the levels in use...",
       "rateNotAssigned": "Your current unit is not assigned to any hotel, so the default levels cannot be chosen — assign this unit to a hotel and try again.",

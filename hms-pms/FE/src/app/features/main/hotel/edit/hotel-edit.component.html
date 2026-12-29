@@ -7,7 +7,7 @@
   } @else {
     <app-hotel-form-tabs [form]="form" [options]="controlOptions" [channelForm]="channelForm" [channelOptions]="channelOptions" [isCreate]="isCreate" [group]="group" (groupChange)="group = $event"
                          [departmentUrl]="departmentApiUrl" [departments]="departmentInitial$" (departmentPick)="onDepartmentPicked($event)" [codeChanged]="codeChanged"
-                         [statusBlocked]="statusBlockedMsg" [channelInactive]="channelInactive" [startDateMin]="minStartDate" [startDateMax]="maxStartDate" [rates]="rates" />
+                         [statusBlocked]="statusBlockedMsg" [channelInactive]="channelInactive" [channelUnavailable]="channelUnavailable" [startDateMin]="minStartDate" [startDateMax]="maxStartDate" [rates]="rates" />
   }
 </mat-dialog-content>
 <g-dialog-footer [form]="form" [data]="data" [roleEdit]="isCreate ? data.roleKey?.Create : data.roleKey?.Edit" [saveApi]="saveApi"

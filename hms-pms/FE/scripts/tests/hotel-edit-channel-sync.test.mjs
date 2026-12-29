@@ -101,12 +101,34 @@ test('Cú gạt — khách sạn Ngừng sử dụng: BẬT ⇒ báo chặn, kh�
 });
 
 test('Khoá công tắc — Thêm mới · thiếu quyền ChannelSync · khách sạn Ngừng mà kênh Tắt ⇒ khoá; Ngừng mà kênh còn Bật ⇒ MỞ (để tắt); Sử dụng + có quyền ⇒ mở', () => {
-  const base = { isCreate: false, canChannelSync: true, hotelActive: true, channelOn: false };
+  const base = { isCreate: false, canChannelSync: true, hotelActive: true, channelOn: false, channelAvailable: true };
   assert.equal(channelToggleLocked(base), false);
   assert.equal(channelToggleLocked({ ...base, isCreate: true }), true);
   assert.equal(channelToggleLocked({ ...base, canChannelSync: false }), true);
   assert.equal(channelToggleLocked({ ...base, hotelActive: false }), true, 'chiều duy nhất còn lại là Bật — bị cấm');
   assert.equal(channelToggleLocked({ ...base, hotelActive: false, channelOn: true }), false, 'dữ liệu cũ: Ngừng mà kênh còn Bật ⇒ phải tắt được');
+});
+
+test('Khoá công tắc — phần mềm chưa nối được với kênh (A-251): kênh Tắt ⇒ khoá; kênh còn Bật ⇒ MỞ để tắt; thiếu quyền / Thêm mới vẫn khoá', () => {
+  const base = { isCreate: false, canChannelSync: true, hotelActive: true, channelOn: false, channelAvailable: false };
+  assert.equal(channelToggleLocked(base), true);
+  assert.equal(channelToggleLocked({ ...base, channelOn: true }), false, 'khách sạn đã bật từ trước phải tắt được');
+  assert.equal(channelToggleLocked({ ...base, channelOn: true, canChannelSync: false }), true);
+  assert.equal(channelToggleLocked({ ...base, channelOn: true, isCreate: true }), true);
+});
+
+test('NỐI DÂY A-251: cờ lấy từ DTO máy chủ, vắng cờ ⇒ coi như chưa nối được; câu lý do thay câu hướng dẫn bật; BE có cờ và câu chặn; i18n vi / en đủ khoá', () => {
+  const lock = bodyOf(edit, 'private syncChannelLock\\(rebuildOptions = true\\): void \\{');
+  assert.match(lock, /channelAvailable: this\.data\?\.dto\?\.channelSyncAvailable === true,/);
+  assert.match(bodyOf(edit, 'get channelUnavailable\\(\\): boolean \\{'), /return !this\.isCreate && this\.data\?\.dto\?\.channelSyncAvailable !== true;/);
+  assert.match(raw(DIR, 'edit', 'hotel-edit.component.html'), /<app-hotel-form-tabs\b[^>]*\[channelUnavailable\]="channelUnavailable"/);
+  assert.match(raw(DIR, 'parts', 'hotel-form-tabs.component.html'), /@if \(channelUnavailable\(\)\) \{\s*<p class="g-field__note">\{\{ 'hotel\.note\.channelUnavailable' \| translate \}\}<\/p>\s*\} @else \{\s*<p class="g-field__note">\{\{ 'hotel\.note\.channel' \| translate \}\}<\/p>/);
+  const app = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application');
+  if (existsSync(app)) {
+    assert.match(raw(app, 'DTO', 'HotelDTO.cs'), /public bool ChannelSyncAvailable \{ get; set; \}/);
+    assert.match(raw(app, 'HotelService.Edit.cs'), /if \(enabled && !_channelAvailable\)\s*return [^\n]*HotelRules\.ChannelSyncUnavailableMessage/);
+  }
+  for (const lang of ['vi', 'en']) assert.equal(typeof JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).hotel.note.channelUnavailable, 'string', lang);
 });
 
 test('NỐI DÂY onChannelToggle: trả công tắc về giá trị cũ rồi giao HẾT cho runChannelToggle với đúng trạng thái (saving · form.dirty · dto.status) và đúng việc (confirmClose · applyDto · M6)', () => {

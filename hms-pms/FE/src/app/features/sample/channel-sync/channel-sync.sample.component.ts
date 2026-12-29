@@ -1,6 +1,6 @@
 // channel-sync.sample.component.ts — BẢN MẪU «Đồng bộ phòng trống» (decisions A-202, A-204, A-205): lịch kênh đẩy THỦ CÔNG.
 // Dải số tổng quan → thanh ngày (Hôm nay ‹ từ ngày › · số ngày · loại phòng · đọc kênh) → bảng lịch (cột Quỹ phòng, hai dòng mỗi loại: Hotel Link · ô đẩy) → thanh đẩy ở đáy.
-// Chỉ gửi ô KHÁC số Hotel Link đang giữ (đúng các ô vàng), không có đẩy cả khoảng: Hotel Link báo lỗi khi gửi cả khoảng (decisions A-205, A-206).
+// Chỉ gửi ô KHÁC số Hotel Link đang giữ (đúng các ô tô màu), không có đẩy cả khoảng: Hotel Link báo lỗi khi gửi cả khoảng (decisions A-205, A-206).
 // Đầu trang: Lịch sử đẩy (hộp danh sách). KHÔNG có «Sửa hàng loạt»: không thực tế (decisions A-206). Chỉ FE, dữ liệu giả ở `channel-sync.sample-data.ts`; không gọi Hotel Link.
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -26,8 +26,8 @@ import {
   SAMPLE_CASES, SAMPLE_DRIFT, SAMPLE_JOB_MINUTES, SAMPLE_NOW, SAMPLE_PULL, SAMPLE_ROOMS, SAMPLE_SYSTEM_DATE, SAMPLE_UNMAPPED, SYNC_OP, SYNC_RESULT, caseOf, freeRooms, holdsOf, offsetOf, pushValue, sampleLog,
 } from './channel-sync.sample-data';
 import type { SampleCase, SampleSyncLog } from './channel-sync.sample-data';
-import { ChannelSyncBoardComponent, isDrift } from './parts/channel-sync-board.component';
-import type { ChannelSyncCell, ChannelSyncDay, ChannelSyncRoom } from './parts/channel-sync-board.component';
+import { ChannelSyncBoardComponent, isDrift, toneOf } from '../../main/channel-sync/parts/channel-sync-board.component';
+import type { ChannelSyncCell, ChannelSyncDay, ChannelSyncRoom } from '../../main/channel-sync/parts/channel-sync-board.component';
 
 const DAY_CHOICES = [7, 14, 31];
 const DEFAULT_DAYS = 31;
@@ -78,6 +78,7 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   private bootedAt = Date.now();
   state: SampleCase = 'default';
   readonly unmapped = SAMPLE_UNMAPPED.join(', ');
+  readonly unmappedCount = SAMPLE_UNMAPPED.length;
   readonly minDate = toDate(SAMPLE_SYSTEM_DATE);
 
   readonly form = inject(FormBuilder).group({
@@ -117,7 +118,10 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   get canGoBack(): boolean { return this.fromIso > SAMPLE_SYSTEM_DATE; }
   get cells(): ChannelSyncCell[] { return this.rooms.flatMap((r) => r.cells); }
   get driftCount(): number { return this.cells.filter(isDrift).length; }
-  get driftRooms(): number { return this.rooms.filter((r) => r.drift).length; }
+  /** Ô kênh mở nhiều hơn số sẽ đẩy — rủi ro bán trùng, đếm riêng. */
+  get overCount(): number { return this.rooms.reduce((sum, r) => sum + r.over, 0); }
+  /** Không lấy hiệu của hai số trên: ô nhập sai cũng khác Hotel Link nhưng không có chiều lệch. */
+  get underCount(): number { return this.rooms.reduce((sum, r) => sum + r.cells.filter((c) => isDrift(c) && c.tone === 'under').length, 0); }
   get soldOutCount(): number { return this.cells.filter((c) => c.push === 0).length; }
   get editedCount(): number { return this.editedTargets().length; }
   get autoRun(): SampleSyncLog | undefined { return this.log.find((l) => l.op === SYNC_OP.Push && !l.user); }
@@ -252,10 +256,10 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
         const channel = this.read ? held : null;
         return {
           date, free: freeRooms(room.id, date), total: room.total, base, push: push as number,
-          options: this.cellOptions[key], channel, changed: push !== (channel ?? this.pushed.get(key) ?? base), failed: this.failed.has(key), invalid: control.invalid,
+          options: this.cellOptions[key], channel, tone: control.invalid ? null : toneOf(channel ?? this.pushed.get(key) ?? base, push as number), failed: this.failed.has(key), invalid: control.invalid,
         };
       });
-      return { roomTypeId: room.id, roomTypeName: room.name, channelName: room.channelName, total: room.total, reserve: room.reserve, drift: cells.filter(isDrift).length, cells };
+      return { roomTypeId: room.id, roomTypeName: room.name, channelName: room.channelName, total: room.total, reserve: room.reserve, drift: cells.filter(isDrift).length, over: cells.filter((c) => isDrift(c) && c.tone === 'over').length, cells };
     });
     this.cdr.markForCheck();
   }

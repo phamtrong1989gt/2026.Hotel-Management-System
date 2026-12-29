@@ -11,7 +11,7 @@ import { ORDER_STATUS, ORDER_STATUS_PILL, ORDER_TYPE_PILL } from './channel-orde
 import type { SampleOrderLog, SampleOrderNight, SampleOrderRoom, SampleOrderRow } from './channel-order.sample-data';
 
 export interface SampleOrderDetailData { row: SampleOrderRow; viewer: boolean; }
-export type SampleOrderDetailResult = 'retry' | 'handled' | 'reservation';
+export type SampleOrderDetailResult = 'retry' | 'overbook' | 'handled' | 'ignore' | 'reservation';
 
 @Component({
   selector: 'app-channel-order-detail-dialog-sample',
@@ -62,9 +62,12 @@ export class ChannelOrderDetailDialogSampleComponent {
       ? [{ label: t('channel-order.openReservation'), icon: 'open_in_new', out: true, click: () => this.ref.close('reservation') }]
       : [];
     if (this.data.viewer || !this.pending) return open;
+    const overbook: DialogHeaderAction[] = this.row.noRoom ? [{ label: t('channel-order.overbook'), icon: 'hotel_class', out: true, click: () => this.ref.close('overbook') }] : [];
     return [
       ...open,
+      { label: t('channel-order.ignore'), icon: 'block', out: true, click: () => this.ref.close('ignore') },
       { label: t('channel-order.markHandled'), icon: 'done_all', out: true, click: () => this.ref.close('handled') },
+      ...overbook,
       { label: t('channel-order.retry'), icon: 'replay', out: true, primary: true, click: () => this.ref.close('retry') },
     ];
   }

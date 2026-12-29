@@ -19,7 +19,8 @@
       "2": "Needs action",
       "3": "Failed",
       "4": "Handled by staff",
-      "5": "Test run"
+      "5": "Test run",
+      "6": "Ignored"
     },
     "type": "Type",
     "types": {
@@ -36,6 +37,7 @@
     "extras": "Extras",
     "arrival": "Arrival",
     "departure": "Departure",
+    "stay": "Stay",
     "rooms": "Rooms",
     "source": "Source",
     "totalAmount": "Total",
@@ -44,6 +46,10 @@
     "retry": "Retry",
     "markHandled": "Mark as handled",
     "markHandledConfirm": "Mark booking {{code}} as handled by staff?\nThe system will no longer create or change a reservation for it.",
+    "overbook": "Accept despite no rooms",
+    "overbookMessage": "Books more rooms than available: {{room}}, night {{night}}, short of {{n}}. The reservation is still created; the hotel must find a room for the guest.",
+    "ignore": "Ignore",
+    "ignoreMessage": "No reservation will be created or changed for booking {{code}}. The booking on the channel is not cancelled.",
     "viewDetail": "View detail",
     "openReservation": "Open reservation",
     "applied": "Reservation {{no}} created",

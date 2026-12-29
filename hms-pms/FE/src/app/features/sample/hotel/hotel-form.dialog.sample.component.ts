@@ -51,7 +51,7 @@ export class HotelFormDialogSampleComponent {
   group: HotelGroupId = this.data.group;
 
   readonly form: FormGroup = this.buildForm();
-  readonly channelForm = this.fb.group({ channelSyncEnabled: [{ value: this.data.hotel?.channelSyncEnabled === true, disabled: this.isCreate }] });
+  readonly channelForm = this.fb.group({ channelSyncEnabled: [{ value: this.data.hotel?.channelSyncEnabled === true, disabled: this.data.hotel?.channelSyncEnabled !== true }] });
   readonly options = this.common.getAllControlOptions(this.form, 'hotel') as Record<string, ControlOptions>;
   readonly channelOptions = this.common.getAllControlOptions(this.channelForm, 'hotel') as Record<string, ControlOptions>;
   readonly departments = of(SAMPLE_DEPARTMENTS);

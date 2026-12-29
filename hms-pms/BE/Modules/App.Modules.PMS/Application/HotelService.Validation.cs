@@ -180,6 +180,7 @@ public partial class HotelService
     {
         var dto = _mapper.Map<HotelDTO>(entity);
         dto.LogoImage = logoImage;
+        dto.ChannelSyncAvailable = _channelAvailable;
         await _userMapping.MapUserObjectAsync<HotelDTO, MinApplicationUserDTO>(dto);
         return dto;
     }

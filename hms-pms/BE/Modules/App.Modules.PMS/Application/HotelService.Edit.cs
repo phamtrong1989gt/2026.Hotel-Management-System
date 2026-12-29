@@ -235,6 +235,10 @@ public partial class HotelService
             if (current == enabled)
                 return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, ct));
 
+            // [Guard] Phần mềm chưa nối thật được với kênh ⇒ KHÔNG cho BẬT (A-251): bật lúc này chỉ làm hàng đợi ChannelChange dài ra mà không có gì đẩy đi. TẮT vẫn được, để gỡ khách sạn đã bật từ trước.
+            if (enabled && !_channelAvailable)
+                return APIResponseWith<HotelDTO>.WithMessage(false, HotelRules.ChannelSyncUnavailableMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled));
+
             // [Guard] Khách sạn Ngừng sử dụng: ChannelSync CHỈ để TẮT (PRD 5.6 «dùng được cả khi Ngừng sử dụng — để tắt», R-02-01-38, OQ-M02-040; dev chốt 2026-12-03 A-145) ⇒ BẬT bị từ chối dưới ô công tắc, không ghi, không nhật ký.
             if (enabled && !existing.Status)
                 return APIResponseWith<HotelDTO>.WithMessage(false, HotelRules.ChannelSyncInactiveMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled));

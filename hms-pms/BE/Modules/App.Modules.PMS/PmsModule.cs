@@ -620,6 +620,8 @@ public static class PmsModule
         services.AddRoleService<IEventHandler<ReservationRoomCancelUndoneEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);   // EV-28
         services.AddRoleService<IEventHandler<RoomChangedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);                   // EV-31
         // Đối soát 3 mức (A-212): job trong API chỉ XẾP hàng đợi cho khách sạn đang bật kênh bán; tài khoản chạy job dùng chung Pms:NotificationScheduler.
+        // Chưa có bộ kết nối kênh bán ⇒ Available giữ false ⇒ máy chủ không cho BẬT công tắc (A-251). Module kênh bán nối thật xong thì thêm .Configure(o => o.Available = true).
+        services.AddOptions<ChannelConnectionOptions>();
         services.AddOptions<ChannelReconcileOptions>().BindConfiguration(ChannelReconcileOptions.Section);
         services.AddScoped<IChannelReconcileRunner, ChannelReconcileRunner>();
         services.AddHostedService<ChannelReconcileScheduler>();   // Pms:ChannelReconcile:Enabled (mặc định bật)

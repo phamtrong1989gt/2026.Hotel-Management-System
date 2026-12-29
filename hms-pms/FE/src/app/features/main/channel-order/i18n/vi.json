@@ -19,7 +19,8 @@
       "2": "Cần xử lý",
       "3": "Lỗi",
       "4": "Đã xử lý tay",
-      "5": "Chạy thử"
+      "5": "Chạy thử",
+      "6": "Bỏ qua"
     },
     "type": "Loại",
     "types": {
@@ -27,7 +28,7 @@
       "2": "Sửa",
       "3": "Huỷ"
     },
-    "reason": "Lý do cần xử lý",
+    "reason": "Lý do",
     "guestName": "Khách",
     "phone": "Điện thoại",
     "email": "Email",
@@ -36,6 +37,7 @@
     "extras": "Dịch vụ thêm",
     "arrival": "Ngày đến",
     "departure": "Ngày đi",
+    "stay": "Nhận – Trả",
     "rooms": "Phòng",
     "source": "Nguồn",
     "totalAmount": "Tổng tiền",
@@ -44,6 +46,10 @@
     "retry": "Thử lại",
     "markHandled": "Đã xử lý tay",
     "markHandledConfirm": "Đánh dấu đơn {{code}} là đã xử lý tay?\nHệ thống không tự tạo hay sửa đặt phòng cho đơn này nữa.",
+    "overbook": "Áp dù hết phòng",
+    "overbookMessage": "Đặt vượt số phòng trống: {{room}}, đêm {{night}}, thiếu {{n}} phòng. Đơn vẫn tạo đặt phòng, khách sạn phải tự thu xếp phòng cho khách.",
+    "ignore": "Bỏ qua",
+    "ignoreMessage": "Không tạo hay sửa đặt phòng cho đơn {{code}}. Đơn trên kênh bán không bị huỷ.",
     "viewDetail": "Xem chi tiết",
     "openReservation": "Mở đặt phòng",
     "applied": "Đã tạo đặt phòng {{no}}",

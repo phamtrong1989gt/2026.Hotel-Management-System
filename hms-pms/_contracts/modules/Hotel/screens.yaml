@@ -128,6 +128,7 @@ screens:
   # Các tab danh mục 2–7 của thiết kế cũ KHÔNG dựng: mỗi danh mục có màn riêng, mở từ thẻ «Thiết lập tiếp theo» của M1.
   # Công tắc «Kết nối kênh bán» KHÔNG nằm trong form / lệnh Lưu (R-02-01-40): khai là block `detail` (hiển thị pill + thời điểm đổi); thao tác gạt mở M6 (extraScreens HotelChannelSyncConfirm → ChannelSync) — công tắc tương tác ngoài form KHÔNG biểu diễn được (GAP G6).
   #   A-145 (dev chốt 2026-12-03, PRD 5.6): khách sạn ĐANG LƯU là Ngừng sử dụng ⇒ CHỈ tắt được — công tắc KHOÁ khi kênh đang Tắt + ghi chú `hotel.note.channelInactive`; gạt Bật (nếu lọt) ⇒ toast `hotel.channelOnInactive`, máy chủ cũng từ chối.
+  #   A-251 (dev 2026-12-29): phần mềm chưa nối được với kênh bán (`channelSyncAvailable` ≠ true) ⇒ cũng CHỈ tắt được — khoá khi kênh đang Tắt + ghi chú `hotel.note.channelUnavailable` (thay hai ghi chú kia); máy chủ cũng từ chối.
   #   Luật một cú gạt ở hàm thuần `runChannelToggle` (hotel-channel-sync.util.ts): đang Lưu ⇒ bỏ qua; form bẩn ⇒ «Bỏ thay đổi chưa lưu?» trước (Quay lại ⇒ không mở M6); rồi M6.
   # Tab 1 có TẢI HAI ô chọn mức mặc định theo khách sạn ĐANG MỞ (≠ ngữ cảnh khách sạn của vai trò) — GetDefaultRateOptions/{id} (GAP G7). `code` sửa được (UI-02-01-7) ⇒ đổi Code là cảnh báo M4.
   # ĐANG NẠP (dev 2026-12-06, máy canh `ui-snap --probe-form` bước d — hộp từng mở 0 ô rồi 27 ô, cao 526 → 691px; Hotel decisions #28): hộp Sửa bật `patchDtoOnce` (form-dialog T2 + T4) — thân hộp vô hình GIỮ CHỖ tới khi GetById về, form LUÔN có mặt, nhóm mở sẵn không đổi khi dữ liệu về;

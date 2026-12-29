@@ -9,7 +9,18 @@
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
     @case ('guestName') { <strong class="g-text--truncate cos__block" [attr.title]="element.guestName">{{ element.guestName }}</strong> }
-    @case ('reason') {<span class="g-text--truncate cos__block" [attr.title]="element.reason">{{ element.reason }}</span> }
+    @case ('status') {
+      <span class="cos__status">
+        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element"></g-cell>
+        @if (element.reasonShort) { <span class="g-text--truncate" [attr.title]="element.reason">{{ element.reasonShort }}</span> }
+      </span>
+    }
+    @case ('reservationCode') {
+      @if (element.reservationCode) {
+        <button type="button" class="cos__link" [attr.title]="'channel-order.openReservation' | translate" (click)="openReservation(element)">{{ element.reservationCode }}</button>
+      }
+    }
+    @case ('receivedAt') { <span [attr.title]="element.receivedAt | date: 'dd/MM/yyyy HH:mm'">{{ element.receivedAt | date: 'dd/MM HH:mm' }}</span> }
     @case ('roomsText') { <span class="g-text--truncate cos__block" [attr.title]="element.roomsText">{{ element.roomsText }}</span> }
     @default {
       <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
