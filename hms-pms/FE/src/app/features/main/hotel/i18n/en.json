@@ -249,7 +249,7 @@
     "formTabs": "Hotel information groups",
     "markInvalid": "Has invalid fields",
     "markMissing": "Required fields are missing",
-    "ratesOnCreate": "The system sets a {{charge}}% service charge and {{tax}}% tax, and turns the sales channel connection off. You can change these after the hotel is created.",
+    "ratesOnCreate": "The system sets a {{charge}}% service charge and {{tax}}% tax, and turns the sales channel connection off. You can change the charge and tax after the hotel is created.",
     "profile": {
       "hotels": "Hotel list",
       "history": "History",

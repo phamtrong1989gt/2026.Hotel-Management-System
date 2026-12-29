@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-29 (VIBE) · `fp` = `0988cdcd7c215f8d`
+- Lần kiểm cuối: 2026-12-29 (FIX) · `fp` = `2da1794b683ce368`
 - Đã sinh: BE 60 tệp mới (50 mã + 10 test, kể cả script SSO 064) · FE 9 tệp + 1 test node (16 ca) · test `Modules/Hotel` 77 ca (tổng `App.Tests.PMS` 549/549)
 - Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): khoá lạc quan Sửa / ChannelSync (decisions #18), Ngừng KHÔNG Serializable + deadlock ⇒ ConcurrentWrite (#17), ListStandard (#19), CF-27 bắt buộc (#20), nhãn 75 bảng (#21); test `HotelStampAndIsolationTests` (6 ca)
 - Sửa 2026-12-03 (rereview đợt 2, A-143 — điều phối ghi history): ChannelSync mang mốc + FE đổ lại form sau ChannelSync (#22), M2 «Lưu và thêm mới» không mở M3 — chấp nhận (#23), CF-27 FE thiếu ⇒ null (#24), UL14 nợ / UL27 bỏ width (#25)
@@ -28,7 +28,7 @@
 
 ## Việc kế tiếp
 
-- (2026-12-29, A-251, decisions #37) Không bật được «Kết nối kênh bán» khi phần mềm chưa nối được với kênh, tắt vẫn được. Còn: khởi động lại API dev rồi bấm thử công tắc ở hộp Khách sạn thật; KS01 ở dev vẫn đang bật từ 17/12, dev tắt nếu muốn hàng đợi `ChannelChange` thôi dài ra. Khi có mã nối kênh thì đặt `ChannelConnectionOptions.Available = true`.
+- (2026-12-29, A-251, decisions #37) Không bật được «Kết nối kênh bán» khi phần mềm chưa nối được với kênh, tắt vẫn được. ĐÃ bấm thử trên API dev dựng từ 37f94e63: KS02 công tắc khoá, gọi thẳng máy chủ bị từ chối dưới ô; KS01 tắt thật lúc 12:16 (dev bảo tắt), công tắc khoá ngay sau đó. Câu ở hộp Thêm (`hotel.ratesOnCreate`) chỉ còn hứa sửa được phí và thuế. Khi có mã nối kênh thì đặt `ChannelConnectionOptions.Available = true`.
 - (2026-12-28) Trang hồ sơ + hộp tab dọc ĐÃ NỐI vào màn thật (decisions #34, `ui-design.md` §11). Trang: `hotel.component` → `parts/hotel-board`; hộp: `edit/hotel-edit.component` → `parts/hotel-form-tabs`; nhóm ô: `parts/hotel-groups.ts`; chọn khách sạn: `hotel-pick.util.ts`. Đã bấm thử trên API thật 2026-12-28 (phần còn lại ở backlog).
 - (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): nút «Lịch sử» hiện thẳng, ngày tạo/sửa ẩn, chữ «Quá thời gian»; D14: «Đơn vị / Mã» vẫn sửa được (dev giữ). Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.
 - (2026-12-21, CHẶNG 2 XONG MÃ — decisions #29) Logo khách sạn = ảnh nhúng `LogoImage` (bảng `dbo.Hotel`, script `scripts/sql/2026-12-21_hotel-logo-image.sql` ĐÃ CHẠY ở HMS.OPER). BE: thực thể phụ `HotelLogoImage` CHIA BẢNG với `Hotel` (≈ 70 chỗ đọc cả hàng không kéo ảnh), lớp luật `HotelLogoImageRules` (lúc lưu + lúc in), `PmsReportLogo` gắn logo của khách sạn ĐANG CHỌN vào `PmsReportPrinter` (PDF + xem) và `PmsReportHeaderProvider`. FE: `g-image-picker` trong «Công ty và báo cáo», control ẩn `logo` gửi lại đường dẫn cũ, chặn sớm ảnh loại khác PNG / JPEG. Gate: BE toàn bộ 5278 đạt / 0 hỏng / 8 bỏ qua; FE `check:unit` 7306 đạt. CÒN (phiên chính): ui-snap hộp Thêm + Sửa; in thử trên API thật (logo ở đầu trang PDF + bản xem); khổ 80 mm (nếu vỡ thì bỏ logo riêng 80 mm); đột biến BE; ghi dòng history; quyết định A-216 (xem backlog).

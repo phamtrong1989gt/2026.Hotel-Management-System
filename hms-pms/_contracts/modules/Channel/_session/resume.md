@@ -13,7 +13,7 @@ Cập nhật 2026-12-29. Module CHƯA sinh bằng `/gen-module` (chưa có spec,
 - Job đẩy, kết nối API Hotel Link (chờ mã gọi API dev tự làm trước đây), ánh xạ loại phòng, cấu hình ghép nối, màn hàng đợi.
 
 ## Job đẩy phải làm
-- Trước lần chạy đầu: dọn hoặc gộp các dòng `ChannelChange` Pending cũ (dev KS01 bật từ 17/12/2026, 113 dòng ngày 29/12, chưa ai đọc).
+- Trước lần chạy đầu: dọn hoặc gộp các dòng `ChannelChange` Pending cũ (dev KS01 bật từ 17/12, tắt 29/12/2026; còn 115 dòng, chưa ai đọc).
 - Kiểm lại công tắc trước khi đẩy (dòng ghi lúc bật vẫn còn sau khi tắt).
 - Gộp các dòng Pending trùng / liền khoảng khi đọc; tính số phòng trống tại lúc đẩy.
 - Đối soát đã có (A-212): dòng RECON chỉ nói «khoảng này cần so lại»; job đẩy tính số phòng trống rồi so với số đã đẩy lần trước, khác mới gửi.

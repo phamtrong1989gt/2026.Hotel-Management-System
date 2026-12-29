@@ -249,7 +249,7 @@
     "formTabs": "Nhóm thông tin khách sạn",
     "markInvalid": "Có ô nhập sai",
     "markMissing": "Còn ô bắt buộc chưa nhập",
-    "ratesOnCreate": "Hệ thống đặt sẵn phí dịch vụ {{charge}}%, thuế {{tax}}% và tắt kết nối kênh bán. Các giá trị này sửa được sau khi tạo khách sạn.",
+    "ratesOnCreate": "Hệ thống đặt sẵn phí dịch vụ {{charge}}%, thuế {{tax}}% và tắt kết nối kênh bán. Phí và thuế sửa được sau khi tạo khách sạn.",
     "profile": {
       "hotels": "Danh sách khách sạn",
       "history": "Lịch sử",
