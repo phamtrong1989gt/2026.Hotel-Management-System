@@ -34,6 +34,8 @@ tables:
   - sql-table/RoomConnection.sql | chi-doc
   - sql-table/RoomType.sql | chi-doc
   - sql-table/Service.sql | chi-doc
+  - sql-table/StayDeclaration.sql | chi-doc
+  - sql-table/StayDeclarationSetting.sql | chi-doc
   - sql-table/TicketPriceForDay.sql | chi-doc
   - sql-table/TicketPriceForHour.sql | chi-doc
   - sql-table/TicketPriceForHourItem.sql | chi-doc
@@ -85,6 +87,8 @@ Module #28/48 · lớp L5 · loại 🔁 · luồng ✅ (mọi chức năng đã
 - sql-table/RoomConnection.sql
 - sql-table/RoomType.sql
 - sql-table/Service.sql
+- sql-table/StayDeclaration.sql
+- sql-table/StayDeclarationSetting.sql
 - sql-table/TicketPriceForDay.sql
 - sql-table/TicketPriceForHour.sql
 - sql-table/TicketPriceForHourItem.sql

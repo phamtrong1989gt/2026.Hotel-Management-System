@@ -1,5 +1,6 @@
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using PTCore.Modules.Category.Domain;
 using PTCore.Modules.Category.Persistence;
 
 namespace App.Modules.PMS.Application;
@@ -53,13 +54,28 @@ public sealed class DeclarationOverdueNightAuditCheck : INightAuditCheck
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var setting = await _settings.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
-        var values = setting is null ? DeclarationSettingDefaults.Values : DeclarationSettingValues.From(setting);
-        var nationalities = await _nationalities.GetAllAsync(x => x.Id > 0, ct);
+        var (values, nationalities) = await DeadlineSourcesAsync(_settings, _nationalities, ct);
         var counts = await _declarations.CountOverdueAsync(
-            new StayDeclarationFilter { Statuses = _undeclared, ExcludeCleared = true, ExcludeCheckinReverted = true },
-            DeclarationRules.DeadlineQuery(values, nationalities, ReservationActualTimeRules.ActualNow(context.Now, context.BusinessDate)), ct);   // R-07-04-21 (ĐỔI 2026-12-23): giờ nghiệp vụ của ngày D
+            Undeclared(null), DeclarationRules.DeadlineQuery(values, nationalities, ReservationActualTimeRules.ActualNow(context.Now, context.BusinessDate)), ct);   // R-07-04-21 (ĐỔI 2026-12-23): giờ nghiệp vụ của ngày D
         if (counts.Overdue == 0) return NightAuditCheckResult.Pass();
         return NightAuditCheckResult.From([new NightAuditIssue(IssueCode, Message(counts), NightAuditIssueLevel.Warning, null, null, null, FixLink)]);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: tập hồ sơ CHƯA KHAI BÁO cần nhắc (R-07-04-3). MỘT định nghĩa cho kiểm Đóng ngày và «Việc hôm nay» của một đơn (<see cref="IStayDeclarationDueView"/>). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="reservationId">Chỉ xét một đơn; trống = cả khách sạn.</param>
+    /// <returns>Điều kiện lọc.</returns>
+    internal static StayDeclarationFilter Undeclared(int? reservationId) => new() { Statuses = _undeclared, ExcludeCleared = true, ExcludeCheckinReverted = true, ReservationId = reservationId };
+
+    /// <summary>Hàm làm gì: cấu hình khai báo hiện hành (R-07-04-7; chưa khai ⇒ mặc định) và toàn bộ quốc tịch — hai nguồn để tính hạn, dùng chung với <see cref="IStayDeclarationDueView"/>. Tác dụng phụ: hai lần đọc.</summary>
+    /// <param name="settings">Cấu hình khai báo.</param>
+    /// <param name="nationalities">Quốc tịch.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Cấu hình, quốc tịch.</returns>
+    internal static async Task<(DeclarationSettingValues Values, List<Nationality> Nationalities)> DeadlineSourcesAsync(IStayDeclarationSettingRepository settings, INationalityRepository nationalities, CancellationToken ct)
+    {
+        var setting = await settings.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
+        return (setting is null ? DeclarationSettingDefaults.Values : DeclarationSettingValues.From(setting), await nationalities.GetAllAsync(x => x.Id > 0, ct));
     }
 }

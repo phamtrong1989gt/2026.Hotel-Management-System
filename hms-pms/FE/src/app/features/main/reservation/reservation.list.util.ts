@@ -223,11 +223,13 @@ export function listTotalView(value: number | null | undefined, t: TranslateFn, 
 // ───────────────────────────── Nút chính của dòng (decisions #94.2 mục D) ─────────────────────────────
 
 /**
- * Nút chính (ngoài) của dòng theo tình huống: đơn ĐẾN HÔM NAY + quyền Check-in ⇒ `checkIn`; còn nợ (số dư &gt; 0) + quyền Folio ⇒ `collect` («Thu tiền»); còn lại ⇒ `view`.
+ * Nút chính (ngoài) của dòng theo tình huống: đơn ĐẾN HÔM NAY + quyền Check-in ⇒ `checkIn`; còn nợ (số dư &gt; 0) + đơn còn mở (Booked / Checkin) + quyền Folio ⇒ `collect` («Thu tiền»); còn lại ⇒ `view`.
+ * Đơn đã đóng (mọi phòng Checked out / Cancelled / No-show) mà còn nợ vẫn là `view`: sổ đã đóng, máy chủ từ chối thu tiền (R-08-01-38; decisions #187).
  * Tham số: `row` dòng; `can` quyền (`checkIn`, `folio`). Trả về: loại nút. Tác dụng phụ: không.
  */
-export function rowPrimary(row: Pick<ReservationDTO, 'isArrivalToday' | 'folioBalance'>, can: { checkIn: boolean; folio: boolean }): 'checkIn' | 'collect' | 'view' {
+export function rowPrimary(row: Pick<ReservationDTO, 'status' | 'isArrivalToday' | 'folioBalance'>, can: { checkIn: boolean; folio: boolean }): 'checkIn' | 'collect' | 'view' {
   if (row.isArrivalToday && can.checkIn) return 'checkIn';
-  if ((row.folioBalance ?? 0) > 0 && can.folio) return 'collect';
+  const open = row.status === RESERVATION_STATUS.Booked || row.status === RESERVATION_STATUS.Checkin;
+  if (open && (row.folioBalance ?? 0) > 0 && can.folio) return 'collect';
   return 'view';
 }

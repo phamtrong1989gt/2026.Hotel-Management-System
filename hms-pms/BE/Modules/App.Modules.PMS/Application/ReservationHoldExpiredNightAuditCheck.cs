@@ -33,7 +33,7 @@ public sealed class ReservationHoldExpiredNightAuditCheck : INightAuditCheck
     {
         var businessNow = ReservationActualTimeRules.BusinessNow(context.Now, context.BusinessDate);   // giờ NGHIỆP VỤ của ngày D (#102 mục 5), không phải ngày đồng hồ
         var orders = await _reservations.SearchAsync(
-            predicate: x => x.IsHold && x.HoldUntil != null && x.HoldUntil < businessNow,
+            predicate: ReservationDayWorkRules.HoldExpired(businessNow),   // cùng điều kiện với «Việc hôm nay» của đơn
             orderBy: q => q.OrderBy(x => x.HoldUntil).ThenBy(x => x.Id),
             select: x => new { x.Id, x.BookingReference, x.HoldUntil, x.CreatedUser, x.CreatedDate },
             cancellationToken: ct);

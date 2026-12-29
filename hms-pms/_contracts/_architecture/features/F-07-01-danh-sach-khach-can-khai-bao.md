@@ -186,7 +186,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 [dev duyệt 2026-12-13] Đợt gộp màn (decisions #22, #24; cột, chip và hộp: `modules/Declaration/ui-design.md` mục 2.1). Bốn màn F-07-01…04 (Danh sách khách, Xuất file, Xác nhận và lỗi, Nhắc quá hạn) là MỘT màn danh sách tại `/declaration`, không còn hàng tab. Route cũ (`export`, `export/batches`, `process`, `overdue`, `personal-data*`, `guest-list`, `?tab=overdue`) chuyển hướng về màn này kèm bộ lọc hoặc hộp tương ứng.
 
 - Đầu trang: `Làm mới dữ liệu` (khoá khi khoảng lọc quá 31 ngày), `Lô đã xuất`, `Danh sách giao công an`, `Dữ liệu cá nhân` (ẩn theo quyền); khi chip `Sẵn sàng` và N > 0 thêm nút chính `Xuất tất cả theo bộ lọc (N)`.
-- Dòng báo «N phòng đang ở chưa có hồ sơ» kèm `Làm mới` (chỉ khi N > 0).
+- Dòng báo «N phòng còn thiếu hồ sơ» kèm `Làm mới` (chỉ khi N > 0; R-07-04-18).
 - Chip trạng thái (Tất cả mặc định · Chưa đủ · Sẵn sàng · Đã xuất · Lỗi · Đã khai báo, có số) và ba nút bật/tắt `Quá hạn (n)` · `Hết hiệu lực` · `Cần huỷ khai báo`.
 - Lưới một dòng một bản ghi: chọn · STT · Họ tên (nhãn «Cần huỷ», «Hết hiệu lực») · Số phòng (ghim tới đây) · Trạng thái · Còn thiếu / Lỗi · Thời gian · Ngày giờ đến · Số giấy tờ · Hành động (Xem, Thử lại). Cột ẩn: Hạn, Loại khách, Quốc tịch, Mã đặt phòng, Lô xuất gần nhất, Ngày đi, Loại giấy tờ, Thời điểm khai báo, Ghi chú.
 - «Hành động (n)»: Xuất file · Xác nhận đã khai báo · Báo lỗi · Khai báo lại; mỗi mục ghi số dòng đủ điều kiện (máy chủ trả cờ `CanExport`, `CanConfirm`, `CanReportError`, `CanRetry`, `CanRedeclare`; 0 thì khoá).

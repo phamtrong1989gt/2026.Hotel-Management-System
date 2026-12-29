@@ -34,9 +34,8 @@ public sealed class ReservationNotArrivedNightAuditCheck : INightAuditCheck
     /// <inheritdoc />
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
-        var dayAfter = context.BusinessDate.Date.AddDays(1);
         var rows = await _rooms.SearchAsync(
-            predicate: x => x.Status == EReservationRoomStatus.Booked && x.CheckInTime < dayAfter,
+            predicate: ReservationDayWorkRules.NotArrived(context.BusinessDate),   // cùng điều kiện với «Việc hôm nay» của đơn
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
             select: x => new { x.Id, x.ReservationId, x.RoomId, x.CheckInTime },
             cancellationToken: ct);

@@ -59,22 +59,24 @@ public partial class DeclarationService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-07-04-15: thẻ toàn khách sạn, không theo bộ lọc, tính lại mỗi lần gọi — đếm TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5), không nạp hồ sơ, không đọc ngày sinh; R-07-04-18: phòng Checkin từ trước 15 phút chưa có hồ sơ còn hiệu lực.</remarks>
+    /// <remarks>[Rule] R-07-04-15: thẻ toàn khách sạn, không theo bộ lọc, tính lại mỗi lần gọi — đếm TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5), không nạp hồ sơ, không đọc ngày sinh; R-07-04-18: phòng còn thiếu hồ sơ lấy cùng định nghĩa với kiểm Đóng ngày NA-31 (<see cref="DeclarationMissingRecords"/>).</remarks>
     public async Task<APIResponse<DeclarationOverdueCountsDTO>> GetOverdueCountsAsync(CancellationToken ct = default)
     {
         try
         {
-            var now = await ActualNowAsync(ct);   // R-07-04-16, 18 (ĐỔI 2026-12-23): so với hạn VÀ với mốc Check-in (ActualCheckInTime ?? CheckInTime) — cùng hệ quy chiếu ngày hệ thống
+            var clock = AppClock.Now;
+            var date = (await _timeSystem.GetAsync(ct))?.Date ?? clock.Date;   // chưa có ngày hệ thống ⇒ giờ đồng hồ
+            var now = ReservationActualTimeRules.ActualNow(clock, date);        // R-07-04-16 (ĐỔI 2026-12-23): hạn so với giờ nghiệp vụ của ngày hệ thống
             var counts = await _declarations.CountOverdueAsync(UndeclaredFilter, await DeadlineQueryAsync(now, ct), ct);
-            var missingRooms = await _declarations.FindCheckedInRoomsWithoutDeclarationAsync(now.AddMinutes(-DeclarationRules.MissingRecordGraceMinutes), ct);
+            var missing = await DeclarationMissingRecords.CountAsync(_declarations, clock, date, ct);
             return APIResponseWith<DeclarationOverdueCountsDTO>.StatusOk(new DeclarationOverdueCountsDTO
             {
                 OverdueVietnam = counts.OverdueVietnam,
                 OverdueForeign = counts.OverdueForeign,
                 OverdueNoGuest = counts.OverdueNoGuest,
                 Undetermined = counts.Undetermined,
-                RoomsWithoutRecord = missingRooms.Count,
-                EarliestMissingCheckIn = missingRooms.Count == 0 ? null : missingRooms.Min(x => x.CheckInAt),
+                RoomsWithoutRecord = missing.RoomCount,
+                EarliestMissingCheckIn = missing.EarliestArrival,
             });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationOverdueCountsDTO>(ex); }

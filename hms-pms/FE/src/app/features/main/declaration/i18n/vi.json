@@ -281,7 +281,6 @@
       "remaining": "Còn {{h}} giờ {{m}} phút",
       "undetermined": "Chưa xác định hạn",
       "computedAt": "Tính lúc {{time}}",
-      "roomsWithoutRecord": "Phòng đang ở chưa có hồ sơ: {{n}}",
       "openRefresh": "Mở Làm mới dữ liệu",
       "emptyOverdue": "Không có hồ sơ quá hạn.",
       "showAll": "Xem tất cả chưa khai báo",
@@ -358,7 +357,7 @@
     },
     "merged": {
       "policeList": "Danh sách giao công an",
-      "missingRooms": "{{n}} phòng đang ở chưa có hồ sơ khai báo.",
+      "missingRooms": "{{n}} phòng còn thiếu hồ sơ khai báo.",
       "refreshShort": "Làm mới",
       "refreshHint": "Làm mới theo khoảng Ngày đến đang lọc; không lọc ngày thì làm mới 31 ngày gần nhất",
       "overdue": "Quá hạn ({{n}})",

@@ -78,6 +78,7 @@ public sealed class ReservationControllerPermissionTests
         ["PreviewRoomPrices"] = "EditRoomPrice",
         ["EditRoomPrices"] = "EditRoomPrice",
         ["GetMoneySummary"] = "Detail",
+        ["GetTodayWork"] = "Detail",   // «Việc hôm nay» của đơn (R-06-01-30, 2026-12-28)
         ["GetTransactions"] = "Detail",
         ["GetHistory"] = "Detail",
         // Hộp vệ tinh nhóm B (dev chốt 2026-12-03): xem trước thao tác nhạy cảm đọc bằng Detail; ô chọn khách (số giấy tờ đã che) chỉ quyền ManageGuest (D90)

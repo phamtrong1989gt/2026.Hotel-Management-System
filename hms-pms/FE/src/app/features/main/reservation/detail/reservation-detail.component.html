@@ -7,6 +7,8 @@
 <g-dialog-header [data]="data" [title]="titleText" icon="hotel" [close]="close.bind(this)" [canClose]="canCloseDialog">
   @if (reservation) {
     <span class="g-cluster" title-suffix>
+      <!-- «Hôm nay: n việc» (dev chốt 2026-12-28, R-06-01-30) — đứng ĐẦU, sát tên đơn; khách sạn đã đổi ⇒ không vẽ -->
+      <app-today-work [work]="hotelChanged ? null : today.work" [state]="hotelChanged ? 'ready' : today.state" [wait]="{ shown: today.gate.shown }" [locked]="today.locked" (act)="today.act($event)" (retry)="today.retry()" />
       <!-- dev 2026-12-04 (decisions #100 B): pill trạng thái đơn ở ô ĐẦU của dải đầu (kèm đếm phòng-đơn) — đầu hộp giữ VIP / tạm giữ / ngày HT / chỉ xem -->
       @if (vip.length) {
         <button type="button" class="g-badge g-badge--warn g-badge--btn" [matTooltip]="vipTip" [attr.aria-label]="('reservation.vipBadge' | translate: { n: vip.length }) + ': ' + vipTip">

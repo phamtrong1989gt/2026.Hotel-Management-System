@@ -331,7 +331,7 @@ public sealed class DeclarationFixRoundTests : IDisposable
         var context = new NightAuditCheckContext { HotelId = 1, Now = AppClock.Now, BusinessDate = new DateTime(2026, 11, 20) };
 
         var result = await request.Missing.RunAsync(context, CancellationToken.None);
-        result.Issues.Single().Message.Should().StartWith("Còn 1 phòng đang ở chưa có hồ sơ khai báo lưu trú.");
+        result.Issues.Single().Message.Should().StartWith("Còn 1 phòng đang ở (chưa nhập khách) chưa có hồ sơ khai báo lưu trú.");
 
         await request.Service.RefreshAsync(Range());
         (await _rig.Request().Missing.RunAsync(context, CancellationToken.None)).Issues.Should().BeEmpty();

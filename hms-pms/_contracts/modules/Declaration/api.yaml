@@ -29,7 +29,7 @@ root:
     route: GetOverdueCounts
     permission: Index
     response: "DeclarationOverdueCountsDTO"
-    note: "Thẻ đếm toàn khách sạn, KHÔNG theo bộ lọc (R-07-04-15): quá hạn Việt Nam / nước ngoài / chưa có khách, chưa xác định hạn, phòng đang ở chưa có hồ sơ (R-07-04-18) + ngày Check-in sớm nhất của nhóm đó (R-07-04-20)."
+    note: "Thẻ đếm toàn khách sạn, KHÔNG theo bộ lọc (R-07-04-15): quá hạn Việt Nam / nước ngoài / chưa có khách, chưa xác định hạn, số phòng còn thiếu hồ sơ (R-07-04-18: tính theo từng khách, cùng tập với NA-31; ĐỔI 2026-12-29, A-250) + giờ nhận phòng sớm nhất của nhóm đó (R-07-04-20)."
 
   - action: GetFilterDefaults
     method: GET

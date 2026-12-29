@@ -55,6 +55,16 @@ export interface ReservationMoneySummaryDTO {
   paymentTotal: number; refundTotal: number; partnerDebtTotal: number; balance: number; expectedToCollect: number; systemDate?: string | null;
 }
 
+/** Một phòng-đơn của «Việc hôm nay». */
+export interface ReservationTodayWorkRoomDTO { reservationRoomId: number; roomCode?: string | null; roomTypeName?: string | null; status: number; statusDateSystem?: string | null }
+
+/** Một việc của «Việc hôm nay»: `kind` = số của EReservationTodayWork; `required` = còn thì Đóng ngày bị chặn; `sharedFolio` = việc có cả sổ quỹ chung của đơn (chỉ loại 9).
+ * Chỉ loại 10 (khai báo lưu trú): `since` = hạn sớm nhất, `late` = đã quá hạn đó, `guestCount` = khách chưa khai báo, `needsRefresh` = có khách chưa có hồ sơ (phải «Làm mới dữ liệu» ở màn Khai báo). */
+export interface ReservationTodayWorkItemDTO { kind: number; required: boolean; amount?: number | null; since?: string | null; rooms: ReservationTodayWorkRoomDTO[]; sharedFolio?: boolean; late?: boolean; guestCount?: number; needsRefresh?: boolean }
+
+/** `GetTodayWork/{id}` — nhãn «Hôm nay: n việc» ở đầu hộp (quyền Reservation/Detail — R-06-01-30). `isRelevant` false ⇒ không vẽ nhãn. */
+export interface ReservationTodayWorkDTO { reservationId: number; systemDate?: string | null; isRelevant: boolean; items: ReservationTodayWorkItemDTO[] }
+
 export interface ReservationUserRefDTO { id: number; displayName?: string | null }
 
 /** B4 `GetTransactions/{reservationId}` — một giao dịch của đơn (CHỈ XEM), cùng dấu với sổ: dịch vụ (`nature` 0) DƯƠNG, thanh toán (`nature` 1) ÂM; dòng đã huỷ `isCancelled`, trang 100. */

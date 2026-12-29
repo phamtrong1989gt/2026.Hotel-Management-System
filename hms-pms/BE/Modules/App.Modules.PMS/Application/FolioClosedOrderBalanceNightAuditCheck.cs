@@ -48,13 +48,7 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
     /// <inheritdoc />
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
-        var day = DateOnly.FromDateTime(context.BusinessDate.Date);
-        var touched = (await _rooms.SearchAsync(predicate: x => x.StatusDateSystem == day && FinalStatuses.Contains(x.Status), select: x => x.ReservationId, cancellationToken: ct)).Distinct().ToList();
-        if (touched.Count == 0)
-            return NightAuditCheckResult.Pass();
-
-        var orders = (await _reservations.SearchAsync(predicate: x => touched.Contains(x.Id) && FinalStatuses.Contains(x.Status), select: x => new { x.Id, x.BookingReference }, cancellationToken: ct))
-            .ToDictionary(x => x.Id, x => x.BookingReference);
+        var orders = await ClosedOrdersAsync(_rooms, _reservations, context.BusinessDate, null, ct);
         if (orders.Count == 0)
             return NightAuditCheckResult.Pass();
 
@@ -80,5 +74,26 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
         }
 
         return NightAuditCheckResult.From(issues);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: phạm vi của NA-07 — đơn đã đóng (mọi phòng đã trả / huỷ / No-show) mà có phòng đóng trong ngày <paramref name="date"/>. MỘT định nghĩa cho kiểm Đóng ngày và «Việc hôm nay» của một đơn
+    /// (VW-06 <see cref="IFolioBalanceView.GetUnsettledFinalBillsAsync"/>). Tham số: hai repository; ngày xét; đơn (trống = cả khách sạn); token huỷ. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="rooms">Repository phòng-đơn.</param>
+    /// <param name="reservations">Repository đơn.</param>
+    /// <param name="date">Ngày xét.</param>
+    /// <param name="reservationId">Chỉ xét một đơn; trống = cả khách sạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Id đơn → mã đặt phòng.</returns>
+    internal static async Task<Dictionary<int, string>> ClosedOrdersAsync(IReservationRoomRepository rooms, IReservationRepository reservations, DateTime date, int? reservationId, CancellationToken ct)
+    {
+        var day = DateOnly.FromDateTime(date.Date);
+        var touched = (await rooms.SearchAsync(predicate: x => (reservationId == null || x.ReservationId == reservationId) && x.StatusDateSystem == day && FinalStatuses.Contains(x.Status),
+            select: x => x.ReservationId, cancellationToken: ct)).Distinct().ToList();
+        if (touched.Count == 0)
+            return [];
+        return (await reservations.SearchAsync(predicate: x => touched.Contains(x.Id) && FinalStatuses.Contains(x.Status), select: x => new { x.Id, x.BookingReference }, cancellationToken: ct))
+            .ToDictionary(x => x.Id, x => x.BookingReference);
     }
 }

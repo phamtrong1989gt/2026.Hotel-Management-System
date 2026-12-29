@@ -11,6 +11,9 @@ public sealed record StayDeclarationFilter
     /// <summary>Chỉ các hồ sơ có Id thuộc tập này (Xuất từng dòng).</summary>
     public IReadOnlyCollection<int>? Ids { get; init; }
 
+    /// <summary>Chỉ hồ sơ của một đơn («Việc hôm nay» của đơn — F-06-01 R-06-01-30).</summary>
+    public int? ReservationId { get; init; }
+
     /// <summary>Trạng thái cho phép (trống = mọi trạng thái).</summary>
     public IReadOnlyCollection<EStayDeclarationStatus>? Statuses { get; init; }
 

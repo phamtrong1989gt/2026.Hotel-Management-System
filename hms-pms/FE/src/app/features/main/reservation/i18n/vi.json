@@ -1626,7 +1626,7 @@
     "roomCount": "Phòng · Khách",
     "folioBalance": "Số dư",
     "helpTitle": "Cách dùng màn Đặt phòng",
-    "helpBody": "• Mở đơn: bấm vào dòng. Tạo đơn mới: nút «Thêm mới».\n• Lối tắt (hàng nút tròn): bấm để lọc, bấm lại để bỏ; chọn nhiều thì hiện đơn khớp một trong số đó. «Hôm nay» tính theo ngày hệ thống của khách sạn.\n• Tìm: gõ ở ô dưới tiêu đề cột rồi Enter. «Bộ lọc nâng cao» có ô từ khoá (từ 2 ký tự), tìm theo mã đơn, người đặt, tên đặt phòng, điện thoại, email, mã đặt phòng trực tuyến, đối tác, số phòng, tên khách đang ở.\n• Số dư Folio: màu cam là khách còn nợ; số âm màu xanh là khách đang dư (đã cọc / trả trước). Cột «Tổng tiền đã thu» gồm thanh toán và cọc, đã trừ hoàn, KỂ CẢ phần ghi công nợ đối tác (chưa thu tiền) — rê chuột để xem tách.\n• Nút cuối dòng đổi theo đơn: Check-in (đến hôm nay) · Thu tiền (còn nợ) · Xem đơn.\n• Đồng hồ cạnh mã đơn: đang tạm giữ phòng (màu cam là quá hạn).\n• Mỗi đơn một dòng: kéo ngang để xem thêm cột; Mã đặt phòng, Người đặt và Số dư Folio đứng yên.\n• Menu ⋮: xuất Excel, tải lại, xoá bộ lọc, cấu hình cột (chọn cột hiện / ẩn).",
+    "helpBody": "• Mở đơn: bấm vào dòng. Tạo đơn mới: nút «Thêm mới».\n• Lối tắt (hàng nút tròn): bấm để lọc, bấm lại để bỏ; chọn nhiều thì hiện đơn khớp một trong số đó. «Hôm nay» tính theo ngày hệ thống của khách sạn.\n• Tìm: gõ ở ô dưới tiêu đề cột rồi Enter. «Bộ lọc nâng cao» có ô từ khoá (từ 2 ký tự), tìm theo mã đơn, người đặt, tên đặt phòng, điện thoại, email, mã đặt phòng trực tuyến, đối tác, số phòng, tên khách đang ở.\n• Số dư Folio: màu cam là khách còn nợ; số âm màu xanh là khách đang dư (đã cọc / trả trước). Cột «Tổng tiền đã thu» gồm thanh toán và cọc, đã trừ hoàn, KỂ CẢ phần ghi công nợ đối tác (chưa thu tiền) — rê chuột để xem tách.\n• Nút cuối dòng đổi theo đơn: Check-in (đến hôm nay) · Thu tiền (còn nợ, đơn chưa trả / huỷ hết phòng) · Xem đơn.\n• Đồng hồ cạnh mã đơn: đang tạm giữ phòng (màu cam là quá hạn).\n• Mỗi đơn một dòng: kéo ngang để xem thêm cột; Mã đặt phòng, Người đặt và Số dư Folio đứng yên.\n• Menu ⋮: xuất Excel, tải lại, xoá bộ lọc, cấu hình cột (chọn cột hiện / ẩn).",
     "list": {
       "serviceTip": "Gồm tiền phòng đã ghi {{room}}",
       "colToday": "Hôm nay",
@@ -1737,6 +1737,47 @@
       "loadFailed": "Không kiểm được điều kiện các phòng",
       "allOutRow": "Chỉ chặn khi trả hết phòng:",
       "allOutNote": "Đang chọn trả hết phòng của đơn: {{reason}}. Mở Folio để tất toán, hoặc bỏ tick một phòng."
+    },
+    "today": {
+      "badge": "Hôm nay: {{n}} việc",
+      "done": "Hôm nay: đã xong",
+      "doneTip": "Đơn không còn phòng phải nhận, trả, ghi tiền đêm, còn nợ, thiếu khách hay chưa khai báo lưu trú hôm nay",
+      "failed": "Hôm nay: chưa tải được",
+      "retryTip": "Bấm để tải lại việc hôm nay",
+      "openFailed": "Không đọc được phòng của việc này, hoặc vừa có người làm xong. Hãy tải lại đơn",
+      "heading": "Việc hôm nay · {{day}}",
+      "group": {
+        "must": "Phải xong trước khi Đóng ngày",
+        "should": "Nên làm"
+      },
+      "kind": {
+        "overdue": "Quá hạn trả từ {{day}}",
+        "checkOut": "Đến hạn trả hôm nay",
+        "notArrived": "Quá ngày nhận {{day}}, khách chưa đến",
+        "roomCharge": "Chưa ghi tiền đêm {{day}}",
+        "assign": "Khách đến hôm nay, chưa xếp phòng",
+        "guestArriving": "Khách đến hôm nay, chưa nhập khách",
+        "checkIn": "Khách đến hôm nay, chưa Check-in",
+        "guestStaying": "Đang ở nhưng chưa nhập khách",
+        "hold": "Quá hạn giữ phòng lúc {{at}}",
+        "unsettled": "Đã trả hoặc huỷ phòng, còn nợ",
+        "unsettledCredit": "Đã trả hoặc huỷ phòng, còn dư tiền khách",
+        "declaration": "Chưa khai báo lưu trú",
+        "declarationDue": "Khai báo lưu trú trước {{at}}",
+        "declarationLate": "Quá hạn khai báo lưu trú từ {{at}}"
+      },
+      "postRoom": "Ghi tiền phòng",
+      "declare": "Khai báo",
+      "guestCount": "{{n}} khách",
+      "needsRefresh": "bấm «Làm mới dữ liệu» trước",
+      "due": "còn thiếu {{v}}",
+      "credit": "còn dư {{v}}",
+      "reopenHint": "hoàn tác để mở lại sổ",
+      "closedEarlier": "đóng từ hôm trước, không hoàn tác được",
+      "holdHint": "Xác nhận đặt phòng hoặc gia hạn giữ",
+      "typeCount": "{{n}} phòng {{type}}",
+      "moreRooms": "{{rooms}} và {{n}} phòng khác",
+      "noRight": "Không có quyền"
     }
   }
 }

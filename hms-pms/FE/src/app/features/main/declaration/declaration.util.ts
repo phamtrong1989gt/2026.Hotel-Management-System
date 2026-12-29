@@ -90,7 +90,7 @@ export function mergedRefreshRange(from: unknown, to: unknown, systemDate: unkno
 }
 
 /**
- * Khoảng ngày của «Mở Làm mới dữ liệu» (UI-07-04-8, NA-31): đến = ngày hệ thống; từ = ngày Check-in sớm nhất của phòng chưa có hồ sơ, không quá 31 ngày trước.
+ * Khoảng ngày của «Mở Làm mới dữ liệu» (UI-07-04-8, NA-31): đến = ngày hệ thống; từ = ngày Check-in sớm nhất của phòng còn thiếu hồ sơ, không quá 31 ngày trước.
  * Không có ngày hệ thống ⇒ null.
  */
 export function refreshRangeFor(earliestCheckIn: unknown, systemDate: unknown): { from: string; to: string } | null {

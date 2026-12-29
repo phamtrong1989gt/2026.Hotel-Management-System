@@ -75,15 +75,29 @@ public sealed class FolioRoomChargeNightAuditCheck : INightAuditCheck
     /// <param name="context">Ngữ cảnh cổng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Phòng-đơn thiếu tiền.</returns>
-    internal static async Task<List<MissingNight>> MissingAsync(IReservationRoomRepository stays, ITransactionRepository transactions, IReservationRoomPriceRepository prices,
+    internal static Task<List<MissingNight>> MissingAsync(IReservationRoomRepository stays, ITransactionRepository transactions, IReservationRoomPriceRepository prices,
         NightAuditCheckContext context, CancellationToken ct)
+        => MissingAsync(stays, transactions, prices, context.BusinessDate, context.Mode == NightAuditCheckMode.Scan, null, ct);   // Rà soát (R-11-06-15): ngày đã qua ⇒ phòng-đơn ở đêm D có thể đã Check-out — chế độ Scan xét cả Checkout; Đóng ngày chỉ Checkin
+
+    /// <summary>
+    /// Hàm làm gì: phần chung của NA-06, NA-24 và «Việc hôm nay» của một đơn (VW-06 <see cref="IFolioBalanceView.GetRoomsMissingNightAsync"/>) — phòng-đơn thuê ngày có đêm <paramref name="date"/> trong kỳ ở mà chưa đủ tiền phòng đêm đó.
+    /// Tham số: ba repository; ngày xét; xét cả phòng đã Check-out; đơn (trống = cả khách sạn); token huỷ. Trả về: danh sách. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="stays">Repository phòng-đơn.</param>
+    /// <param name="transactions">Repository giao dịch.</param>
+    /// <param name="prices">Repository giá chốt.</param>
+    /// <param name="date">Ngày xét (đêm D).</param>
+    /// <param name="scan">true: xét cả phòng-đơn đã Check-out.</param>
+    /// <param name="reservationId">Chỉ xét một đơn; trống = cả khách sạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn thiếu tiền.</returns>
+    internal static async Task<List<MissingNight>> MissingAsync(IReservationRoomRepository stays, ITransactionRepository transactions, IReservationRoomPriceRepository prices,
+        DateTime date, bool scan, int? reservationId, CancellationToken ct)
     {
-        var night = context.BusinessDate.Date;
+        var night = date.Date;
         var next = night.AddDays(1);
-        // Rà soát (R-11-06-15): ngày đã qua ⇒ phòng-đơn ở đêm D có thể đã Check-out — chế độ Scan xét cả Checkout; Đóng ngày giữ nguyên (chỉ Checkin).
-        var scan = context.Mode == NightAuditCheckMode.Scan;
         var rows = await stays.SearchAsync(
-            predicate: x => (x.Status == EReservationRoomStatus.Checkin || (scan && x.Status == EReservationRoomStatus.Checkout)) && x.RentalType == ERentalType.Day && x.CheckInTime < next && x.CheckOutTime >= next,
+            predicate: x => (reservationId == null || x.ReservationId == reservationId) && (x.Status == EReservationRoomStatus.Checkin || (scan && x.Status == EReservationRoomStatus.Checkout)) && x.RentalType == ERentalType.Day && x.CheckInTime < next && x.CheckOutTime >= next,
             orderBy: q => q.OrderBy(x => x.ReservationId).ThenBy(x => x.Id),
             select: x => new { x.Id, x.ReservationId, x.RoomId },
             cancellationToken: ct);

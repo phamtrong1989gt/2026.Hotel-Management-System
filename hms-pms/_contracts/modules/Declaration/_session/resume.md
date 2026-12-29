@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-27 (VIBE) · `fp` = `2f6db907c593244d`
+- Lần kiểm cuối: 2026-12-29 (VIBE) · `fp` = `e49f1afcae91f20a`
 - Đã sinh: spec · BE · FE · test; 2026-12-13 đã gộp màn (1 màn chính + 3 hộp danh sách), đã rà soát độc lập HAI lần, đã sửa các điểm của lần hai (phần sửa đợt cuối chưa rà lại độc lập). CHƯA đóng: chưa chạy tay luồng xuất file trên màn thật.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- 2026-12-29 (dev «cho NA-31 tính theo từng khách luôn đi», decisions #35, A-250; đã commit 29/12): NA-31, dòng báo trên màn và nhãn «Hôm nay» của đơn dùng chung `DeclarationMissingRecords`, đếm theo từng khách. Khởi động lại API 5701 và máy chủ giao diện mới thấy.
 - 2026-12-25 (review độc lập G-1, decisions #31, R-07-01-53 / R-07-07-36): khách gỡ TRƯỚC khi phòng nhận phòng không lập hồ sơ, không vào tệp xuất / danh sách giao công an (`DeclarationRules.LeftBeforeArrival`, «nghi ngờ thì giữ khách»). Hồ sơ cũ chỉ hết hiệu lực khi bấm «Làm mới». CHỜ DEV: thêm cột đánh dấu ở module Đặt phòng để hết phải suy luận; hồ sơ Đã khai báo của người chưa đến có cần «Cần huỷ khai báo» không.
 - 2026-12-24 (đợt sửa sau review độc lập, decisions #29; CHƯA ghi history — điều phối ghi một lần): R7 dải `.dcs__warn` chỉ giữ chỗ tới khi thẻ đếm về; R12-E câu đọc được cho 5 mã lý do còn thiếu (`ERR-BUSY` · `BATCH_FAILED` · `READ_FAILED` · `NOT_ELIGIBLE` · `FAILED`), test đọc BE để mã mới thiếu câu thì đỏ.
 - 2026-12-24 (review UX cụm E, chỉ FE; decisions #28): hộp công an khoá Xuất / In khi bộ lọc đã đổi chưa Xem lại (S8), «Hồ sơ bị loại» hiện tên + mã đặt phòng + lý do đọc được (S1e), hộp xác nhận xuất gọn (S1g). CHƯA làm: «Quá hạn 75 giờ…», nhóm «Phiên bản», câu hỏi «định dạng chạy thử nộp được cổng chưa» (xem backlog). Orchestrator còn phải ghi dòng history.

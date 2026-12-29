@@ -371,6 +371,7 @@ public static class PmsModule
         services.AddRoleService<IDeclarationService, DeclarationService>(RepositoryRole.Operational);
         services.AddScoped<INightAuditCheck, DeclarationOverdueNightAuditCheck>();
         services.AddScoped<INightAuditCheck, DeclarationMissingRecordNightAuditCheck>();
+        services.AddScoped<IStayDeclarationDueView, StayDeclarationDueView>();   // công bố cho «Việc hôm nay» của đơn (MOD-06, R-06-01-30) — chỉ đọc
         services.AddScoped<INightAuditCheck, DeclarationSetDateCheck>();   // GATE-06 CHỈ cho Sửa ngày hệ thống (R-07-01-47, A-138 (1)) — tệp MỚI phía Declaration
 
         // ── MOD-12 · F-12-07 Chuyển kho (StockTransfer; module #40) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockTransferRepository / IStockMovementRepository (#14), IProductRepository, IWarehouseRepository,

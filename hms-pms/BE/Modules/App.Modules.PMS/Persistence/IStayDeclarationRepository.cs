@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
@@ -80,13 +81,35 @@ public interface IStayDeclarationRepository : IEntityBaseRepository<StayDeclarat
     Task<HashSet<int>> FindNonLodgingRoomIdsAsync(IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: phòng-đơn đang Checkin từ trước <paramref name="checkedInBefore"/> mà chưa có hồ sơ còn hiệu lực (thẻ «Phòng đang ở chưa có hồ sơ», NA-31 — R-07-04-18).
-    /// Tham số: mốc giờ (giờ truy vấn trừ 15 phút); token huỷ. Trả về: phòng-đơn kèm đơn và giờ Check-in. Tác dụng phụ: một lần đọc.
+    /// Hàm làm gì: mỗi khách trong mỗi phòng mà lần «Làm mới dữ liệu» kế tiếp sẽ LẬP hồ sơ mới (R-07-01-4…7, 36, 52, 53): phòng-đơn đang ở nhận không muộn hơn <paramref name="checkedInBefore"/>, hoặc đã trả có kỳ ở giao
+    /// [<paramref name="stayedFrom"/>, <paramref name="stayedToExclusive"/>) như <see cref="FindRoomsToRefreshAsync"/>; loại phòng có lưu trú; khách chưa ẩn danh, không phải người đã gỡ trước khi nhận phòng; chưa có hồ sơ còn hiệu lực hay hồ sơ đóng băng của khách đó ở phòng đó.
+    /// KHÔNG đọc họ tên / số giấy tờ. Nơi gọi đi qua <see cref="DeclarationMissingRecords"/> để cùng mốc giờ. Tác dụng phụ: một lần đọc.
     /// </summary>
-    /// <param name="checkedInBefore">Mốc giờ Check-in muộn nhất được xét.</param>
+    /// <param name="reservationId">Chỉ xét một đơn; trống = cả khách sạn.</param>
+    /// <param name="checkedInBefore">Giờ nhận phòng muộn nhất được xét của phòng đang ở.</param>
+    /// <param name="stayedFrom">Giờ trả sớm nhất được xét của phòng đã trả.</param>
+    /// <param name="stayedToExclusive">Phòng đã trả phải có giờ nhận trước giờ này (khác đi khi ngày hệ thống bị lùi).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Phòng-đơn thiếu hồ sơ.</returns>
-    Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutDeclarationAsync(DateTime checkedInBefore, CancellationToken ct = default);
+    /// <returns>Mỗi (phòng, khách) một dòng.</returns>
+    Task<List<StayGuestWithoutDeclaration>> FindGuestsWithoutDeclarationAsync(int? reservationId, DateTime checkedInBefore, DateTime stayedFrom, DateTime stayedToExclusive, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: phòng-đơn đang ở nhận không muộn hơn <paramref name="checkedInBefore"/>, loại phòng có lưu trú, KHÔNG có khách nào từng lưu trú và chưa có hồ sơ «dòng thiếu khách» còn hiệu lực hay đóng băng
+    /// (R-07-01-8). Không trùng phòng nào của <see cref="FindGuestsWithoutDeclarationAsync"/>. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="checkedInBefore">Giờ nhận phòng muộn nhất được xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng chưa nhập khách, chưa có hồ sơ.</returns>
+    Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutGuestAsync(DateTime checkedInBefore, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: hồ sơ khớp điều kiện kèm hạn tính TẠI CSDL, bỏ diện miễn nhắc (R-07-04-11) — chỉ phòng-đơn, có khách hay chưa và hạn, KHÔNG đọc họ tên / số giấy tờ. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="deadline">Tham số hạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Hồ sơ còn phải khai báo.</returns>
+    Task<List<StayDeclarationDueRow>> ListDueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default);
 
     /// <summary>
     /// Hàm làm gì: lọc + tính hạn TẠI CSDL + lọc tình trạng hạn + sắp hạn tăng dần (chưa xác định ở cuối) + phân trang (F-07-04 R-07-04-9…14; A-130 mục 5).

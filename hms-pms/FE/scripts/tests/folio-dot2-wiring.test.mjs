@@ -175,8 +175,9 @@ test('Mục «Xoá thông tin khách của đơn»: khoá theo số bill có th�
 test('«Mở Folio» ở hộp đơn của Đặt phòng: MỘT điểm nối, hiện khi có Folio/Index (quyền module khác, fail-closed), mở đúng đơn đang xem', () => {
   const tsText = code(raw(RESV, 'reservation-detail.component.ts'));
   const html = code(raw(RESV, 'reservation-detail.component.html'));
-  assert.match(tsText, /get folioAllowed\(\): boolean \{\s*const key = roleKeyOf\(this\.roleContext, 'Folio', 'Index'\);\s*return !this\.readOnly && !!key && this\.hasRole\(key\);\s*\}/, 'đơn chỉ xem (khách sạn khác / chưa tải) ⇒ không hiện «Mở Folio»');
-  assert.match(tsText, /openFolio\(folioKey: number \| null = null\): void \{\s*if \(!this\.folioAllowed\) return;/);
+  assert.match(tsText, /get folioAllowed\(\): boolean \{ return !this\.readOnly && this\.folioRight; \}/, 'đơn chỉ xem (khách sạn khác / chưa tải) ⇒ không hiện «Mở Folio»');
+  assert.match(tsText, /get folioRight\(\): boolean \{\s*const key = roleKeyOf\(this\.roleContext, 'Folio', 'Index'\);\s*return !this\.hotelChanged && !!key && this\.hasRole\(key\);\s*\}/, 'thu nốt tiền của đơn đã trả hết phòng (R-06-01-30): chỉ cần quyền, vẫn chặn khi đổi khách sạn');
+  assert.match(tsText, /openFolio\(folioKey: number \| null = null\): void \{\s*if \(!this\.host\.folioRight\) return;/);
   assert.match(tsText, /roleKeyOf\(this\.roleContext, 'Folio', action\) \?\? `__no-role-\$\{action\}__`/);
   assert.match(tsText, /this\.dialog\.open\(FolioMainComponent, \{\s*data: \{ reservationId: this\.data\.id, folioKey, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: \(\) => this\.changed\(\) \}/);
   assert.match(tsText, /panelClass: \['dialog-fullscreen'\]/);

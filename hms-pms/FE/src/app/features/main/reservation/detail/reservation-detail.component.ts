@@ -67,6 +67,9 @@ import { ReservationBatchSelection, type BatchSelectionHost } from './reservatio
 import { ReservationDetailSatellites, type SatellitesHost } from './reservation-detail-satellites';
 import { ReservationGridView, type GridViewHost } from './reservation-grid-view';
 import { ReservationRoomPanel, type RoomPanelHost } from './reservation-room-panel';
+import { ReservationTodayWork, type TodayWorkHost } from './reservation-today-work';
+import { TodayWorkComponent } from './parts/today-work.component';
+import { FolioService } from '../../folio/folio.service';
 
 export interface ReservationDetailData {
   id: number;
@@ -113,8 +116,8 @@ interface InfoCardView { title: string; icon: string; isNote: boolean; note: str
 @Component({
   selector: 'app-reservation-detail',
   templateUrl: './reservation-detail.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, GTabDirective, GListToolbarComponent, ReservationTransactionsTabComponent, ReservationHistoryTabComponent],
-  providers: [ReservationService],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, GTabsComponent, GTabDirective, GListToolbarComponent, ReservationTransactionsTabComponent, ReservationHistoryTabComponent, TodayWorkComponent],
+  providers: [ReservationService, FolioService],   // FolioService: hộp «Tiền phòng» mở từ «Hôm nay: n việc»
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   // Style RIÊNG của màn — v2 (dev CHỐT 2026-12-04, decisions #108, ui-design-detail.md «v2»): CHỈ phần lõi chưa có. Dải đầu = khe [summary-band] của g-dialog-header + lớp lõi
@@ -370,6 +373,8 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   private batchData(): Record<string, unknown> { return this.batch.batchData(); }
   /** Mở hộp lô cho loại trên các phòng-đơn đã chọn (đã lọc theo trạng thái đầu vào). */
   openBatch(op: BatchOp): void { return this.batch.openBatch(op); }
+  /** Mở hộp lô cho các phòng-đơn chỉ định («Việc hôm nay»). */
+  openBatchFor(op: BatchOp, ids: readonly number[]): void { return this.batch.openBatchFor(op, ids); }
   /** Thêm nhiều phòng (bảng dòng — không cần chọn phòng-đơn). */
   openAddRooms(): void { return this.batch.openAddRooms(); }
   /** Gợi ý xếp phòng (F-06-12). */
@@ -532,6 +537,9 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
    */
   private buildStayInfo(): CtInfoOption[] { return this.panel.buildStayInfo(); }
 
+  /** Nhãn «Hôm nay: n việc» ở đầu hộp (reservation-today-work.ts, R-06-01-30). */
+  readonly today: ReservationTodayWork = new ReservationTodayWork(this as unknown as TodayWorkHost);
+
   /** Dựng form rỗng (hộp chỉ xem + hành động) và gắn dịch vụ đơn đặt phòng cho hộp. */
   constructor(
     dialogRef: MatDialogRef<ReservationDetailComponent>,
@@ -556,6 +564,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.priceSubs.unsubscribe();
     this.loadGate.dispose();
     this.gridGate.dispose();
+    this.today.dispose();
     this.batchModelSub.unsubscribe();
     this.unbindGrid();
     this.guestsGate.dispose();
@@ -625,7 +634,8 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       counts: this.service.roomCounts({ reservationId: this.data.id }),
       vip: this.service.highlightedGuests(this.data.id),
       money: this.service.moneySummary(this.data.id),
-    }, ['rooms', 'grid', 'counts', 'vip', 'money']).subscribe({
+      today: this.service.todayWork(this.data.id),
+    }, ['rooms', 'grid', 'counts', 'vip', 'money', 'today']).subscribe({
       next: (r) => {
         this.gridGate.stop();
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
@@ -642,6 +652,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
           this.loadState = 'ready';
           if (r.vip !== null) this.vip = this.responseAdapter.payload<ReservationVipGuestDTO[]>(r.vip as never) ?? [];
           this.applyMoney(r.money);
+          this.today.apply(r.today);
           if (r.counts !== null) { this.counts = this.responseAdapter.payload<ReservationRoomCountsDTO>(r.counts as never); this.buildRoomChips(); }
           this.buildInfo();
           if (!this.hotelChanged) this.applyRoomsPage(page, r.rooms, r.grid, scrollToday);
@@ -649,7 +660,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
         }
         this.cdr.markForCheck();
       },
-      error: () => { this.loadGate.stop(); this.gridGate.stop(); this.roomsLoading = false; this.moneyLoading = false; this.loadState = 'error'; this.cdr.markForCheck(); },
+      error: () => { this.loadGate.stop(); this.gridGate.stop(); this.roomsLoading = false; this.moneyLoading = false; this.today.apply(null); this.loadState = 'error'; this.cdr.markForCheck(); },
     }));
     this.loadSystemDate(turn);
   }
@@ -1232,9 +1243,12 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   }
 
   /** Nút «Mở Folio» (đợt 2 của Folio #31, A-111 · 7): chỉ hiện khi người dùng có quyền «Folio/Index» (module KHÁC — khoá đọc từ danh mục quyền; chưa seed ⇒ ẩn) VÀ đơn không ở chế độ chỉ xem. */
-  get folioAllowed(): boolean {
+  get folioAllowed(): boolean { return !this.readOnly && this.folioRight; }
+
+  /** Mở được màn Folio của đơn: quyền «Folio/Index» và chưa đổi khách sạn, KHÔNG kể đơn chỉ xem — đơn đã trả hết phòng mà sổ chưa về 0 vẫn phải xem được Folio từ «Hôm nay» (R-06-01-30), như nút Folio ở danh sách đơn. */
+  get folioRight(): boolean {
     const key = roleKeyOf(this.roleContext, 'Folio', 'Index');
-    return !this.readOnly && !!key && this.hasRole(key);
+    return !this.hotelChanged && !!key && this.hasRole(key);
   }
 
   /** Quyền xem nhật ký hành động của lõi (ActivityLogs/Index) ⇒ nút «Nhật ký đầy đủ». */

@@ -1,4 +1,4 @@
-// pms-links.ts — LỐI TẮT dùng chung giữa các màn (A-238, K4-5): mở hộp đơn · Folio · ghi khiếu nại · lập hoá đơn của module đích từ màn khác, và mở màn Ca làm việc ở tab mới.
+// pms-links.ts — LỐI TẮT dùng chung giữa các màn (A-238, K4-5): mở hộp đơn · Folio · ghi khiếu nại · lập hoá đơn của module đích từ màn khác, và mở màn Ca làm việc, màn Khai báo lưu trú ở tab mới.
 // Luật của tệp:
 //   · mỗi lối tắt tự kiểm quyền của module ĐÍCH (khoá thiếu ⇒ `__no-role-<Controller>-<Action>__`, fail-closed); nơi gọi dùng `canOpen…` để KHÔNG vẽ nút khi không có quyền;
 //   · hộp nạp bằng `import()` động (không kéo mã module đích vào màn gọi); đổi khách sạn, sang màn khác hoặc đóng hộp đang gọi trong lúc nạp ⇒ bỏ; bấm lặp trước khi hộp mở ⇒ bỏ;
@@ -21,6 +21,9 @@ export interface PmsLinkHost {
   roleContext: RoleContextService;
   hasRole: (roleValue?: string | number) => boolean;
 }
+
+/** Nơi mở MÀN ở tab mới: chỉ cần ngữ cảnh vai trò và hàm kiểm quyền. */
+export type PmsScreenHost = Pick<PmsLinkHost, 'roleContext' | 'hasRole'>;
 
 /** Hộp của module đích — test thay từng mục; ứng dụng nạp bằng `import()`. */
 export const PMS_LOADERS = {
@@ -71,6 +74,11 @@ export function canCreateInvoice(host: PmsLinkHost): boolean {
 /** Người dùng xem được màn Ca làm việc (Shift/Index). */
 export function canOpenShift(host: PmsLinkHost): boolean {
   return host.hasRole(foreignRoleKey(host.roleContext, 'Shift', ['Index'])['Index']);
+}
+
+/** Người dùng xem được màn Khai báo lưu trú (Declaration/Index). */
+export function canOpenDeclaration(host: PmsScreenHost): boolean {
+  return host.hasRole(foreignRoleKey(host.roleContext, 'Declaration', ['Index'])['Index']);
 }
 
 /** Đang mở một hộp (khoá chống bấm lặp — mỗi loại một khoá, theo MatDialog). */
@@ -149,5 +157,12 @@ export function openInvoiceCreate(host: PmsLinkHost, injector: Injector, booking
 export function openShiftScreen(host: PmsLinkHost, router: Parameters<typeof openInNewTab>[0]): boolean {
   if (!canOpenShift(host)) return false;
   openInNewTab(router, host.roleContext.currentRoleCodePath, ['shift']);
+  return true;
+}
+
+/** Mở màn Khai báo lưu trú ở TAB MỚI, lọc sẵn theo mã đặt phòng. false = thiếu quyền. */
+export function openDeclarationScreen(host: PmsScreenHost, router: Parameters<typeof openInNewTab>[0], bookingReference: string): boolean {
+  if (!canOpenDeclaration(host)) return false;
+  openInNewTab(router, host.roleContext.currentRoleCodePath, ['declaration'], { keyword: bookingReference });
   return true;
 }

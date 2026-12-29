@@ -17,6 +17,15 @@ public interface IReservationDetailService
     /// <returns>Số tiền của đơn.</returns>
     Task<APIResponse<ReservationMoneySummaryDTO>> GetMoneySummary(int reservationId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Việc phải xử lý HÔM NAY của đơn (F-06-01 R-06-01-30, quyền Detail): đến hạn / quá hạn trả, khách chưa đến, chưa ghi tiền đêm, bước kế tiếp của phòng khách đến hôm nay, phòng đang ở chưa có khách, quá hạn giữ phòng, phòng đã trả / huỷ mà sổ chưa về 0, khách chưa khai báo lưu trú.
+    /// Cùng điều kiện với kiểm Đóng ngày (<see cref="ReservationDayWorkRules"/>; NA-06, NA-07, NA-19 của Folio; NA-05, NA-31 của Khai báo lưu trú).
+    /// </summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách việc.</returns>
+    Task<APIResponse<ReservationTodayWorkDTO>> GetTodayWork(int reservationId, CancellationToken ct = default);
+
     /// <summary>B4 — mọi giao dịch (dịch vụ và thanh toán) của MỌI Folio, mọi trang của đơn, kèm danh sách Folio (quyền Detail).</summary>
     /// <param name="reservationId">Đơn.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

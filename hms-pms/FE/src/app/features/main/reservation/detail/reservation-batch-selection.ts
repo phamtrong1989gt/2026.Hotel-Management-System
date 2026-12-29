@@ -200,9 +200,12 @@ export class ReservationBatchSelection {
   }
 
   /** Mở hộp lô cho loại trên các phòng-đơn đã chọn (đã lọc theo trạng thái đầu vào). */
-  openBatch(op: BatchOp): void {
+  openBatch(op: BatchOp): void { this.openBatchFor(op, [...this.batchSelected]); }
+
+  /** Mở hộp lô cho các phòng-đơn chỉ định (nút lô · «Việc hôm nay») — cùng quyền và cùng bộ lọc trạng thái đầu vào, không đổi ô chọn trên lưới. */
+  openBatchFor(op: BatchOp, ids: readonly number[]): void {
     const known = [...this.knownRooms.values()];
-    const roomIds = eligibleIds(op, known, this.batchSelected);
+    const roomIds = eligibleIds(op, known, new Set(ids));
     if (!this.batchOpVisible(op) || roomIds.length === 0) return;
     this.openWrite(ReservationBatchFormComponent, { ...this.batchData(), op, roomIds, rooms: known, rentalType: this.reservation?.rentalType ?? 0 }, 'dialog-xl');
   }

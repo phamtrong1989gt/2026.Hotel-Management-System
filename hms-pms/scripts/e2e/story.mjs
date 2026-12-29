@@ -6,14 +6,15 @@ const PRICE = { STD: 800_000, DLX: 1_200_000 };
 const LAUNDRY = 200_000;
 const OPENING = 500_000;
 const DROP = 300_000;
-const STATUS = { Booked: 1, Checkin: 3, Checkout: 4 };
+const CANCEL_FEE = 150_000;
+const STATUS = { Booked: 1, Cancel: 2, Checkin: 3, Checkout: 4 };
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
 const at = (date, time = '00:00') => `${date}T${time}:00`;
 
 /** `api(method, route, body)` phong bì API · `check(tên, đúng, chi tiết)` ghi một dòng kết quả · `screen(route, tên ảnh, chữ phải hiện)` mở màn thật · `press(nhãn nút, tên ảnh, chữ phải hiện, chữ của dòng)` bấm nút rồi đọc hộp vừa mở · `scenario(tên)` mở đầu một kịch bản · `db` giữ khoá và đọc CSDL thử. */
-export async function runStory({ api, check, screen, press, scenario, db }) {
+export async function runStory({ api, check, screen, look, click, press, scenario, db }) {
   const D1 = day(-1), D2 = day(0), D3 = day(1), D4 = day(2);
 
   /** Máy chủ có nhận lệnh không: nhiều lệnh trả `status` đúng kèm `resultCode` báo từ chối hoặc hỏi lại, nên phải xét cả hai. */
@@ -38,6 +39,16 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
     return (list.items ?? list).find((b) => (folioId === null ? b.count > 0 : b.folioReservationRoomId === folioId)) ?? { balance: 0, revenueTotal: 0, paymentTotal: 0 };
   };
   const room = (order) => get(`đọc phòng của đơn ${order.id}`, `Reservation/GetRoom/${order.roomId}`);
+  /** Việc hôm nay của đơn: `[số của loại việc, tiền]` theo thứ tự hiện (EReservationTodayWork). */
+  const today = async (order) => (await get(`việc hôm nay của đơn ${order.id}`, `Reservation/GetTodayWork/${order.id}`)).items.map((x) => [x.kind, x.amount ?? null]);
+  /** Khai báo lưu trú xong cho khách của đơn: xuất file rồi xác nhận, tìm hồ sơ bằng mã đơn như nút «Khai báo» của nhãn «Hôm nay». */
+  const declare = async (label, order) => {
+    const rows = await get(`hồ sơ khai báo của ${label}`, `Declaration/SearchPaged?keyword=${order.reference}&PageIndex=1&PageSize=20`);
+    const ids = (rows.items ?? rows).map((x) => x.id);
+    equal(`${label} có đúng một hồ sơ khai báo`, ids.length, 1);
+    await post(`xuất file khai báo của ${label}`, 'Declaration/Export', cmd({ ids }));
+    await post(`xác nhận đã khai báo ${label}`, 'Declaration/Confirm', cmd({ ids }));
+  };
 
   scenario('0. Khách sạn mới');
   const units = await get('danh sách đơn vị từ SSO', 'Hotel/SearchDepartments');
@@ -91,6 +102,7 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
   scenario('1. Đặt phòng → nhận phòng → dịch vụ → thu tiền');
   const shift = await race.openShift(() => cmd({ openingCash: OPENING, openingReason: 'Ca đầu tiên của khách sạn thử' }));
   const a = await book('E2E đơn A', 'STD', D1, D2);
+  equal('đơn A vừa đặt: việc hôm nay là xếp phòng', await today(a), [[4, null]]);
   await checkIn(a, 'E101', '0900000101', '001090000101');
   const laundry = (o) => cmd({ reservationId: o.id, serviceId: serviceId('GIAT_UI'), useReservationRoomId: o.roomId, folioReservationRoomId: o.roomId, page: 1, quantity: 1, price: LAUNDRY, expectedDate: at(D1) });
   await post('ghi dịch vụ giặt ủi', 'Folio/PostService', laundry(a));
@@ -145,8 +157,10 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
   equal('không còn ca mở', (await get('ca hiện tại', 'Shift/GetCurrent'))?.hasShift ?? false, false);
 
   scenario('4. Đóng ngày rồi trả phòng');
+  equal('đơn B đang ở: việc hôm nay là ghi tiền đêm, đúng giá', await today(b), [[3, PRICE.DLX]]);
   await chargeNight(b, 'đơn B đêm đầu', PRICE.DLX);
-  await post('làm mới khai báo lưu trú', 'Declaration/Refresh', { arrivalDateFrom: at(D1), arrivalDateTo: at(D1) });
+  // Nhận phòng khi đồng hồ đã qua ngày hệ thống thì giờ nhận là 23:59, chưa đủ 15 phút nên chưa nhắc khai báo (cùng luật với NA-31); sang ngày mới mới nhắc.
+  equal('ghi tiền đêm xong: đơn B hết việc', await today(b), []);
   const close = await get('xem trước Đóng ngày', 'NightAudit/PreviewClose?PageIndex=1&PageSize=50');
   check('không có mục nào chặn Đóng ngày', close.blockCount === 0, JSON.stringify(close.issues.filter((i) => /block/i.test(i.level)).map((i) => `${i.checkCode}: ${i.message}`)).slice(0, 500));
   const closed = await race.closeWhilePosting(
@@ -156,10 +170,41 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
   if (!accepted(closed)) throw new Error('Dừng ở bước: Đóng ngày');
   const now = await get('ngày hệ thống sau khi đóng', 'RoomBlock/GetSystemDate');
   equal('ngày hệ thống sang hôm nay, hết trễ', [String(now.date).slice(0, 10), now.lagDays ?? 0], [D2, 0]);
+  equal('sang ngày mới: đơn A đến hạn trả, đơn B có đêm mới chưa ghi tiền, cả hai chưa khai báo lưu trú', [await today(a), await today(b)], [[[1, null], [10, null]], [[3, PRICE.DLX], [10, null]]]);
+  const declaration = async (order) => { const x = (await get('việc khai báo lưu trú', `Reservation/GetTodayWork/${order.id}`)).items.find((i) => i.kind === 10); return x && [x.required, x.late, x.guestCount, x.needsRefresh, x.rooms.map((r) => r.roomCode)]; };
+  equal('nhận phòng không tự lập hồ sơ khai báo: nêu khách cần làm mới, hạn 08:00 hôm nay vì nhận phòng lúc 23:59, không chặn Đóng ngày', await declaration(b), [false, new Date() > new Date(at(D2, '08:00')), 1, true, ['E202']]);
+  // NA-31 của Đóng ngày và nút ở đầu màn Khai báo lưu trú đếm cùng một tập, theo từng khách (R-07-04-18).
+  const missing = async () => [
+    (await get('xem trước Đóng ngày: khách chưa có hồ sơ', 'NightAudit/PreviewClose?PageIndex=1&PageSize=50')).issues.filter((i) => i.issueCode === 'KHAI_BAO_THIEU_HO_SO').map((i) => i.message.split(' chưa có hồ sơ')[0]),
+    (await get('số phòng còn thiếu hồ sơ', 'Declaration/GetOverdueCounts')).roomsWithoutRecord,
+  ];
+  equal('Đóng ngày cảnh báo khách của cả hai đơn chưa có hồ sơ khai báo', await missing(), [['Còn 2 khách của 2 phòng'], 2]);
+  await post('làm mới khai báo lưu trú', 'Declaration/Refresh', { arrivalDateFrom: at(D1), arrivalDateTo: at(D1) });
+  equal('làm mới xong: hết cảnh báo chưa có hồ sơ', await missing(), [[], 0]);
+  equal('làm mới xong: vẫn khách đó, cùng hạn, không cần làm mới nữa', await declaration(b), [false, new Date() > new Date(at(D2, '08:00')), 1, false, ['E202']]);
   const pre = await get('kiểm trước khi trả phòng đơn A', `Reservation/GetCheckOutPrecheck/${a.roomId}`);
   equal('không có mục nào chặn trả phòng', pre.blocks, []);
   await post('trả phòng đơn A', 'Reservation/CheckOut', cmd({ reservationRoomId: a.roomId, expectedStatus: STATUS.Checkin, expectedRoomId: rooms.E101, expectedDate: D2, actualCheckOutTime: null }));
   equal('đơn A đã trả phòng', (await room(a)).status, STATUS.Checkout);
+  equal('trả phòng xong: đơn A vẫn còn khai báo lưu trú', await today(a), [[10, null]]);
+  await declare('đơn A', a);
+  equal('khai báo xong: đơn A không còn gì để theo dõi', (await get('việc hôm nay của đơn A đã trả', `Reservation/GetTodayWork/${a.id}`)).isRelevant, false);
+
+  // Đơn C lấy từ lượt «cùng lúc»: đến hôm nay, chưa xếp phòng, đã có một lượt giặt ủi ghi hôm qua. Huỷ phòng xong mới huỷ phí huỷ ⇒ sổ đã đóng mà còn dư tiền khách, tới khi hoàn tác.
+  const c = booked[0];
+  const payC = (amount) => ({ ...pay(c, amount, 0, 'TT_CHUYEN_KHOAN'), expectedDate: at(D2), paymentRef: 'E2E-C' });
+  const cancelC = () => cmd({ reservationRoomId: c.roomId, expectedStatus: STATUS.Booked, expectedDate: D2, reason: 'Khách đổi lịch' });
+  const fee = await post('ghi phí huỷ đơn C', 'Reservation/ChargeCancelFee', cmd({ reservationRoomId: c.roomId, feeAmount: CANCEL_FEE, folioReservationRoomId: c.roomId, page: 1, expectedDate: at(D2) }));
+  equal('chưa thu tiền thì chưa huỷ phòng được', (await api('POST', 'Reservation/Cancel', cancelC()))?.data?.resultCode, 'SO_DU_BILL');
+  await post('thu đủ đơn C', 'Folio/PostPayment', payC(LAUNDRY + CANCEL_FEE));
+  equal('phòng chưa huỷ: việc của đơn C vẫn là xếp phòng', await today(c), [[4, null]]);
+  await post('huỷ phòng đơn C', 'Reservation/Cancel', cancelC());
+  equal('huỷ phòng xong, sổ về 0: đơn C không còn gì để theo dõi', (await get('việc hôm nay của đơn C đã huỷ', `Reservation/GetTodayWork/${c.id}`)).isRelevant, false);
+  await post('bỏ phí huỷ của đơn C', 'Folio/CancelTransaction', cmd({ reservationId: c.id, transactionIds: fee.transactionIds, reason: 'Khách quay lại', expectedDate: at(D2) }));
+  equal('bỏ phí khi phòng đã huỷ: đơn C còn dư đúng khoản phí', await today(c), [[9, -CANCEL_FEE]]);
+  const owing = (await get('xem trước Đóng ngày khi đơn C chưa về 0', 'NightAudit/PreviewClose?PageIndex=1&PageSize=50')).issues.filter((i) => ['SO_DU_DON_KHAC_0', 'SO_DU_FOLIO_PHONG_CUOI'].includes(i.issueCode));
+  check('Đóng ngày cũng báo đơn đó', owing.length > 0 && owing.every((i) => i.message.includes('150.000')), JSON.stringify(owing).slice(0, 400));
+  equal('sổ đã đóng nên không ghi tiền được', (await api('POST', 'Folio/PostPayment', payC(1_000)))?.data?.resultCode, 'ROOM_STATE');
 
   scenario('5. Hoá đơn nháp từ bill');
   const draft = await post('chuẩn bị hoá đơn từ bill đơn A', 'EInvoice/PrepareDraft', { bills: [{ reservationId: a.id, folioReservationRoomId: a.roomId, page: 1 }], linesMerged: false, roomNightsGrouped: false });
@@ -176,9 +221,27 @@ export async function runStory({ api, check, screen, press, scenario, db }) {
   scenario('7. Màn hình thật hiện đúng dữ liệu vừa ghi');
   const shows = async (route, name, texts) => { const seen = await screen(route, name, texts); for (const t of texts) check(`màn ${name} có «${t}»`, seen.includes(t), `chữ trên màn: ${seen.slice(0, 300)}`); };
   await shows('reservation', 'dat-phong', ['E2E đơn A', 'E2E đơn B', 'E202']);
-  const opens = async (label, name, texts, row) => { const seen = await press(label, name, texts, row); for (const t of texts) check(`bấm «${label}» ⇒ thấy «${t}»`, seen.includes(t), seen ? `chữ trên hộp vừa mở: ${seen.slice(0, 300)}` : 'không thấy nút, hoặc bấm xong không có hộp nào mở'); };
+  const opens = async (label, name, texts, row) => { const seen = await press(label, name, texts, row); for (const t of texts) check(`bấm «${label || `dòng ${row}`}» ⇒ thấy «${t}»`, seen.includes(t), seen ? `chữ trên hộp vừa mở: ${seen.slice(0, 300)}` : 'không thấy nút, hoặc bấm xong không có hộp nào mở'); };
   await opens('Xem đơn', 'don-da-tra-phong', ['E2E đơn A', 'Thêm hoá đơn'], 'E2E đơn A');
   await opens('Thêm hoá đơn', 'chon-bill', [a.reference], '');
+  await shows('reservation', 'dat-phong-viec-hom-nay', ['E2E đơn B']);
+  // Đơn còn nợ: nút cuối dòng là «Thu tiền», mở đơn bằng cách bấm vào dòng.
+  await opens('', 'don-viec-hom-nay', ['E2E đơn B', 'Hôm nay: 2 việc'], 'E2E đơn B');
+  await opens('Hôm nay: 2 việc', 'viec-hom-nay', ['Chưa ghi tiền đêm', 'P.E202', 'hai báo lưu trú', '08:00', '1 khách', 'Khai báo'], '');
+  await opens('Ghi tiền phòng', 'hop-tien-phong', ['Tiền phòng', 'E202'], '');
+  await opens('Ghi tiền phòng', 'hoi-lai-ghi-tien-phong', ['Ghi tiền phòng?', '1.200.000'], '');
+  check('ghi tiền phòng xong: hộp đơn tự nạp lại, nhãn còn một việc', (await click('Ghi tiền phòng')) && (await look('mat-dialog-container', 'da-ghi-tien-phong', ['E2E đơn B', 'Hôm nay: 1 việc'])).includes('Hôm nay: 1 việc'));
+  equal('và máy chủ cũng chỉ còn khai báo lưu trú', await today(b), [[10, null]]);
+  await shows(`declaration?keyword=${b.reference}`, 'khai-bao-theo-don', ['Khách E201', 'E202']);
+  await declare('đơn B', b);
+  await shows('reservation', 'dat-phong-da-khai-bao', ['E2E đơn B']);
+  await opens('', 'don-da-xong-viec', ['E2E đơn B', 'Hôm nay: đã xong'], 'E2E đơn B');
+  await shows('reservation', 'dat-phong-don-da-huy', ['E2E cùng lúc 1']);
+  await opens('', 'don-da-huy-con-du', ['E2E cùng lúc 1', 'Hôm nay: 1 việc'], 'E2E cùng lúc 1');
+  await opens('Hôm nay: 1 việc', 'viec-con-du', ['Đã trả hoặc huỷ phòng, còn dư tiền khách', 'còn dư 150.000', 'hoàn tác để mở lại sổ'], '');
+  await opens('Hoàn tác', 'hoan-tac-huy', ['Hoàn tác Huỷ phòng', 'Lý do hoàn tác'], '');
+  await post('hoàn tác huỷ phòng đơn C', 'Reservation/UndoCancel', cmd({ reservationRoomId: c.roomId, expectedStatus: STATUS.Cancel, expectedDate: D2, reason: 'Khách quay lại' }));
+  equal('hoàn tác xong: đơn C lại chờ xếp phòng', await today(c), [[4, null]]);
   await shows('folio', 'folio', ['E2E đơn B']);
   await shows('shift', 'ca', ['1.200.000']);
   await shows('night-audit', 'dong-ngay', []);

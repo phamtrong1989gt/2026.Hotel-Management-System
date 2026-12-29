@@ -60,6 +60,26 @@ public interface IFolioBalanceView
     Task<IReadOnlyDictionary<int, IReadOnlySet<DateTime>>> GetChargedNightsAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default);
 
     /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-28 cho «Việc hôm nay» của đơn — F-06-01 R-06-01-30) các phòng-đơn ĐANG Ở thuê ngày của MỘT đơn còn thiếu tiền phòng đêm <paramref name="night"/> — CÙNG hàm với kiểm Đóng ngày NA-06
+    /// (<see cref="FolioRoomChargeNightAuditCheck"/>), nên việc hiện ở đơn đúng là việc sẽ chặn Đóng ngày. Trả về: Id phòng-đơn (rỗng khi đủ). Tác dụng phụ: chỉ đọc, tối đa ba câu truy vấn, không tăng theo số phòng.
+    /// </summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="night">Đêm xét (ngày hệ thống).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn chưa đủ tiền phòng đêm đó.</returns>
+    Task<IReadOnlyList<int>> GetRoomsMissingNightAsync(int reservationId, DateTime night, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-28 cho «Việc hôm nay» của đơn — F-06-01 R-06-01-30) các bill CHƯA VỀ 0 của phòng đã trả / huỷ / No-show của MỘT đơn, đúng phạm vi NA-19 (R-08-09-55) và NA-07 (R-08-09-43:
+    /// cả đơn đã đóng thì tính luôn bill ở sổ quỹ chung). Tham số: đơn; ngày xét; token huỷ. Trả về: bill khác 0 (dương = khách còn nợ, âm = còn dư tiền của khách). Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="reservationId">Id đơn.</param>
+    /// <param name="date">Ngày hệ thống.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Bill khác 0; đơn không có phòng nào đóng trong ngày thì rỗng.</returns>
+    Task<IReadOnlyList<FolioBillBalance>> GetUnsettledFinalBillsAsync(int reservationId, DateTime date, CancellationToken ct = default);
+
+    /// <summary>
     /// Hàm làm gì: (THÊM 2026-12-03 cho cột «Số dư» của DANH SÁCH đơn MOD-06 — F-06-01 R-06-01-9, dev 2026-12-03) VW-06 <c>Balance</c> của NHIỀU đơn trong MỘT lần đọc — CÙNG công thức với
     /// <see cref="FolioOrderBalance.Balance"/> của <see cref="GetOrderBalanceAsync"/> khi không có <c>asOfDate</c> (tổng <c>Total</c> MỌI giao dịch của đơn, kể cả trang 100 — R-08-09-4…8).
     /// Tham số: <paramref name="reservationIds"/> — các đơn (một trang danh sách, ≤ 100; rỗng ⇒ từ điển rỗng); <paramref name="ct"/> — token huỷ.

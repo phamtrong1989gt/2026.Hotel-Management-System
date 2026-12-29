@@ -26,7 +26,7 @@ import {
 } from './reservation.batch.model';
 import { partnerSearchParams, type ReservationPartnerGroupOption, type ReservationPartnerOption } from './reservation.ui.util';
 import {
-  EditRoomPricesPayload, ReservationHistoryPageDTO, ReservationMoneySummaryDTO, ReservationTransactionListDTO, ReservationPriceGridDTO, ReservationRoomPricesResultDTO,
+  EditRoomPricesPayload, ReservationHistoryPageDTO, ReservationMoneySummaryDTO, ReservationTodayWorkDTO, ReservationTransactionListDTO, ReservationPriceGridDTO, ReservationRoomPricesResultDTO,
 } from './reservation.detail.model';
 
 @Injectable()
@@ -348,6 +348,11 @@ export class ReservationService extends BaseCrudService<ReservationDTO, never> {
   /** B3: tiền của đơn cho dải đầu (quyền Detail). */
   moneySummary(reservationId: number): Observable<ApiResponseData<ReservationMoneySummaryDTO>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationMoneySummaryDTO>>(`${this.url}/GetMoneySummary/${reservationId}`));
+  }
+
+  /** Việc phải xử lý hôm nay của đơn (quyền Detail — R-06-01-30). */
+  todayWork(reservationId: number): Observable<ApiResponseData<ReservationTodayWorkDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<ReservationTodayWorkDTO>>(`${this.url}/GetTodayWork/${reservationId}`));
   }
 
   /** B4: toàn bộ giao dịch (dịch vụ + thanh toán) của đơn kèm danh sách Folio (CHỈ XEM). */

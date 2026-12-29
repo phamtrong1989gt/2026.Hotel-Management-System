@@ -22,6 +22,7 @@ public partial class ReservationDetailService : IReservationDetailService
     private readonly IReservationRepository _reservations;
     private readonly IReservationRoomRepository _reservationRooms;
     private readonly IReservationRoomPriceRepository _prices;
+    private readonly IReservationRoomCustomerRepository _guests;
     private readonly IRoomRepository _rooms;
     private readonly IRoomTypeRepository? _roomTypeNames;
     private readonly IRoomMoveHistoryRepository _moves;
@@ -33,12 +34,14 @@ public partial class ReservationDetailService : IReservationDetailService
     private readonly IFolioTransactionView _folioTransactions;
     private readonly ITimeSystemView _timeSystem;
     private readonly IUserMappingService _userMapping;
+    private readonly IStayDeclarationDueView _declarations;
 
     /// <summary>Hàm làm gì: dựng dịch vụ đọc của hộp chi tiết đơn. Tham số: các repository (có phạm vi khách sạn khi bảng có HotelId), VW-06 / VW-05 của Folio, VW-01, ánh xạ người dùng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="logger">Ghi log kỹ thuật.</param>
     /// <param name="reservations">Đơn.</param>
     /// <param name="reservationRooms">Phòng-đơn.</param>
     /// <param name="prices">Giá chốt từng đêm.</param>
+    /// <param name="guests">Khách của phòng-đơn (đếm khách đang ở cho «Việc hôm nay»).</param>
     /// <param name="rooms">Phòng.</param>
     /// <param name="moves">Lịch sử đổi phòng.</param>
     /// <param name="batches">Lô thao tác.</param>
@@ -49,16 +52,18 @@ public partial class ReservationDetailService : IReservationDetailService
     /// <param name="folioTransactions">VW-05.</param>
     /// <param name="timeSystem">VW-01.</param>
     /// <param name="userMapping">Ánh xạ Id người dùng → tên.</param>
+    /// <param name="declarations">Khai báo lưu trú còn phải làm (cho «Việc hôm nay»).</param>
     public ReservationDetailService(ILogger<ReservationDetailService> logger, IReservationRepository reservations, IReservationRoomRepository reservationRooms, IReservationRoomPriceRepository prices,
-        IRoomRepository rooms, IRoomMoveHistoryRepository moves, IBatchOperationRepository batches, IBatchOperationItemRepository batchItems, IReservationBatchItemCounts batchCounts,
+        IReservationRoomCustomerRepository guests, IRoomRepository rooms, IRoomMoveHistoryRepository moves, IBatchOperationRepository batches, IBatchOperationItemRepository batchItems, IReservationBatchItemCounts batchCounts,
         IReservationLogRepository logs, IFolioBalanceView folioBalance, IFolioTransactionView folioTransactions, ITimeSystemView timeSystem, IUserMappingService userMapping,
-        IRoomTypeRepository? roomTypeNames = null)
+        IStayDeclarationDueView declarations, IRoomTypeRepository? roomTypeNames = null)
     {
         _roomTypeNames = roomTypeNames;
         _logger = logger;
         _reservations = reservations;
         _reservationRooms = reservationRooms;
         _prices = prices;
+        _guests = guests;
         _rooms = rooms;
         _moves = moves;
         _batches = batches;
@@ -69,6 +74,7 @@ public partial class ReservationDetailService : IReservationDetailService
         _folioTransactions = folioTransactions;
         _timeSystem = timeSystem;
         _userMapping = userMapping;
+        _declarations = declarations;
     }
 
     /// <inheritdoc />

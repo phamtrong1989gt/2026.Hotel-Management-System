@@ -405,6 +405,16 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     public async Task<APIResponse<ReservationMoneySummaryDTO>> GetMoneySummary(int reservationId, [FromServices] IReservationDetailService detail, CancellationToken ct)
         => await detail.GetMoneySummary(reservationId, ct);
 
+    /// <summary>Việc phải xử lý hôm nay của đơn — nhãn «Hôm nay: n việc» ở đầu hộp chi tiết (R-06-01-30). Trả về: các việc, mỗi loại một dòng. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="detail">Dịch vụ đọc hộp chi tiết.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách việc.</returns>
+    [AuthorizePermission("Detail")]
+    [HttpGet("GetTodayWork/{reservationId}")]
+    public async Task<APIResponse<ReservationTodayWorkDTO>> GetTodayWork(int reservationId, [FromServices] IReservationDetailService detail, CancellationToken ct)
+        => await detail.GetTodayWork(reservationId, ct);
+
     /// <summary>B4 — tab «Giao dịch» CHỈ XEM (mọi giao dịch của mọi Folio của đơn). Trả về: danh sách Folio + giao dịch. Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="reservationId">Đơn.</param>
     /// <param name="detail">Dịch vụ đọc hộp chi tiết.</param>

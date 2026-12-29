@@ -1,7 +1,7 @@
 // =============================================================================
-// reservation-detail-host-behavior.test.mjs — NĂM LỚP TÁCH của hộp chi tiết đơn gọi hàm của hộp qua `host` mà KHÔNG mất `this` (A-238, K3-4; sửa lỗi 28/12/2026).
+// reservation-detail-host-behavior.test.mjs — SÁU LỚP TÁCH của hộp chi tiết đơn gọi hàm của hộp qua `host` mà KHÔNG mất `this` (A-238, K3-4; sửa lỗi 28/12/2026).
 //   Lỗi đã xảy ra: `get can() { return this.host.can; }` rồi `this.can(x)` ⇒ hàm của hộp chạy với `this` = lớp tách ⇒ «this.hasRole is not a function» ⇒ hộp đơn đứng mãi ở khung xám. Kiểm kiểu và test đọc chuỗi đều không thấy.
-//   Chạy ĐÚNG năm lớp thật với một `host` giả có hàm nằm trên prototype và tự kiểm `this`; mọi import ngoài là bản rỗng. Đột biến trên BẢN SAO: đặt `RESERVATION_DETAIL_DIR`.
+//   Chạy ĐÚNG sáu lớp thật với một `host` giả có hàm nằm trên prototype và tự kiểm `this`; mọi import ngoài là bản rỗng. Đột biến trên BẢN SAO: đặt `RESERVATION_DETAIL_DIR`.
 // =============================================================================
 
 import test, { after } from 'node:test';
@@ -37,8 +37,8 @@ after(() => { for (const x of loadedAll) x.cleanup(); });
 /** Tên mọi hàm chuyển tiếp của lớp tách (nhận dạng bằng CHỮ KÝ `private x(...args: `, không bằng thân — thân sai vẫn phải bị thử). */
 const forwards = (src) => [...src.matchAll(/^  private (\w+)\(\.\.\.args: /gm)].map((m) => m[1]);
 
-test('tìm thấy đủ năm lớp tách và lớp nào cũng có hàm chuyển tiếp', () => {
-  assert.deepEqual([...FILES].sort(), ['reservation-batch-selection.ts', 'reservation-detail-satellites.ts', 'reservation-grid-view.ts', 'reservation-price-edit.ts', 'reservation-room-panel.ts']);
+test('tìm thấy đủ sáu lớp tách và lớp nào cũng có hàm chuyển tiếp', () => {
+  assert.deepEqual([...FILES].sort(), ['reservation-batch-selection.ts', 'reservation-detail-satellites.ts', 'reservation-grid-view.ts', 'reservation-price-edit.ts', 'reservation-room-panel.ts', 'reservation-today-work.ts']);
   for (const p of PARTS) assert.ok(p.cls && forwards(p.src).length > 0, p.file);
 });
 

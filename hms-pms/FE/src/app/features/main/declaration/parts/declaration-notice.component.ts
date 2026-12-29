@@ -1,4 +1,4 @@
-// parts/declaration-notice.component.ts — một dòng báo «N phòng đang ở chưa có hồ sơ» + nút Làm mới (chỉ vẽ khi N > 0 — trang quyết). Thay danh sách «Phòng đang ở chưa có hồ sơ» của màn Nhắc quá hạn.
+// parts/declaration-notice.component.ts — một dòng báo «N phòng còn thiếu hồ sơ» + nút Làm mới (chỉ vẽ khi N > 0 — trang quyết). Thay danh sách «Phòng đang ở chưa có hồ sơ» của màn Nhắc quá hạn.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { SharedModule } from '@ui/shared.module';
 

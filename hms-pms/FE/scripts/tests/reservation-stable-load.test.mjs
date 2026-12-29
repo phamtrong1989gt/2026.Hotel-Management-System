@@ -87,12 +87,13 @@ test('Hộp đơn: MỘT lượt loadAll (đơn + lưới + giá + đếm + VIP 
   const ts = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
   const reload = ts.slice(ts.indexOf("  reload(cause: GridLoadCause = 'reload'): void {"), ts.indexOf('  private loadSystemDate('));   // #109: reload nhận lý do nạp (mục 6)
   assert.ok(reload.length > 0, 'tìm thấy reload(cause)');
-  assert.match(reload, /loadAll\(\{\s*detail: this\.service\.detail\(this\.data\.id\),\s*rooms: this\.service\.rooms\(params\),\s*grid: this\.service\.priceGrid\(params\),\s*counts: this\.service\.roomCounts\(\{ reservationId: this\.data\.id \}\),\s*vip: this\.service\.highlightedGuests\(this\.data\.id\),\s*money: this\.service\.moneySummary\(this\.data\.id\),\s*\}, \['rooms', 'grid', 'counts', 'vip', 'money'\]\)/);
+  assert.match(reload, /loadAll\(\{\s*detail: this\.service\.detail\(this\.data\.id\),\s*rooms: this\.service\.rooms\(params\),\s*grid: this\.service\.priceGrid\(params\),\s*counts: this\.service\.roomCounts\(\{ reservationId: this\.data\.id \}\),\s*vip: this\.service\.highlightedGuests\(this\.data\.id\),\s*money: this\.service\.moneySummary\(this\.data\.id\),\s*today: this\.service\.todayWork\(this\.data\.id\),\s*\}, \['rooms', 'grid', 'counts', 'vip', 'money', 'today'\]\)/);
   assert.ok(!/this\.loadRooms\(|this\.loadMoney\(/.test(reload), 'không còn nạp lưới / tiền SAU khi đơn về (waterfall)');
   assert.match(reload, /this\.loadGate\.start\(\)/);
   assert.match(reload, /this\.loadGate\.stop\(\)/);
   assert.match(reload, /this\.applyRoomsPage\(page, r\.rooms, r\.grid, scrollToday\)/);
   assert.match(reload, /this\.applyMoney\(r\.money\)/);
+  assert.match(reload, /this\.reservation = dto;[\s\S]*this\.today\.apply\(r\.today\)/, 'quyền từng việc phụ thuộc đơn chỉ xem ⇒ đổ việc hôm nay SAU khi có đơn');
   assert.match(ts, /loadAll\(\{ rooms: this\.service\.rooms\(params\), grid: this\.service\.priceGrid\(params\) \}, \['rooms', 'grid'\]\)/, 'đổi trang: lưới + giá song song');
   const html = code(raw(DIR, 'detail', 'reservation-detail.component.html'));
   assert.match(html, /@switch \(loadGate\.pending \? 'loading' : loadState\)/, 'khung xương giữ đủ thời gian tối thiểu');

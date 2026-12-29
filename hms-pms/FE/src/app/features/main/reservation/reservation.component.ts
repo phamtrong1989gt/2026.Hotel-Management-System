@@ -361,7 +361,7 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   /** Khoá quyền «Folio/Index» (module KHÁC — đọc từ danh mục quyền; chưa seed ⇒ không có). */
   private get folioKey(): string | number | null { return roleKeyOf(this.roleContext, 'Folio', 'Index') ?? null; }
 
-  /** Nút chính của dòng theo tình huống (decisions #94.2 mục D): Check-in (đến hôm nay + quyền) · Thu tiền (còn nợ + quyền Folio) · Xem. */
+  /** Nút chính của dòng theo tình huống (decisions #94.2 mục D): Check-in (đến hôm nay + quyền) · Thu tiền (còn nợ + đơn còn mở + quyền Folio) · Xem. */
   primaryOf(row: ReservationDTO): 'checkIn' | 'collect' | 'view' {
     const folio = this.folioKey;
     return rowPrimary(row, { checkIn: this.hasRole(this.roleKey.CheckIn), folio: !!folio && this.hasRole(folio) });

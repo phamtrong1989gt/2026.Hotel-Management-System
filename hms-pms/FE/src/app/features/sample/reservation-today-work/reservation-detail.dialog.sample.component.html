@@ -1,0 +1,112 @@
+<!-- reservation-detail.dialog.sample.component.html — đầu hộp + dải tóm tắt + lưới phòng theo hộp «Chi tiết đơn» thật (rút gọn cột phải, bỏ hàng lọc và ba tab còn lại). MỚI: `app-today-work` cạnh tên đơn. -->
+<g-dialog-header [data]="data" [title]="'reservation.detail.title' | translate: { ref: order().ref }" icon="hotel" [close]="close">
+  <span class="g-cluster" title-suffix>
+    <app-today-work [work]="work()" [state]="loadState()" (act)="act($event)" (retry)="loadState.set('ready')" />
+    @if (order().holdUntil) { <span class="g-badge g-badge--error">{{ 'reservation.holdBadge' | translate: { at: (order().holdUntil | date: 'dd/MM HH:mm') } }}</span> }
+    <span class="g-badge" [matTooltip]="'reservation.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: systemDay } }}</span>
+  </span>
+  <span class="g-cluster rv-head-actions" header-actions>
+    <g-button type="outlined" color="primary" size="sm" shape="pill" icon="login">{{ 'reservation.header.checkInAll' | translate }}</g-button>
+    <g-button type="outlined" color="primary" size="sm" shape="pill" icon="logout">{{ 'reservation.header.checkOutAll' | translate }}</g-button>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="receipt_long">{{ 'reservation.header.folio' | translate }}</g-button>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="add">{{ 'reservation.act.addRoom' | translate }}</g-button>
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="more_vert" iconOnly [ariaLabel]="'reservation.header.more' | translate" />
+    <g-button size="sm" shape="pill" icon="edit_note">{{ 'reservation.act.edit' | translate }}</g-button>
+  </span>
+  <div class="g-card g-card--band rv-band" summary-band role="group" [attr.aria-label]="'reservation.band.aria' | translate">
+    <div class="rv-band__block">
+      <span class="rv-dot" aria-hidden="true"><mat-icon>{{ order().group ? 'groups' : 'person' }}</mat-icon></span>
+      <div class="rv-band__text">
+        <span class="rv-band__head">
+          <span class="rv-band__name"><span class="rv-band__value" [attr.title]="order().orderer">{{ order().orderer }}</span></span>
+          <span class="g-status g-status--sm" [ngClass]="tone(orderStatus())"><mat-icon aria-hidden="true">{{ icon(orderStatus()) }}</mat-icon>{{ statusText(orderStatus()) }}</span>
+        </span>
+        <span class="rv-band__line">
+          <span class="rv-band__item g-num"><mat-icon class="pms-icon-inline" aria-hidden="true">call</mat-icon>{{ order().phone }}</span>
+          <span class="rv-band__item"><mat-icon class="pms-icon-inline" aria-hidden="true">handshake</mat-icon>{{ order().partner }}</span>
+        </span>
+        <span class="rv-band__sub">{{ 'reservation.band.orderer' | translate }}</span>
+      </div>
+    </div>
+    <div class="rv-band__block">
+      <span class="rv-dot" aria-hidden="true"><mat-icon>calendar_month</mat-icon></span>
+      <div class="rv-band__text">
+        <span class="rv-band__value">{{ day(order().rooms[0].from) }} → {{ order().rooms[0].to | date: 'dd/MM/yyyy' }}</span>
+        <span class="rv-band__sub">{{ 'reservation.band.roomsGuests' | translate: { rooms: order().rooms.length, guests: sums().guests } }}</span>
+      </div>
+    </div>
+    <div class="rv-band__sums">
+      <div class="rv-band__cell"><span class="rv-band__label">{{ 'reservation.band.service' | translate }}</span><span class="rv-band__value g-num">{{ sums().service }}</span></div>
+      <div class="rv-band__cell"><span class="rv-band__label">{{ 'reservation.band.paid' | translate }}</span><span class="rv-band__value g-num">{{ sums().paid }}</span></div>
+      <div class="rv-band__cell rv-band__bal" [class.rv-band__bal--error]="sums().balance.cls === 'g-text--error'" [class.rv-band__bal--success]="sums().balance.cls === 'g-text--success'">
+        <span class="rv-band__label">{{ 'reservation.band.balance.label' | translate }}</span><span class="rv-band__value g-num" [ngClass]="sums().balance.cls">{{ sums().balance.text }}</span>
+      </div>
+    </div>
+  </div>
+</g-dialog-header>
+<mat-dialog-content class="rv-content">
+  <div class="g-stack rv-fill">
+    <div class="rv-fill">
+      <g-tabs variant="folder" styleClass="pms-tabs-joined" [tabs]="tabs">
+        <ng-template gTab="rooms">
+          <div class="g-sidebar rv-split">
+            <div class="g-card rv-main pms-card-raised pms-footer-plain">
+              <div class="g-table-wrap rv-grid">
+                <g-simple-table class="pms-table-m3 pms-table-bordered" [columns]="columns" [rows]="order().rooms" caption="reservation.grid.caption" dense fixed [framed]="false" stickyHeader [stickyStart]="1" [stickyEnd]="1" rowClickable
+                  [trackBy]="trackRoom" (rowClick)="picked.set($event.row.id)">
+                  <ng-template gSimpleCell="code" [gSimpleCellRows]="order().rooms" let-row>
+                    <button type="button" class="rv-code g-text--strong" [class.rv-code--on]="row.id === picked()" [class.rv-code--none]="!row.code" (click)="picked.set(row.id)">
+                      <mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">{{ row.code ? 'meeting_room' : 'no_meeting_room' }}</mat-icon>{{ row.code ? ('reservation.label.room' | translate: { code: row.code }) : ('reservation.grid.unassignedShort' | translate) }}
+                    </button>
+                  </ng-template>
+                  <ng-template gSimpleCell="status" [gSimpleCellRows]="order().rooms" let-row>
+                    <span class="g-status g-status--sm" [ngClass]="tone(row.status)"><mat-icon aria-hidden="true">{{ icon(row.status) }}</mat-icon>{{ statusText(row.status) }}</span>
+                  </ng-template>
+                  <ng-template gSimpleCell="guests" [gSimpleCellRows]="order().rooms" let-row><span class="g-num" [class.g-text--warn]="!row.guests">{{ row.guests }}/{{ row.adults }}</span></ng-template>
+                  <ng-template gSimpleCell="times" [gSimpleCellRows]="order().rooms" let-row><span class="g-num g-text--sm">{{ day(row.from) }} → {{ day(row.to) }}</span></ng-template>
+                  <ng-template gSimpleCell="price" [gSimpleCellRows]="order().rooms" let-row>
+                    @if (hasTonight(row)) {
+                      <span class="rv-cell">@if (row.posted) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" aria-hidden="true">check_circle</mat-icon> }<span class="g-num">{{ money(row.price) }}</span></span>
+                    } @else { <span class="rv-cell g-text--muted">—</span> }
+                  </ng-template>
+                  <ng-template gSimpleCell="service" [gSimpleCellRows]="order().rooms" let-row><span class="g-num">{{ money(row.service) }}</span></ng-template>
+                  <ng-template gSimpleCell="paid" [gSimpleCellRows]="order().rooms" let-row><span class="g-num">{{ money(row.paid) }}</span></ng-template>
+                  <ng-template gSimpleCell="due" [gSimpleCellRows]="order().rooms" let-row><span class="g-num" [ngClass]="due(row).cls">{{ due(row).text }}</span></ng-template>
+                </g-simple-table>
+              </div>
+            </div>
+            <aside class="g-card rv-panel pms-card-raised" [attr.aria-label]="'reservation.panel.aria' | translate">
+              <div class="rv-sec">
+                <div class="rv-panel__head">
+                  <span class="rv-dot" aria-hidden="true"><mat-icon>{{ room().code ? 'meeting_room' : 'no_meeting_room' }}</mat-icon></span>
+                  <div class="g-stack g-min-w-0 g-flex-1">
+                    <h3 class="rv-panel__title g-m-0">{{ room().code ? ('reservation.label.room' | translate: { code: room().code }) : ('reservation.grid.unassigned' | translate) }}</h3>
+                    <span class="g-text--xs g-text--muted">{{ room().type }}</span>
+                  </div>
+                  <span class="g-status g-status--sm" [ngClass]="tone(room().status)"><mat-icon aria-hidden="true">{{ icon(room().status) }}</mat-icon>{{ statusText(room().status) }}</span>
+                </div>
+              </div>
+              <div class="rv-sec">
+                <h4 class="g-h6 g-m-0">{{ 'reservation.panel.stay' | translate }}</h4>
+                <span>{{ room().from | date: 'dd/MM/yyyy' }} → {{ room().to | date: 'dd/MM/yyyy' }}</span>
+              </div>
+              <div class="rv-sec">
+                <h4 class="g-h6 g-m-0">{{ 'reservation.panel.guests' | translate: { n: room().guests } }}</h4>
+                @if (!room().guests) { <span class="g-text--muted">{{ 'reservation.panel.noGuest' | translate }}</span> }
+              </div>
+            </aside>
+          </div>
+        </ng-template>
+      </g-tabs>
+    </div>
+    <!-- Thanh dev của bản mẫu (không có ở màn thật) -->
+    <div class="g-cluster" role="group" [attr.aria-label]="bar.title">
+      <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ bar.title }}</span>
+      <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="caseMenu">{{ bar.state }}: {{ caseName }}</g-button>
+      <mat-menu #caseMenu="matMenu" class="g-action-menu">
+        @for (c of cases; track c.id) { <button mat-menu-item type="button" (click)="go(c.id)"><span>{{ c.name }}</span></button> }
+      </mat-menu>
+      <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="reset()">{{ bar.reset }}</g-button>
+    </div>
+  </div>
+</mat-dialog-content>

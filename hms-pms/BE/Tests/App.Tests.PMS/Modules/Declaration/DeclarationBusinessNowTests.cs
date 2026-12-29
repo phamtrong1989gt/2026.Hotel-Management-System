@@ -167,8 +167,21 @@ public sealed class DeclarationBusinessNowTests : IDisposable
         var na31 = await _rig.Request().Missing.RunAsync(new NightAuditCheckContext { HotelId = 1, Now = AppClock.Now, BusinessDate = new DateTime(2026, 11, 20) }, CancellationToken.None);
         var counts = (await service.GetOverdueCountsAsync()).Data!;
 
-        na31.Issues.Single().Message.Should().StartWith("Còn 1 phòng đang ở chưa có hồ sơ khai báo lưu trú.");
+        na31.Issues.Single().Message.Should().StartWith("Còn 1 phòng đang ở (chưa nhập khách) chưa có hồ sơ khai báo lưu trú.");
         counts.RoomsWithoutRecord.Should().Be(1);
+    }
+
+    /// <summary>Khách sạn chưa có ngày hệ thống: thẻ đếm so với giờ đồng hồ (NA-31 không chạy vì chưa có ngày để đóng).</summary>
+    [Fact]
+    public async Task ChuaCoNgayHeThong_TheDemPhongThieuHoSo_SoVoiGioDongHo()
+    {
+        _rig.SeedStay(1, "106");   // nhận 14:00 ngày 20/11
+        _rig.SystemDate = null;
+
+        SetNow(new DateTime(2026, 11, 20, 14, 14, 0));
+        (await _rig.Request().Service.GetOverdueCountsAsync()).Data!.RoomsWithoutRecord.Should().Be(0);
+        SetNow(new DateTime(2026, 11, 20, 14, 15, 0));
+        (await _rig.Request().Service.GetOverdueCountsAsync()).Data!.RoomsWithoutRecord.Should().Be(1);
     }
 
     // ── Ca 2: đồng hồ bằng ngày hệ thống — cách tính cũ giữ nguyên ──

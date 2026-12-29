@@ -284,7 +284,7 @@
       "NA-27": "Pending stock counts",
       "NA-28": "Negative stock",
       "NA-29": "Stock differs from sales",
-      "NA-31": "In-house rooms without a declaration",
+      "NA-31": "Guests without a declaration record",
       "NA-32": "All required checks present",
       "NA-33": "Undelivered system events",
       "NA-34": "Closed day figures changed",

@@ -59,14 +59,7 @@ public sealed class FolioFinalRoomNightAuditCheck : INightAuditCheck
     public async Task<NightAuditCheckResult> RunAsync(NightAuditCheckContext context, CancellationToken ct)
     {
         var day = context.BusinessDate.Date;
-        var next = day.AddDays(1);
-        var statusDay = DateOnly.FromDateTime(day);
-        var folioIds = (await _transactions.SearchAsync(predicate: x => x.DateSystem >= day && x.DateSystem < next && x.FolioReservationRoomId != null,
-            select: x => x.FolioReservationRoomId!.Value, cancellationToken: ct)).Distinct().ToList();
-        var scope = (await _stays.SearchAsync(
-            predicate: x => FinalStatuses.Contains(x.Status) && (x.StatusDateSystem == statusDay || folioIds.Contains(x.Id)),
-            select: x => new { x.Id, x.ReservationId, x.Status, x.RentalType, x.CheckInTime, x.CheckOutTime, x.ActualCheckInTime, x.UpdatedUser, x.UpdatedDate, x.CreatedUser, x.CreatedDate },
-            cancellationToken: ct)).ToList();
+        var scope = await ScopeAsync(_transactions, _stays, day, null, ct);
         if (scope.Count == 0)
             return NightAuditCheckResult.Pass();
 
@@ -139,5 +132,33 @@ public sealed class FolioFinalRoomNightAuditCheck : INightAuditCheck
         }
 
         return NightAuditCheckResult.From(issues);
+    }
+
+    /// <summary>Phòng-đơn nhóm Cuối thuộc phạm vi NA-19 của một ngày.</summary>
+    internal sealed record FinalStay(int Id, int ReservationId, EReservationRoomStatus Status, ERentalType RentalType, DateTime CheckInTime, DateTime CheckOutTime, DateTime? ActualCheckInTime,
+        int? UpdatedUser, DateTime? UpdatedDate, int CreatedUser, DateTime CreatedDate);
+
+    /// <summary>
+    /// Hàm làm gì: phạm vi của NA-19 — phòng-đơn đã trả / huỷ / No-show trong ngày <paramref name="date"/>, hoặc có giao dịch ngày đó ở Folio của nó. MỘT định nghĩa cho kiểm Đóng ngày và «Việc hôm nay»
+    /// của một đơn (VW-06 <see cref="IFolioBalanceView.GetUnsettledFinalBillsAsync"/>). Tham số: hai repository; ngày xét; đơn (trống = cả khách sạn); token huỷ. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="transactions">Repository giao dịch.</param>
+    /// <param name="stays">Repository phòng-đơn.</param>
+    /// <param name="date">Ngày xét.</param>
+    /// <param name="reservationId">Chỉ xét một đơn; trống = cả khách sạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn thuộc phạm vi.</returns>
+    internal static async Task<List<FinalStay>> ScopeAsync(ITransactionRepository transactions, IReservationRoomRepository stays, DateTime date, int? reservationId, CancellationToken ct)
+    {
+        var day = date.Date;
+        var next = day.AddDays(1);
+        var statusDay = DateOnly.FromDateTime(day);
+        var folioIds = (await transactions.SearchAsync(
+            predicate: x => (reservationId == null || x.ReservationId == reservationId) && x.DateSystem >= day && x.DateSystem < next && x.FolioReservationRoomId != null,
+            select: x => x.FolioReservationRoomId!.Value, cancellationToken: ct)).Distinct().ToList();
+        return (await stays.SearchAsync(
+            predicate: x => (reservationId == null || x.ReservationId == reservationId) && FinalStatuses.Contains(x.Status) && (x.StatusDateSystem == statusDay || folioIds.Contains(x.Id)),
+            select: x => new FinalStay(x.Id, x.ReservationId, x.Status, x.RentalType, x.CheckInTime, x.CheckOutTime, x.ActualCheckInTime, x.UpdatedUser, x.UpdatedDate, x.CreatedUser, x.CreatedDate),
+            cancellationToken: ct)).ToList();
     }
 }

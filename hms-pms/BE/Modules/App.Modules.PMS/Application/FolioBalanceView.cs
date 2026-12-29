@@ -181,6 +181,23 @@ public sealed class FolioBalanceView : IFolioBalanceView
     }
 
     /// <inheritdoc />
+    /// <remarks>[Rule] R-08-09-42 (NA-06), R-06-01-30: gọi thẳng hàm của kiểm Đóng ngày, chỉ khoanh về một đơn — không chép điều kiện. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyList<int>> GetRoomsMissingNightAsync(int reservationId, DateTime night, CancellationToken ct = default)
+        => (await FolioRoomChargeNightAuditCheck.MissingAsync(_reservationRooms, _transactions, _prices, night, false, reservationId, ct)).ConvertAll(x => x.Id);
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-08-09-43 (NA-07), R-08-09-55 (NA-19), R-06-01-30: gọi thẳng hàm phạm vi của hai kiểm Đóng ngày, chỉ khoanh về một đơn — không chép điều kiện. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyList<FolioBillBalance>> GetUnsettledFinalBillsAsync(int reservationId, DateTime date, CancellationToken ct = default)
+    {
+        var rooms = (await FolioFinalRoomNightAuditCheck.ScopeAsync(_transactions, _reservationRooms, date, reservationId, ct)).Select(x => x.Id).ToHashSet();
+        if (rooms.Count == 0)
+            return [];   // đơn đóng trong ngày luôn có phòng đóng trong ngày ⇒ NA-07 cũng không có gì
+        var closed = (await FolioClosedOrderBalanceNightAuditCheck.ClosedOrdersAsync(_reservationRooms, _reservations, date, reservationId, ct)).Count > 0;
+        return (await FolioNightAuditText.BillsAsync(this, [reservationId], ct))
+            .Where(x => x.Balance != 0 && (closed || (x.FolioReservationRoomId is { } folio && rooms.Contains(folio)))).ToList();
+    }
+
+    /// <inheritdoc />
     /// <remarks>[Rule] Cùng công thức <c>Balance</c> của <see cref="GetOrderBalanceAsync"/> (không <c>asOfDate</c>): tổng <c>Total</c> mọi giao dịch của đơn kể cả trang 100 (R-08-09-4…8), cho nhiều đơn một lần
     /// (danh sách đơn F-06-01 — không N+1). Cộng ở bộ nhớ sau MỘT lần chiếu hai cột (SQLite của test không cộng được <c>decimal</c> — như <c>SumByBillAsync</c>). [Side-effect] Chỉ đọc.</remarks>
     public async Task<IReadOnlyDictionary<int, decimal>> GetOrderBalancesAsync(IReadOnlyCollection<int> reservationIds, CancellationToken ct = default)

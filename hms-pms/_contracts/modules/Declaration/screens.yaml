@@ -17,7 +17,7 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # ─── M1: màn gộp — chip trạng thái + nút bật/tắt Quá hạn · Hết hiệu lực · Cần huỷ + dòng báo phòng chưa có hồ sơ + lệnh theo lô (ui-design.md 2.1) ───
+  # ─── M1: màn gộp — chip trạng thái + nút bật/tắt Quá hạn · Hết hiệu lực · Cần huỷ + dòng báo phòng còn thiếu hồ sơ + lệnh theo lô (ui-design.md 2.1) ───
   - name: DeclarationList
     type: list
     ui: { goal: "Xem khách đã đến cần khai báo, ai còn thiếu / quá hạn, làm mới, xuất file, xác nhận, báo lỗi, khai báo lại.", emphasis: [status, missingLabels] }

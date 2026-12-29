@@ -76,7 +76,7 @@ Trạng thái: KHỚP · LỆCH-có-duyệt · LỆCH-chưa-duyệt (Lx) · SRS-
 | Khối | Vị trí | Nội dung | Luôn thấy 1366×768? | Trạng thái | Ví dụ doc-v3 |
 |---|---|---|---|---|---|
 | (1) Đầu trang | trên cùng | tiêu đề + nút; khi chip Sẵn sàng thêm «Xuất tất cả theo bộ lọc (N)» làm nút chính | có | «Làm mới» khoá khi khoảng lọc > 31 ngày; vai trò chỉ xem (Index) vẫn mở «Lô đã xuất», nút «Tải file» chỉ hiện khi có quyền Export | `toolbar/g-header-actions` |
-| (2) Báo phòng | dưới đầu trang | «N phòng đang ở chưa có hồ sơ» + Làm mới | có | chỉ khi N > 0; ẩn khi đang tải / lỗi | `cards/cards-note` |
+| (2) Báo phòng | dưới đầu trang | «N phòng còn thiếu hồ sơ» + Làm mới (chữ và cách đếm đổi 2026-12-29, decisions #35) | có | chỉ khi N > 0; ẩn khi đang tải / lỗi | `cards/cards-note` |
 | (3) Chip + nút bật/tắt | đầu khung bảng, đứng yên | Tất cả · Chưa đủ · Sẵn sàng · Đã xuất · Lỗi · Đã khai báo (có số) │ Quá hạn (n) · Hết hiệu lực · Cần huỷ khai báo | có | số chờ khi đang tải | `toolbar/list-toolbar-child`, `chips/status-chips-multi`, `button/button-pressed` |
 | (4) Bảng | giữa, cuộn trong khung | cột ở bảng dưới | có (phần đầu) | rỗng · lọc không ra · đang tải · lỗi + Thử lại | `table/table-find-cells` |
 | (5) Chân bảng | đáy | «Hành động (n)» + bỏ chọn, hoặc «Tổng»; phân trang 20 / 50 / 100 | có | chỉ xem: không có cột chọn | — (lõi `g-table-footer`) |
@@ -85,7 +85,7 @@ Thứ tự đọc = thứ tự Tab: (1) → (2) → (3) → (4) → (5).
 
 ```
 ┌ Khai báo lưu trú ───── [Làm mới dữ liệu] [Lô đã xuất] [Danh sách giao công an] [Dữ liệu cá nhân] [?] [⋮] ┐
-│ (!) 3 phòng đang ở chưa có hồ sơ khai báo.                                                    [Làm mới] │
+│ (!) 3 phòng còn thiếu hồ sơ khai báo.                                                         [Làm mới] │
 │ (Tất cả)(Chưa đủ)(Sẵn sàng)(Đã xuất)(Lỗi)(Đã khai báo)      (Quá hạn n)(Hết hiệu lực)(Cần huỷ khai báo) │
 │┌──┬───┬────────────┬─────┬──────────┬───────────────┬───────────────┬────────┬───────────┬──────────────┐│
 ││☐ │STT│Họ tên      │Phòng│Trạng thái│Còn thiếu / Lỗi│Thời gian      │Ngày đến│Số giấy tờ │ Hành động    ││

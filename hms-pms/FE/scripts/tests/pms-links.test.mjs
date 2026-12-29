@@ -33,12 +33,13 @@ const fakeLoaders = () => {
 test('fail-closed: không có quyền module đích ⇒ canOpen = false, không nạp mã, không mở', async () => {
   const calls = fakeLoaders();
   const h = host();
-  for (const can of ['canOpenReservation', 'canOpenFolio', 'canCreateComplaint', 'canCreateInvoice', 'canOpenShift']) assert.equal(links[can](h), false, can);
+  for (const can of ['canOpenReservation', 'canOpenFolio', 'canCreateComplaint', 'canCreateInvoice', 'canOpenShift', 'canOpenDeclaration']) assert.equal(links[can](h), false, can);
   assert.equal(links.openReservation(h, 5, () => {}), false);
   assert.equal(links.openFolio(h, 5, () => {}), false);
   assert.equal(links.openComplaintCreate(h, { reservationId: 5 }), false);
   assert.equal(links.openInvoiceCreate(h, {}, 'BK-1'), false);
   assert.equal(links.openShiftScreen(h, {}), false);
+  assert.equal(links.openDeclarationScreen(h, {}, 'BK-1'), false);
   await tick();
   assert.deepEqual([calls, h.opened], [[], []]);
   // thiếu Id đơn / mã đơn cũng không mở
@@ -139,7 +140,7 @@ test('ghi khiếu nại: mang đơn + phòng; chỉ nạp lại khi đã ghi', a
   assert.equal(reloads, 1);
 });
 
-test('hoá đơn cần CẢ EInvoice/Index lẫn CreateDraft; ca làm việc mở tab mới đúng đường', async () => {
+test('hoá đơn cần CẢ EInvoice/Index lẫn CreateDraft; ca làm việc, khai báo lưu trú mở tab mới đúng đường', async () => {
   const calls = fakeLoaders();
   assert.equal(links.canCreateInvoice(host('EInvoice/CreateDraft')), false);
   assert.equal(links.canCreateInvoice(host('EInvoice/Index')), false);
@@ -148,10 +149,14 @@ test('hoá đơn cần CẢ EInvoice/Index lẫn CreateDraft; ca làm việc m�
   assert.equal(calls.find((c) => typeof c === 'object').bookingReference, 'BK-9');
   const anchors = [];
   globalThis.document = { createElement: () => { const a = { click: () => anchors.push(a), remove: () => {} }; return a; }, body: { appendChild: () => {} } };
-  const router = { createUrlTree: (path) => path.join('/'), serializeUrl: (u) => u };
+  const router = { createUrlTree: (path, { queryParams }) => [path.join('/'), new URLSearchParams(queryParams)].filter((x) => `${x}`).join('?'), serializeUrl: (u) => u };
   assert.equal(links.openShiftScreen(host('Shift/Index'), router), true);
+  assert.equal(links.openDeclarationScreen(host('Declaration/Index'), router, 'BK-2026-00128'), true);
   delete globalThis.document;
   assert.deepEqual([anchors[0].href, anchors[0].target], ['/manage/vai-tro/shift', '_blank']);
+  assert.deepEqual([anchors[1].href, anchors[1].target], ['/manage/vai-tro/declaration?keyword=BK-2026-00128', '_blank']);
+  // Màn đích đọc đúng tham số đó làm ô tìm (khớp mã đặt phòng ở máy chủ).
+  assert.match(readFileSync(join(APP, 'features/main/declaration/declaration.component.ts'), 'utf8'), /param: 'keyword'/);
 });
 
 /** Lớp nhỏ gồm thành viên THẬT của một tệp. */

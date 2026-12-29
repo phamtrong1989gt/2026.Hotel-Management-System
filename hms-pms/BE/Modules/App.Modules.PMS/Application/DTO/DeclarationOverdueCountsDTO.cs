@@ -15,9 +15,9 @@ public class DeclarationOverdueCountsDTO
     /// <summary>Chưa xác định hạn.</summary>
     public int Undetermined { get; set; }
 
-    /// <summary>Phòng đang ở chưa có hồ sơ (R-07-04-18).</summary>
+    /// <summary>Phòng còn thiếu hồ sơ: có khách chưa có hồ sơ (đang ở, hoặc trả phòng trong 31 ngày gần nhất), hoặc đang ở mà chưa nhập khách (R-07-04-18).</summary>
     public int RoomsWithoutRecord { get; set; }
 
-    /// <summary>Giờ Check-in sớm nhất trong nhóm phòng chưa có hồ sơ — để mở Làm mới dữ liệu (R-07-04-20).</summary>
+    /// <summary>Giờ nhận phòng sớm nhất trong nhóm phòng còn thiếu hồ sơ — để mở Làm mới dữ liệu (R-07-04-20).</summary>
     public DateTime? EarliestMissingCheckIn { get; set; }
 }

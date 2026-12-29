@@ -49,6 +49,7 @@ export interface SatellitesHost {
   editRoomAllowed: ReservationDetailComponent['editRoomAllowed'];
   editing: ReservationDetailComponent['editing'];
   folioAllowed: ReservationDetailComponent['folioAllowed'];
+  folioRight: ReservationDetailComponent['folioRight'];
   fullLogAllowed: ReservationDetailComponent['fullLogAllowed'];
   grid: ReservationDetailComponent['grid'];
   guestWriteAllowed: ReservationDetailComponent['guestWriteAllowed'];
@@ -406,9 +407,11 @@ export class ReservationDetailSatellites {
     if (mode === 'pick') ref.afterClosed().subscribe((result) => { if (result === GUEST_OPEN_NEW && this.selected?.id === room.id) this.guestDialog('new'); });
   }
 
-  /** Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem, ở đúng Folio khi có `folioKey` (0 = sổ quỹ chung); quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed). */
+  /**
+   * Mở màn Folio (hộp toàn màn hình) của ĐÚNG đơn đang xem, ở đúng Folio khi có `folioKey` (0 = sổ quỹ chung); quyền từng hộp con của Folio lấy theo danh mục quyền, thiếu ⇒ khoá không khớp (fail-closed).
+   * Các lối vào ở hộp tự ẩn theo `folioAllowed`; riêng việc «còn nợ» mở được cả khi đơn chỉ xem nên hàm này gác bằng `folioRight`. */
   openFolio(folioKey: number | null = null): void {
-    if (!this.folioAllowed) return;
+    if (!this.host.folioRight) return;
     const roleKey: Record<string, string> = {};
     for (const action of FOLIO_ROLE_ACTIONS) roleKey[action] = roleKeyOf(this.roleContext, 'Folio', action) ?? `__no-role-${action}__`;
     this.dialog.open(FolioMainComponent, {

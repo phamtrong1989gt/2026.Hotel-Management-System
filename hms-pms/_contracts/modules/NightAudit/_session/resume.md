@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `09bbac2f80ac7f95`
+- Lần kiểm cuối: 2026-12-29 (VIBE) · `fp` = `9688ec173b77fdec`
 - Đã sinh 2026-11-26 → 12-01 (ba đợt, F-11-01…06, spec + BE + FE); 2026-12-12 / 13 vẽ lại giao diện (một trang «Ngày hệ thống» + các hộp, decisions #40…#46), soát lệch BE↔FE (#47, #48), bỏ hoá đơn điện tử khỏi đóng ngày (#49), dọn để đóng (#50). Bảng `NightAuditLog` + quyền đã có ở CSDL dev (hộp Đóng ngày chạy được trên màn thật).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- 2026-12-28 (Reservation #185, A-247): điều kiện NA-02 / NA-03 / NA-04 chuyển vào `ReservationDayWorkRules`, dùng chung với nhãn «Hôm nay: n việc» của đơn; kết quả kiểm Đóng ngày không đổi (test `DoiChieu_CungKetQuaVoiKiemDongNgay`). Cùng ngày NA-07 và NA-19 tách hàm phạm vi để dùng chung như vậy (Reservation #186, A-248).
 - (2026-12-24) dev 2026-12-24 chốt review UX (decisions #52, cụm D): FE-only — nút chính xác nhận không khoá theo form, lỗi theo ô ở Rà soát / Sửa ngày, hỏi bỏ thay đổi khi đóng, số kiểu Việt, bỏ mã NA-nn / «ms» trên màn, Đóng ngày xong đóng cả hộp; test `night-audit-ux-review` + đột biến xanh; CHƯA chụp màn thật. Còn lại ở backlog.md.
 
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc INightAuditService.GetCurrentDate (LagDays) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.

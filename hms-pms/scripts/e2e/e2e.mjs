@@ -5,7 +5,7 @@
 // Cần: SQL Server và SSO dev đang chạy, giao diện `ng serve` ở cổng 4900, tệp .local/ui-snap.cred, bản dựng API. KHÔNG cần tắt API dev: trình duyệt của bộ kiểm tự chuyển cổng 5701 sang 5711.
 //   dotnet publish BE/App.Api.PMS -c Debug -o .local/run-e2e
 //   node scripts/e2e/e2e.mjs --dll .local/run-e2e/App.Api.PMS.dll
-// Cờ: --dll <tệp> (bắt buộc) · --base https://localhost:4900 · --prefix /manage/QUAN_TRI-2038 · --core <thư mục lõi> (mặc định ../../0.Core) · --keep (giữ CSDL thử lại để xem; lần chạy sau tự xoá)
+// Cờ: --dll <tệp> (bắt buộc) · --base https://localhost:4900 · --fe-port 4910 (máy chủ giao diện chạy https ở cổng khác, địa chỉ trang giữ nguyên) · --prefix /manage/QUAN_TRI-2038 · --core <thư mục lõi> (mặc định ../../0.Core) · --keep (giữ CSDL thử lại để xem; lần chạy sau tự xoá)
 // Ra: từng dòng ĐẠT / LỖI, ảnh và report.json ở .local/e2e/<giờ chạy>. Mã thoát 0 = mọi bước đạt, 1 = có lỗi, 2 = sai đối số.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ import { runStory } from './story.mjs';
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 let opts;
 try {
-  opts = parseArgs({ options: { dll: { type: 'string' }, base: { type: 'string', default: 'https://localhost:4900' }, prefix: { type: 'string', default: '/manage/QUAN_TRI-2038' }, core: { type: 'string', default: path.resolve(app, '../../0.Core') }, keep: { type: 'boolean', default: false } } }).values;
+  opts = parseArgs({ options: { dll: { type: 'string' }, base: { type: 'string', default: 'https://localhost:4900' }, 'fe-port': { type: 'string' }, prefix: { type: 'string', default: '/manage/QUAN_TRI-2038' }, core: { type: 'string', default: path.resolve(app, '../../0.Core') }, keep: { type: 'boolean', default: false } } }).values;
   if (!opts.dll || !fs.existsSync(opts.dll)) throw new Error('Thiếu --dll <đường dẫn App.Api.PMS.dll> hoặc tệp không có.');
 } catch (e) { console.error(e.message); process.exit(2); }
 
@@ -42,11 +42,11 @@ try {
   check('API khởi động trên CSDL vừa cài (chế độ chặn khi thiếu script)', true);
   await waitForSync(app);
   check('đồng bộ người dùng và quyền từ SSO', true);
-  client = await openClient({ app, base: opts.base, prefix: opts.prefix, out });
+  client = await openClient({ app, base: opts.base, prefix: opts.prefix, out, fePort: opts['fe-port'] });
   const hotels = await client.call('GET', 'Hotel/SearchPaged?PageIndex=1&PageSize=50');
   if (hotels?.status !== true || !isE2eHotels(hotels.data?.items ?? hotels.data)) throw new Error(`API không nối vào CSDL thử, hoặc không đọc được danh sách khách sạn (${hotels?.message ?? ''}) — không ghi gì.`);
   const db = { hold: (sql, seconds) => holdLock(app, sql, seconds), rows: (sql) => readRows(app, sql) };
-  await runStory({ api: client.call, check, screen: client.screen, press: client.press, scenario, db });
+  await runStory({ api: client.call, check, screen: client.screen, look: client.look, click: client.click, press: client.press, scenario, db });
 } catch (e) {
   check('chạy hết câu chuyện', false, String(e?.message ?? e));
 } finally {

@@ -208,7 +208,7 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
     });
   }
 
-  /** Lấy thẻ đếm quá hạn và số phòng đang ở chưa có hồ sơ (GET GetOverdueCounts). */
+  /** Lấy thẻ đếm quá hạn và số phòng còn thiếu hồ sơ (GET GetOverdueCounts). */
   loadCounts(): void {
     if (!this.hasRole(this.roleKey['Index'])) return;
     this.countsSub?.unsubscribe();
@@ -252,7 +252,7 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
     this.exportAllKey = '';
   }
 
-  /** «Tải lại» của màn: như lõi (về trang 1) và nạp lại số «Quá hạn (n)», số phòng đang ở chưa có hồ sơ. */
+  /** «Tải lại» của màn: như lõi (về trang 1) và nạp lại số «Quá hạn (n)», số phòng còn thiếu hồ sơ. */
   reloadWithCounts(): void {
     this.search();
     this.loadCounts();
@@ -300,7 +300,7 @@ export class DeclarationComponent extends BaseMainModuleComponent<DeclarationIte
     });
   }
 
-  /** Số phòng đang ở chưa có hồ sơ khai báo. */
+  /** Số phòng còn thiếu hồ sơ khai báo (cùng tập với NA-31 của Đóng ngày). */
   get roomsWithoutRecord(): number { return this.counts?.roomsWithoutRecord ?? 0; }
 
   /** Giữ chỗ cho dải «N phòng chưa có hồ sơ»: chỉ khi người dùng có quyền xem lưới (mới có lượt nạp thẻ đếm) và thẻ đếm chưa về — về rồi thì hiện dải hoặc thu lại một lần, không chiếm chỗ thường trực (R7). */

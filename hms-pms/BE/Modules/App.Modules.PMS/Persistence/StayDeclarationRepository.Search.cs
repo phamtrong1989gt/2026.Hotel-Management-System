@@ -1,3 +1,4 @@
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Domain;
 using Microsoft.EntityFrameworkCore;
 using PTCore.Common;
@@ -79,19 +80,43 @@ public partial class StayDeclarationRepository
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một truy vấn dạng tập: phòng-đơn Checkin có giờ Check-in thực (trống thì giờ nhận) không muộn hơn <paramref name="checkedInBefore"/> mà KHÔNG có dòng hồ sơ <c>IsObsolete</c> false (R-07-04-18, 19, 24); không tính loại phòng «Không lưu trú» (R-07-01-52).</remarks>
-    public async Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutDeclarationAsync(DateTime checkedInBefore, CancellationToken ct = default)
+    /// <remarks>[Rule] Một truy vấn dạng tập; «đã gỡ trước khi nhận phòng» xét bằng <see cref="DeclarationRules.LeftBeforeArrival"/> sau khi đọc, trước khi gộp «gỡ rồi gán lại» (hai dòng của một khách) — cùng thứ tự với <see cref="DeclarationRefresher"/>.</remarks>
+    public async Task<List<StayGuestWithoutDeclaration>> FindGuestsWithoutDeclarationAsync(int? reservationId, DateTime checkedInBefore, DateTime stayedFrom, DateTime stayedToExclusive, CancellationToken ct = default)
     {
         var declarations = (await ScopedQueryAsync(ct)).AsNoTracking();
         var nonLodging = Other<RoomType>().Where(t => t.IsNonLodging);
-        var rows = await Other<ReservationRoom>()
-            .Where(r => r.Status == EReservationRoomStatus.Checkin
-                        && !nonLodging.Any(t => t.Id == r.RoomTypeId)
-                        && (r.ActualCheckInTime ?? r.CheckInTime) <= checkedInBefore
-                        && !declarations.Any(d => d.ReservationRoomId == r.Id && !d.IsObsolete))
-            .Select(r => new { r.Id, r.ReservationId, CheckInAt = r.ActualCheckInTime ?? r.CheckInTime })
-            .ToListAsync(ct);
-        return rows.Select(r => new StayRoomWithoutDeclaration(r.Id, r.ReservationId, r.CheckInAt)).OrderBy(x => x.ReservationId).ThenBy(x => x.ReservationRoomId).ToList();
+        var rooms = Other<ReservationRoom>().Where(r => !nonLodging.Any(t => t.Id == r.RoomTypeId)
+            && ((r.Status == EReservationRoomStatus.Checkin && (r.ActualCheckInTime ?? r.CheckInTime) <= checkedInBefore) || (r.Status == EReservationRoomStatus.Checkout && r.CheckOutTime >= stayedFrom && r.CheckInTime < stayedToExclusive)));
+        if (reservationId is { } id) rooms = rooms.Where(r => r.ReservationId == id);
+        var rows = await (
+            from room in rooms
+            join guest in Other<ReservationRoomCustomer>() on room.Id equals guest.ReservationRoomId
+            join customer in Other<Customer>() on guest.CustomerId equals customer.Id
+            where !customer.IsAnonymized
+                  && !declarations.Any(d => d.ReservationRoomId == room.Id && d.CustomerId == guest.CustomerId && (!d.IsObsolete || d.IsPersonalDataCleared || d.ErasureRequestedAt != null))
+            select new { RoomId = room.Id, guest.CustomerId, customer.NationalityId, guest.CheckInTime, guest.CheckOutTime, guest.CreatedDate, room.ActualCheckInTime, RoomCheckInTime = room.CheckInTime }).ToListAsync(ct);
+        return rows.Where(x => !DeclarationRules.LeftBeforeArrival(x.CheckInTime, x.CheckOutTime, x.CreatedDate, x.ActualCheckInTime))
+            .Select(x => new StayGuestWithoutDeclaration(x.RoomId, x.CustomerId, x.NationalityId, x.ActualCheckInTime ?? x.RoomCheckInTime)).Distinct().ToList();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một truy vấn dạng tập: phòng còn khách chưa rời thì loại ngay ở CSDL; phòng chỉ còn dòng khách đã rời thì đọc kèm các dòng đó để biết có ai từng lưu trú không.</remarks>
+    public async Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutGuestAsync(DateTime checkedInBefore, CancellationToken ct = default)
+    {
+        var declarations = (await ScopedQueryAsync(ct)).AsNoTracking();
+        var nonLodging = Other<RoomType>().Where(t => t.IsNonLodging);
+        var guests = Other<ReservationRoomCustomer>();
+        var rows = await (
+            from room in Other<ReservationRoom>()
+            where room.Status == EReservationRoomStatus.Checkin && !nonLodging.Any(t => t.Id == room.RoomTypeId) && (room.ActualCheckInTime ?? room.CheckInTime) <= checkedInBefore
+                  && !guests.Any(g => g.ReservationRoomId == room.Id && g.CheckOutTime == null)
+                  && !declarations.Any(d => d.ReservationRoomId == room.Id && d.CustomerId == null && (!d.IsObsolete || d.IsPersonalDataCleared || d.ErasureRequestedAt != null))
+            join line in guests on room.Id equals line.ReservationRoomId into lines
+            from guest in lines.DefaultIfEmpty()
+            select new { room.Id, room.CheckInTime, room.ActualCheckInTime, Guest = guest == null ? null : new { guest.CheckInTime, guest.CheckOutTime, guest.CreatedDate } }).ToListAsync(ct);
+        return rows.GroupBy(x => (x.Id, ArrivedAt: x.ActualCheckInTime ?? x.CheckInTime))
+            .Where(room => room.All(x => x.Guest is null || DeclarationRules.LeftBeforeArrival(x.Guest.CheckInTime, x.Guest.CheckOutTime, x.Guest.CreatedDate, x.ActualCheckInTime)))
+            .Select(room => new StayRoomWithoutDeclaration(room.Key.Id, room.Key.ArrivedAt)).ToList();
     }
 
     /// <summary>
@@ -110,6 +135,7 @@ public partial class StayDeclarationRepository
             query = query.Where(x => idList.Contains(x.Id));
         }
 
+        if (filter.ReservationId is { } reservationId) query = query.Where(x => x.ReservationId == reservationId);
         if (filter.Statuses is { Count: > 0 } statuses)
         {
             var statusList = statuses.Distinct().ToList();

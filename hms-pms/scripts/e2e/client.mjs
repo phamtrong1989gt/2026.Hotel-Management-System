@@ -7,7 +7,8 @@ import { makeGo, readCredFile } from '../ui-ops/session.mjs';
 
 // Giao diện và SSO chỉ biết API ở cổng 5701 ⇒ giữ nguyên địa chỉ, riêng trình duyệt này chuyển kết nối sang API thử. API dev ở 5701 không bị đụng tới.
 const API = 'https://localhost:5701/api';
-const REDIRECT = `--host-resolver-rules=MAP localhost:5701 localhost:${API_PORT}`;
+// `fePort`: giao diện dựng ở cổng khác (vd `ng serve --port 4910` khi máy chủ 4900 đang phát bản cũ) — trang vẫn mang địa chỉ `base` nên SSO và CORS không đổi.
+const redirect = (base, fePort) => `--host-resolver-rules=MAP localhost:5701 localhost:${API_PORT}${fePort ? `,MAP ${new URL(base).host} localhost:${fePort}` : ''}`;
 
 // `ng serve` tự nạp lại trang mỗi khi có tệp giao diện được lưu, làm lệnh đang gửi mất phản hồi giữa câu chuyện. Trình duyệt này nhận một kênh nạp lại GIẢ (mở mà không bao giờ báo gì); WebSocket khác giữ nguyên.
 const NO_LIVE_RELOAD = `(() => {
@@ -20,12 +21,13 @@ const NO_LIVE_RELOAD = `(() => {
   } });
 })()`;
 
-/** Hộp thoại hoặc menu đang mở. */
-const POPUP = 'mat-dialog-container, .mat-mdc-menu-panel';
+/** Hộp thoại, menu hoặc bảng nổi đang mở; `SEEN` đánh dấu cái đã mở TRƯỚC lần bấm (không đếm số: bảng nổi đóng cùng lúc hộp mới mở thì số không đổi). */
+const POPUP = 'mat-dialog-container, .mat-mdc-menu-panel, .g-popover';
+const SEEN = 'data-e2e-seen';
 
-/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, press, close }`. */
-export async function openClient({ app, base, prefix, out }) {
-  const br = await launchBrowser([REDIRECT]);
+/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, look, click, press, close }`. */
+export async function openClient({ app, base, prefix, out, fePort }) {
+  const br = await launchBrowser([redirect(base, fePort)]);
   process.on('exit', () => br.killNow());
   const c = await connectPage(br.wsUrl, 1440, 900);
   await c.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_LIVE_RELOAD });
@@ -64,26 +66,25 @@ export async function openClient({ app, base, prefix, out }) {
     await go(`${prefix}/${route}`, '#main', 2000);
     return look('#main', name, texts);
   };
-  /** Chờ phần tử cuối cùng khớp `selector` hiện đủ `texts` (tối đa 20 giây), chụp ảnh, trả về chữ đang hiện. `after` = số phần tử khớp đã có sẵn: chỉ đọc phần tử mở THÊM sau đó. */
-  const look = async (selector, name, texts, after = 0) => {
-    const read = () => c.fn((s, n) => ([...document.querySelectorAll(s)].slice(n).at(-1)?.innerText ?? '').replace(/\s+/g, ' '), selector, after);
+  /** Chờ phần tử cuối cùng khớp `selector` hiện đủ `texts` (tối đa 20 giây), chụp ảnh, trả về chữ đang hiện. */
+  const look = async (selector, name, texts) => {
+    const read = () => c.fn((s) => ([...document.querySelectorAll(s)].at(-1)?.innerText ?? '').replace(/\s+/g, ' '), selector);
     let text = await read();
     for (const end = Date.now() + 20_000; !texts.every((t) => text.includes(t)) && Date.now() < end; text = await read()) await sleep(500);
     const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
     fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(shot.data, 'base64'));
     return text;
   };
-  /** Bấm nút có nhãn `label` (ở dòng có chữ `row` nếu nêu; đang có hộp thoại thì tìm trong hộp trên cùng) rồi chờ hộp / menu vừa mở hiện đủ `texts`. Trả về chữ của nó, '' khi không thấy nút. */
-  const press = async (label, name, texts, row = '') => {
-    const before = await c.fn((s) => document.querySelectorAll(s).length, POPUP);
-    const pressed = await c.fn((wanted, inRow) => {
-      const root = [...document.querySelectorAll('mat-dialog-container')].at(-1) ?? document.querySelector('#main');
-      const scope = inRow ? [...root.querySelectorAll('tr')].find((tr) => tr.innerText.includes(inRow)) : root;
-      const button = [...(scope?.querySelectorAll('button, a') ?? [])].find((b) => b.offsetParent && [b.getAttribute('aria-label'), b.getAttribute('mattooltip'), b.innerText].some((t) => t?.includes(wanted)));
-      button?.click();
-      return !!button;
-    }, label, row);
-    return pressed ? look(POPUP, name, texts, before) : '';
-  };
-  return { call, screen, press, close: async () => { await br.close(); await sleep(200); } };
+  /** Bấm nút có nhãn `label` (ở dòng có chữ `row` nếu nêu; `label` rỗng = bấm vào chính dòng đó; đang có bảng nổi hoặc hộp thoại thì tìm trong bảng / hộp trên cùng). Trả về có thấy nút không. */
+  const click = (label, row = '') => c.fn((wanted, inRow, popup, seen) => {
+    document.querySelectorAll(popup).forEach((el) => el.setAttribute(seen, ''));
+    const root = document.querySelector('.g-popover') ?? [...document.querySelectorAll('mat-dialog-container')].at(-1) ?? document.querySelector('#main');
+    const scope = inRow ? [...root.querySelectorAll('tr')].find((tr) => tr.innerText.includes(inRow)) : root;
+    const button = !wanted ? scope?.querySelector('td:nth-child(3)') : [...(scope?.querySelectorAll('button, a') ?? [])].find((b) => b.offsetParent && [b.getAttribute('aria-label'), b.getAttribute('mattooltip'), b.innerText].some((t) => t?.includes(wanted)));
+    button?.click();
+    return !!button;
+  }, label, row, POPUP, SEEN);
+  /** Như `click`, rồi chờ hộp / menu VỪA mở hiện đủ `texts`. Trả về chữ của nó, '' khi không thấy nút. */
+  const press = async (label, name, texts, row = '') => (await click(label, row)) ? look(`:is(${POPUP}):not([${SEEN}])`, name, texts) : '';
+  return { call, screen, look, click, press, close: async () => { await br.close(); await sleep(200); } };
 }

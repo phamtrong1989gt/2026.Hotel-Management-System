@@ -1,0 +1,45 @@
+<!-- parts/today-work.component.html — nhãn bấm được của lõi (g-badge--btn, cùng kiểu nhãn «khách VIP») + g-popover; không biểu tượng đầu nhãn: ở 1366 cùng nhãn tạm giữ sẽ đẩy tên đơn xuống hai dòng. Hết việc ⇒ nhãn xanh, không bấm; đang nạp ⇒ khung xương cùng cao, không đẩy hàng tiêu đề. -->
+@switch (state()) {
+  @case ('loading') { <g-skeleton [class.is-invisible]="!wait().shown" [rows]="1" height="20px" [style.width.px]="112" /> }
+  @case ('error') {
+    <button type="button" class="g-badge g-badge--btn" [matTooltip]="'reservation.today.retryTip' | translate" (click)="retry.emit()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>{{ 'reservation.today.failed' | translate }}
+    </button>
+  }
+  @default {
+    @if (count() > 0) {
+      <button type="button" class="g-badge g-badge--btn" [ngClass]="tone()" [gPopover]="list" [gPopoverTitle]="heading()" gPopoverShowClose gPopoverWidth="min(92vw, 520px)">
+        {{ 'reservation.today.badge' | translate: { n: count() } }}<mat-icon aria-hidden="true">expand_more</mat-icon>
+      </button>
+    } @else if (work()) {
+      <span class="g-badge g-badge--success" [matTooltip]="'reservation.today.doneTip' | translate"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'reservation.today.done' | translate }}</span>
+    }
+  }
+}
+
+<ng-template #list let-popover>
+  <div class="g-stack g-stack--lg">
+    @for (g of groups(); track g.key) {
+      <section class="g-stack g-stack--sm" [attr.aria-labelledby]="'tw-' + g.key">
+        <h4 class="g-m-0 g-text--sm g-text--muted" [id]="'tw-' + g.key">{{ 'reservation.today.group.' + g.key | translate }}</h4>
+        <div class="g-stack g-stack--sm" role="list">
+          @for (row of g.rows; track row.item.kind + row.item.since) {
+            @if (!$first) { <mat-divider /> }
+            <div class="g-flex g-items-center g-gap-3" role="listitem" [attr.data-kind]="row.item.kind">
+              <mat-icon [class.g-text--error]="row.item.required" [class.g-text--warn]="!row.item.required" [style.flex-shrink]="0" aria-hidden="true">{{ row.icon }}</mat-icon>
+              <span class="g-stack g-flex-1">
+                <span class="g-text--strong">{{ row.title }}</span>
+                <span class="g-text--sm g-text--muted" [matTooltip]="row.fullRooms === row.detail ? '' : row.fullRooms" matTooltipClass="g-tooltip--multiline">{{ row.detail }}</span>
+              </span>
+              @if (row.item.allowed) {
+                <g-button type="outlined" size="sm" [icon]="row.actionIcon" [disabled]="locked()" [ariaLabel]="row.actionAria" (click)="popover.close(false); act.emit(row.item)">{{ row.action }}</g-button>
+              } @else {
+                <span class="g-text--xs g-text--muted">{{ 'reservation.today.noRight' | translate }}</span>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</ng-template>

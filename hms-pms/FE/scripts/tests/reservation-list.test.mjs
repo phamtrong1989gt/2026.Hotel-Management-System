@@ -76,11 +76,23 @@ test('Lối tắt: 6 mã khớp EReservationShortcut của BE (đợt #130 thêm
   for (const [name, id] of [['ArrivalToday', 1], ['DepartureToday', 2], ['InHouse', 3], ['OverdueHold', 4], ['Owing', 5], ['Unassigned', 6]]) assert.match(be, new RegExp(`${name} = ${id},`));
   assert.deepEqual(u.shortcutOptions(tVi).map((o) => o.name), ['Đến hôm nay', 'Đi hôm nay', 'In-house', 'Tạm giữ quá hạn', 'Còn nợ', 'Chưa xếp hôm nay']);
   for (const s of u.RESERVATION_SHORTCUTS) assert.ok(lookup(en, `reservation.list.shortcut.${s.key}`)?.trim(), `en shortcut.${s.key}`);
-  assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: true, folio: true }), 'checkIn', 'đến hôm nay ⇒ Check-in trước');
-  assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: false, folio: true }), 'collect', 'không quyền Check-in ⇒ còn nợ thì Thu tiền');
-  assert.equal(u.rowPrimary({ isArrivalToday: false, folioBalance: 0 }, { checkIn: true, folio: true }), 'view');
-  assert.equal(u.rowPrimary({ isArrivalToday: false, folioBalance: -100 }, { checkIn: true, folio: true }), 'view', 'khách đang dư không phải thu');
-  assert.equal(u.rowPrimary({ isArrivalToday: false, folioBalance: 100 }, { checkIn: true, folio: false }), 'view', 'thiếu quyền Folio ⇒ Xem');
+  assert.equal(u.rowPrimary({ status: BOOKED, isArrivalToday: true, folioBalance: 500 }, { checkIn: true, folio: true }), 'checkIn', 'đến hôm nay ⇒ Check-in trước');
+  assert.equal(u.rowPrimary({ status: BOOKED, isArrivalToday: true, folioBalance: 500 }, { checkIn: false, folio: true }), 'collect', 'không quyền Check-in ⇒ còn nợ thì Thu tiền');
+  assert.equal(u.rowPrimary({ status: CHECKIN, isArrivalToday: false, folioBalance: 0 }, { checkIn: true, folio: true }), 'view');
+  assert.equal(u.rowPrimary({ status: CHECKIN, isArrivalToday: false, folioBalance: -100 }, { checkIn: true, folio: true }), 'view', 'khách đang dư không phải thu');
+  assert.equal(u.rowPrimary({ status: CHECKIN, isArrivalToday: false, folioBalance: 100 }, { checkIn: true, folio: false }), 'view', 'thiếu quyền Folio ⇒ Xem');
+});
+
+test('Nút «Thu tiền» chỉ có ở đơn còn mở (decisions #187): đơn đã trả / huỷ / No-show hết phòng mà còn nợ thì là «Xem đơn», vì sổ đã đóng không nhận tiền', () => {
+  const all = { checkIn: true, folio: true };
+  const of = (status) => u.rowPrimary({ status, isArrivalToday: false, folioBalance: 500_000 }, all);
+  assert.deepEqual([BOOKED, CHECKIN].map(of), ['collect', 'collect'], 'đơn còn mở: vẫn «Thu tiền»');
+  assert.deepEqual([CHECKOUT, CANCEL, NOSHOW].map(of), ['view', 'view', 'view'], 'đơn đã đóng: «Xem đơn»');
+  for (const dict of [vi, en]) for (const key of ['checkIn', 'collect', 'view']) assert.ok(lookup(dict, `reservation.list.primary.${key}`)?.trim(), `nhãn primary.${key}`);
+  assert.match(ts(), /return rowPrimary\(row, \{/, 'màn đưa cả dòng (có trạng thái) vào hàm chọn nút');
+  assert.match(ts(), /if \(this\.primaryOf\(el\) === 'collect'\) this\.openFolio\(el\); else this\.openDetail\(el\);/, 'nút «Xem đơn» mở hộp đơn, không mở Folio');
+  assert.match(lookup(vi, 'reservation.helpBody'), /Thu tiền \(còn nợ, đơn chưa trả \/ huỷ hết phòng\)/);
+  assert.match(lookup(en, 'reservation.helpBody'), /Collect \(still owing, not every room checked out or cancelled\)/);
 });
 
 test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền phòng đã ghi) · Tổng tiền đã thu GIỮ DẤU «−» (tooltip cọc · công nợ) · Tổng (đậm, > 0 error / < 0 warn / 0 success / chưa phát sinh mờ) — số MÁY CHỦ; dải đầu hộp chi tiết cùng hàm', () => {

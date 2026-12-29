@@ -1626,7 +1626,7 @@
     "roomCount": "Rooms · Guests",
     "folioBalance": "Balance",
     "helpTitle": "How to use Reservations",
-    "helpBody": "• Open a booking: click its row. New booking: the «Add new» button.\n• Shortcuts (the round chips): click to filter, click again to clear; several at once show bookings matching any of them. «Today» means the hotel's system date.\n• Search: type in the box under a column header and press Enter. «Advanced filters» has a keyword box (2 characters or more) that searches booking code, booker, booking name, phone, email, online booking code, partner, room number and in-house guest name.\n• Folio balance: orange means the guest still owes; a negative green number means the guest is in credit (deposit / prepayment). The «Total collected» column is payments plus deposits less refunds, INCLUDING amounts booked as partner receivable (not yet paid) — hover to see the split.\n• The last button of a row follows the booking: Check-in (arriving today) · Collect (still owing) · View.\n• Clock next to the code: rooms on hold (orange when overdue).\n• One line per booking: scroll sideways for more columns; booking code, booker and Folio balance stay in place.\n• ⋮ menu: export to Excel, reload, clear filters, configure columns (show / hide columns).",
+    "helpBody": "• Open a booking: click its row. New booking: the «Add new» button.\n• Shortcuts (the round chips): click to filter, click again to clear; several at once show bookings matching any of them. «Today» means the hotel's system date.\n• Search: type in the box under a column header and press Enter. «Advanced filters» has a keyword box (2 characters or more) that searches booking code, booker, booking name, phone, email, online booking code, partner, room number and in-house guest name.\n• Folio balance: orange means the guest still owes; a negative green number means the guest is in credit (deposit / prepayment). The «Total collected» column is payments plus deposits less refunds, INCLUDING amounts booked as partner receivable (not yet paid) — hover to see the split.\n• The last button of a row follows the booking: Check-in (arriving today) · Collect (still owing, not every room checked out or cancelled) · View.\n• Clock next to the code: rooms on hold (orange when overdue).\n• One line per booking: scroll sideways for more columns; booking code, booker and Folio balance stay in place.\n• ⋮ menu: export to Excel, reload, clear filters, configure columns (show / hide columns).",
     "list": {
       "serviceTip": "Includes posted room charges {{room}}",
       "colToday": "Today",
@@ -1737,6 +1737,47 @@
       "loadFailed": "Could not check the rooms",
       "allOutRow": "Blocked only when every room leaves:",
       "allOutNote": "All rooms are selected: {{reason}}. Settle it in Folio, or untick one room."
+    },
+    "today": {
+      "badge": "Today: {{n}} to do",
+      "done": "Today: all done",
+      "doneTip": "No room left to check in, check out, charge tonight or settle, no guest missing and no stay left to declare today",
+      "failed": "Today: not loaded",
+      "openFailed": "Could not load the rooms of this task, or someone has just done it. Reload the booking",
+      "retryTip": "Click to reload today's tasks",
+      "heading": "Today's tasks · {{day}}",
+      "group": {
+        "must": "Required before Night Audit",
+        "should": "Recommended"
+      },
+      "kind": {
+        "overdue": "Overdue check-out since {{day}}",
+        "checkOut": "Due out today",
+        "notArrived": "Arrival date {{day}} passed, guest not arrived",
+        "roomCharge": "Room charge for {{day}} not posted",
+        "assign": "Arriving today, no room assigned",
+        "guestArriving": "Arriving today, no guest entered",
+        "checkIn": "Arriving today, not checked in",
+        "guestStaying": "In-house with no guest entered",
+        "hold": "Hold expired at {{at}}",
+        "unsettled": "Checked out or cancelled with a balance due",
+        "unsettledCredit": "Checked out or cancelled with a guest credit",
+        "declaration": "Stay not declared yet",
+        "declarationDue": "Declare stay before {{at}}",
+        "declarationLate": "Stay declaration overdue since {{at}}"
+      },
+      "postRoom": "Post room charge",
+      "declare": "Declare",
+      "guestCount": "{{n}} guests",
+      "needsRefresh": "press “Refresh data” first",
+      "due": "{{v}} outstanding",
+      "credit": "{{v}} in credit",
+      "reopenHint": "undo to reopen the folio",
+      "closedEarlier": "closed on an earlier day, cannot be undone",
+      "holdHint": "Confirm the booking or extend the hold",
+      "typeCount": "{{n}} × {{type}}",
+      "moreRooms": "{{rooms}} and {{n}} more rooms",
+      "noRight": "No permission"
     }
   }
 }

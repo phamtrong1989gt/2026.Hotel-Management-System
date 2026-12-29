@@ -20,6 +20,7 @@ tables:
   - sql-table/ReservationRoom.sql | chi-doc
   - sql-table/ReservationRoomCustomer.sql | chi-doc
   - sql-table/Room.sql | chi-doc
+  - sql-table/RoomType.sql | chi-doc
   - sql-table/StayDeclarationSetting.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 ---
@@ -52,6 +53,7 @@ Module #37/48 · lớp L8 · loại 🔁 · luồng ✅ (mọi chức năng đã
 - sql-table/ReservationRoom.sql
 - sql-table/ReservationRoomCustomer.sql
 - sql-table/Room.sql
+- sql-table/RoomType.sql
 - sql-table/StayDeclarationSetting.sql
 - sql-table/TimeSystem.sql
 

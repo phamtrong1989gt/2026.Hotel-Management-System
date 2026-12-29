@@ -3,6 +3,10 @@ using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Extensions.Caching.Memory;
+using Moq;
+using PTCore.Modules.Category.Domain;
+using PTCore.Modules.Category.Persistence;
+using System.Linq.Expressions;
 
 namespace App.Tests.PMS.Modules.Reservation;
 
@@ -23,8 +27,19 @@ public static class ReservationDetailFactory
         var reservations = new ReservationRepository(db, cache, hotel);
         return new ReservationDetailService(
             new ListLogger<ReservationDetailService>(), reservations, new ReservationRoomRepository(db, cache, hotel), new ReservationRoomPriceRepository(db, cache, hotel),
-            new RoomRepository(db, cache, hotel), new RoomMoveHistoryRepository(db, cache, hotel), new BatchOperationRepository(db, cache, hotel), new BatchOperationItemRepository(db, cache),
+            new ReservationRoomCustomerRepository(db, cache, hotel), new RoomRepository(db, cache, hotel), new RoomMoveHistoryRepository(db, cache, hotel), new BatchOperationRepository(db, cache, hotel), new BatchOperationItemRepository(db, cache),
             reservations, new ReservationLogRepository(db, cache), r.BalanceView, new FolioTransactionView(new TransactionRepository(db, cache, hotel)),
-            new TimeSystemView(new TimeSystemRepository(db, cache, hotel), hotel), new NoOpUserMappingService(), new RoomTypeRepository(db, cache, hotel));
+            new TimeSystemView(new TimeSystemRepository(db, cache, hotel), hotel), new NoOpUserMappingService(),
+            new StayDeclarationDueView(new StayDeclarationRepository(db, cache, hotel), new StayDeclarationSettingRepository(db, cache, hotel), Nationalities()), new RoomTypeRepository(db, cache, hotel));
+    }
+
+    /// <summary>Hàm làm gì: danh mục quốc tịch của lõi (bản giả): Id 1 = Việt Nam, Id 2 = Hoa Kỳ. Tham số: không. Trả về: repository. Tác dụng phụ: không.</summary>
+    /// <returns>Repository giả.</returns>
+    public static INationalityRepository Nationalities()
+    {
+        var mock = new Mock<INationalityRepository>();
+        mock.Setup(x => x.GetAllAsync(It.IsAny<Expression<Func<Nationality, bool>>>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
+            .ReturnsAsync([new Nationality { Id = 1, Code = "VN", Name = "Việt Nam", IsMainCurrency = true }, new Nationality { Id = 2, Code = "US", Name = "Hoa Kỳ" }]);
+        return mock.Object;
     }
 }

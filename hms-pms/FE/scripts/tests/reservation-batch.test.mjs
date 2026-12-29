@@ -215,7 +215,7 @@ test('Hộp đơn: ô chọn theo batchSelectable + toggleBatch; nút lô theo b
   assert.match(ts, /toggleSelection\(this\.batchSelected, room\.id, this\.maxRooms\)/, 'trần CF-10 đọc từ GetFormContext');
   assert.match(ts, /get batchLogAllowed\(\): boolean \{ return !this\.hotelChanged && this\.can\('BatchLog'\); \}/);
   assert.match(ts, /openBatchResult\(entry: \{ batchId: number; op: number \}\): void \{\s*if \(!this\.batchLogAllowed\) return;/, 'mở kết quả lô kiểm quyền BatchLog');
-  assert.match(ts, /openBatch\(op: BatchOp\): void \{\s*const known = \[\.\.\.this\.knownRooms\.values\(\)\];\s*const roomIds = eligibleIds\(op, known, this\.batchSelected\);\s*if \(!this\.batchOpVisible\(op\) \|\| roomIds\.length === 0\) return;/);
+  assert.match(ts, /openBatch\(op: BatchOp\): void \{ this\.openBatchFor\(op, \[\.\.\.this\.batchSelected\]\); \}\s*openBatchFor\(op: BatchOp, ids: readonly number\[\]\): void \{\s*const known = \[\.\.\.this\.knownRooms\.values\(\)\];\s*const roomIds = eligibleIds\(op, known, new Set\(ids\)\);\s*if \(!this\.batchOpVisible\(op\) \|\| roomIds\.length === 0\) return;/);
 });
 
 test('Hộp lô: gửi qua RequestIntent (intentOf + write) — mã giữ khi mất phản hồi; nút Chạy khoá theo runBlock; gửi ĐÚNG thân đã xem trước', () => {

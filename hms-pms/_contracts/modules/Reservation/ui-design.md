@@ -8,6 +8,102 @@
 
 ---
 
+## v5 — «Hôm nay: n việc» trên hộp chi tiết đơn (bản mẫu 2026-12-28 — DEV ĐÃ CHỐT và ĐÃ ÁP vào màn thật cùng ngày)
+
+### v5.1 Yêu cầu của dev (tích luỹ)
+| # | Yêu cầu | Nguồn / vòng | Trạng thái |
+|---|---|---|---|
+| 1 | Mở một đơn thì biết ngay hôm nay đơn đó phải xử lý gì, phải ghi tiền gì | 2026-12-28, vòng 0 | đạt ở bản mẫu |
+| 2 | Dựng bản mẫu nút «Hôm nay: n việc» để xem | 2026-12-28 («ok dựng bản mẫu…») | đạt — xem v5.7 |
+| 3 | Chốt theo mặc định, nối vào màn thật | 2026-12-28 («chốt theo mặc định, nối vào màn thật đi») | đạt — xem v5.8 |
+| 4 | Thêm loại việc «còn nợ sau khi trả phòng» | 2026-12-28 («thêm loại việc … luôn đi») | đạt — xem v5.9 |
+| 5 | Đưa khai báo lưu trú vào nhãn | 2026-12-29 («đưa khai báo lưu trú vào nhãn «Hôm nay» luôn đi») | đạt — xem v5.10 |
+
+### v5.2 Người dùng và việc chính
+Lễ tân mở đơn tại quầy, nhất là ca tối trước khi Đóng ngày. Việc: biết đơn còn thiếu bước nào và làm luôn, không phải đọc từng dòng phòng, từng cột tiền. Lỗi hay gặp: quên ghi tiền đêm, quên Check-out phòng đến hạn, tới lúc Đóng ngày bị chặn mới đi tìm.
+
+### v5.3 Sơ đồ khối (thứ tự đọc = thứ tự Tab)
+- **Nhãn** (`g-badge g-badge--btn`) đứng ngay sau tên đơn ở khe `title-suffix`, trước «Tạm giữ» và «Ngày HT». Màu theo việc nặng nhất: đỏ = còn việc chặn Đóng ngày · cam = chỉ còn việc nên làm · xanh «Hôm nay: đã xong» (không bấm). Không biểu tượng đầu nhãn: ở 1366 đi cùng nhãn tạm giữ thì tên đơn bị xuống hai dòng.
+- **Bảng nổi** (`gPopover`, 520px): tiêu đề «Việc hôm nay · T2 28/12/2026» → nhóm «Phải xong trước khi Đóng ngày» → nhóm «Nên làm»; nhóm rỗng không vẽ. Mỗi dòng: biểu tượng · tên việc + phòng (và tiền) · một nút. Hơn 4 phòng thì ghi «và n phòng khác», tên đủ ở chú giải.
+- **Bấm nút:** bảng nổi đóng, mở hộp thao tác đang có. Khối không ghi gì, không có luồng mới.
+- Trạng thái: đang tải (khung xương giữ chỗ, theo cổng chống nháy) · lỗi («Hôm nay: chưa tải được», bấm để tải lại) · đơn chưa tới ngày nhận hoặc đã kết thúc (không vẽ) · không có quyền (vẫn thấy việc, chỗ nút ghi «Không có quyền»).
+- Ví dụ doc-v3: `popover/popover-basic`, `badge/badge-basic`, `lists/lists-meta-list`.
+
+| Việc (thứ tự hiện) | Điều kiện | Nhóm | Nút |
+|---|---|---|---|
+| Quá hạn trả từ … | In-house, ngày trả trước ngày hệ thống (NA-02) | phải xong | Check-out |
+| Đến hạn trả hôm nay | In-house, ngày trả bằng ngày hệ thống (NA-02) | phải xong | Check-out |
+| Quá ngày nhận …, khách chưa đến | Booked, ngày nhận trước ngày hệ thống (NA-03) | phải xong | Khách không đến |
+| Chưa ghi tiền đêm … | In-house thuê ngày, chưa ghi tiền phòng đêm nay (NA-06) | phải xong | Ghi tiền phòng |
+| Khách đến hôm nay, chưa xếp phòng / chưa nhập khách / chưa Check-in | Booked, ngày nhận bằng ngày hệ thống (NA-03); mỗi phòng chỉ hiện bước kế tiếp | phải xong | Xếp phòng / Khách mới / Check-in |
+| Đang ở nhưng chưa nhập khách | In-house, chưa có khách nào | nên làm | Khách mới |
+| Quá hạn giữ phòng lúc … | đơn tạm giữ quá hạn (NA-04, cảnh báo) | nên làm | Sửa đơn |
+| Đã trả hoặc huỷ phòng, còn nợ / còn dư tiền khách | phòng đã trả, huỷ, No-show mà sổ chưa về 0 (NA-07, NA-19) | phải xong (cuối nhóm) | Hoàn tác / Mở Folio |
+
+### v5.4 SRS ↔ bản mẫu ↔ màn thật (chỉ chỗ KHÁC)
+| Điểm | SRS / đặc tả | Màn thật | Bản mẫu | Loại |
+|---|---|---|---|---|
+| Danh sách việc hôm nay của một đơn | F-06-01 không có | nhãn + bảng nổi (từ v5.8) | nhãn + bảng nổi | MỚI — đã thành R-06-01-30 |
+| Điều kiện «phải xong» | F-06-07 (NA-02, NA-03), F-08-06 và F-08-09 (NA-06) kiểm cho cả khách sạn lúc Đóng ngày | chỉ biết khi Đóng ngày | cùng điều kiện, xét cho một đơn | khớp; máy chủ dùng CHUNG điều kiện |
+| Nhãn «Ghi tiền phòng» | Folio gọi «Tiền phòng» | nút «Ghi tiền phòng» mở hộp «Tiền phòng» của Folio | «Ghi tiền phòng» | đã chốt |
+| Không vẽ lại | | hàng lọc bảng phòng, ba tab còn lại, cột phải đầy đủ | rút gọn làm nền | giữ nguyên màn thật |
+
+### v5.5 Lệch luật lõi — CHỜ DEV DUYỆT
+Không có. Khối chỉ dùng lớp và control của lõi, không SCSS riêng.
+
+### v5.6 Điểm cần dev quyết — dev CHỐT 2026-12-28 cả năm điểm theo mặc định
+| Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
+|---|---|---|
+| UI-v5-1 | Nhãn đỏ khi còn việc chặn Đóng ngày | Cam cả ngày, chỉ đỏ khi quá hạn: đỡ gắt vì đơn In-house nào chưa ghi tiền đêm cũng đỏ từ sáng, nhưng tối dễ bỏ sót |
+| UI-v5-2 | n đếm theo loại việc (20 phòng chưa ghi tiền = 1 việc, một nút ghi cả lượt) | Đếm theo phòng: đoàn lớn ra số to, không cho biết phải bấm mấy lần |
+| UI-v5-3 | Phòng khách đến chỉ hiện bước kế tiếp | Hiện đủ các bước: một phòng ra ba dòng |
+| UI-v5-4 | Người không có quyền vẫn thấy việc, ghi «Không có quyền» | Ẩn việc đó: gọn hơn, nhưng số việc khác nhau giữa hai người |
+| UI-v5-5 | Chưa đưa «chưa khai báo lưu trú» (NA-31) vào | Thêm vào nhóm «Nên làm»: cần nối với module Declaration — dev CHỌN phương án này 2026-12-29 (v5.10) |
+
+### v5.7 Bản mẫu (module sample)
+- **Mở xem:** `/sample/reservation-today-work` (không cần đăng nhập; chọn ca ở chân màn hoặc `?state=<ca>`). Bấm nút ở một việc thì đơn giả đổi theo và nhãn đếm lại.
+- Ca: `busy` nhiều việc · `one` một việc · `soft` chỉ còn việc nên làm · `late` có việc quá hạn · `owe` đã trả hết phòng còn nợ · `credit` đã trả hết phòng còn dư · `group` đoàn 32 phòng · `viewer` không có quyền ghi tiền · `done` đã xong hết · `future` chưa tới ngày nhận · `loading` · `fail`.
+- Khối: `FE/src/app/features/main/reservation/detail/parts/today-work.{component.ts,component.html,util.ts}`. Chữ: khối `reservation.today` trong i18n của module. Số tiền, phòng, khách là GIẢ.
+- Đã kiểm 2026-12-28: `ngc --noEmit` 0 lỗi; `fe-layout-lint` 0 lỗi; `check:i18n` đạt; test `reservation-*` đạt 686, có 5 ca mới ở `reservation-today-work.test.mjs`; `ui-snap` mã 0, 0 vấn đề ở 1366 và 1920. Ảnh: `.local/ui-snap/20261228-viec-hom-nay-7a · 7b · 7c` (ngoài git), thao tác «Ghi tiền phòng» ở `6d`, ca `one` `soft` `viewer` ở `6b`.
+- **Chưa kiểm:** thứ tự Tab và bàn phím trong bảng nổi; giao diện tiếng Anh; chụp trong khung app có đăng nhập.
+- **chốt UI: 2026-12-28 — dev: «chốt theo mặc định, nối vào màn thật đi»**
+
+### v5.8 Áp vào màn thật (2026-12-28, decisions #185)
+| Phần | Làm |
+|---|---|
+| Dữ liệu | `GetTodayWork` nạp cùng lượt với cả hộp, vẽ một lần; lỗi riêng ⇒ «Hôm nay: chưa tải được», bấm chỉ tải lại phần này; ghi xong thao tác nào thì nạp lại cùng hộp |
+| Một phòng | về tab Phòng, chọn đúng phòng, mở hộp Check-out · Khách không đến · Xếp phòng · Khách mới · Check-in |
+| Từ hai phòng | Check-out, Check-in, Khách không đến: hộp hàng loạt với đúng các phòng của việc; xếp phòng: Gợi ý xếp phòng; nhập khách: từng phòng. Không có quyền lô ⇒ từng phòng |
+| Phòng ngoài trang lưới đang xem | đọc lại từ máy chủ trước khi mở (đọc đủ trang với đơn trên 100 phòng); phòng không còn ở trạng thái làm được (người khác vừa làm xong) hoặc đọc lỗi ⇒ báo «Hãy tải lại đơn», không im lặng |
+| Chữ «đã xong» | chú giải chỉ nói về phòng, khách, tiền đêm, từ v5.10 thêm khai báo lưu trú; kiểm Folio, trùng phòng xem ở màn Đóng ngày |
+| Ghi tiền phòng | hộp «Tiền phòng» của Folio cho cả đơn, quyền `Folio/PostRoomCharge` |
+| Khoá | đang Sửa giá hoặc một hộp đang chờ mở ⇒ các nút trong bảng nổi khoá; đổi khách sạn ⇒ không vẽ nhãn |
+
+Mã: `detail/reservation-today-work.ts` (lớp tách của hộp), khối hiển thị giữ nguyên ở `detail/parts/`.
+
+### v5.9 Việc «còn nợ sau khi trả phòng» (2026-12-28, decisions #186)
+| Phần | Làm |
+|---|---|
+| Tên và tiền | «Đã trả hoặc huỷ phòng, còn nợ» · «P.305 · còn thiếu 1.200.000 · hoàn tác để mở lại sổ»; hết nợ mà còn dư: «Đã trả hoặc huỷ phòng, còn dư tiền khách» · «còn dư 350.000» |
+| Vì sao nút «Hoàn tác» | sổ của phòng đã trả / huỷ không nhận tiền nữa, máy chủ từ chối; bản đầu ghi «Thu tiền» là ngõ cụt nên bỏ. Hoàn tác xong phòng về In-house / Booked, sổ mở lại, nhãn nêu việc kế tiếp |
+| Sổ quỹ chung | chỉ tính khi cả đơn đã đóng; ghi «Sổ quỹ chung» đứng trước tên phòng |
+| Phòng đóng từ hôm trước | không hoàn tác được nữa: ghi «đóng từ hôm trước, không hoàn tác được», nút «Mở Folio» (mở Folio của phòng đó) |
+| Bấm «Hoàn tác» | đọc lại phòng rồi mở hộp Hoàn tác (phòng đầu tiên có quyền); người khác vừa hoàn tác thì báo tải lại đơn. Chỉ sổ quỹ chung chưa về 0 mà nhiều phòng cùng đóng hôm nay: nút «Mở Folio» |
+| Đơn chỉ xem | nút này vẫn bấm được (quyền `UndoCheckOut` / `UndoCancel`, mở Folio thì `Folio/Index`); các nút Folio khác của hộp vẫn ẩn như cũ |
+
+### v5.10 Việc «khai báo lưu trú» (2026-12-29, decisions #188)
+| Phần | Làm |
+|---|---|
+| Tiêu đề | quá hạn: «Quá hạn khai báo lưu trú từ 23:00 27/12»; còn hạn: «Khai báo lưu trú trước 23:00 28/12»; chưa rõ hạn (không rõ quốc tịch): «Chưa khai báo lưu trú». Mốc khác năm của ngày hệ thống thì ghi đủ năm (mọi loại việc) |
+| Dòng dưới | «P.201, P.203 · 2 khách»; có khách chưa có hồ sơ thì thêm «bấm «Làm mới dữ liệu» trước» (đúng tên nút của màn Khai báo; màn đó chưa hiện khách này nên phải chỉ đường). Không họ tên, không số giấy tờ |
+| Nhóm | «Nên làm»: Đóng ngày chỉ cảnh báo, không chặn. Phòng đang ở chưa nhập khách chỉ nêu ở «Đang ở nhưng chưa nhập khách» |
+| Nút «Khai báo» | mở màn Khai báo lưu trú ở tab mới, ô tìm điền sẵn mã đơn; đơn chỉ xem vẫn bấm được (quyền `Declaration/Index`) |
+| Quay về tab của đơn | nhãn tự đọc lại, giữ chữ cũ tới khi có kết quả; đọc lỗi thì giữ nguyên |
+
+Ảnh bản mẫu: `.local/ui-snap/20261229-khaibao-busy`, `20261229-khaibao-late` (ngoài git).
+
+---
+
 ## v4 — Phụ phí đến sớm / về muộn thu tại chỗ (bản mẫu 2026-12-13 — DEV ĐÃ CHỐT và ĐÃ ÁP vào màn thật cùng ngày)
 
 ### v4.1 Yêu cầu của dev (tích luỹ)
@@ -510,7 +606,7 @@ Kết luận: **KHỚP** (bản mẫu = màn thật) · **CÓ DUYỆT** (lệch 
 | Lưu trú + phòng · khách | ngày nhận / trả | như thật | như mẫu | KHỚP |
 | Tiền | — | một cột «Số dư Folio» + «DV x · Đã thu y» (y dương); tooltip «gồm tiền phòng đã ghi» và «gồm cọc · công nợ đối tác» (cọc, công nợ cũng dương) | ba cột; «Tổng tiền đã thu» giữ dấu sổ (âm, #94.6) | THEO V3-3 — đổi dấu CHỈ trên màn; tệp Excel xuất giữ dấu sổ |
 | Nguồn ĐP, ghi chú, kiểu thuê, người tạo / sửa | có cột | cột ẩn của màn thật không khai trong mẫu | cột ẩn | CÓ DUYỆT (UI-06-01-5) |
-| Nút dòng | Cập nhật + Giao dịch thanh toán | MỘT nút theo tình huống (Check-in / Thu tiền / Xem); bấm dòng mở đơn | như mẫu — màn thật KHÔNG có ⋮ ở dòng (#94.4) | CÓ DUYỆT (#94.2) |
+| Nút dòng | Cập nhật + Giao dịch thanh toán | MỘT nút theo tình huống (Check-in / Thu tiền / Xem; «Thu tiền» chỉ ở đơn còn mở — #187); bấm dòng mở đơn | như mẫu — màn thật KHÔNG có ⋮ ở dòng (#94.4) | CÓ DUYỆT (#94.2, #187) |
 | Phân trang 20 / 50 / 100 | DC-14 | như SRS | như mẫu | KHỚP |
 
 **M2 Chi tiết đơn**

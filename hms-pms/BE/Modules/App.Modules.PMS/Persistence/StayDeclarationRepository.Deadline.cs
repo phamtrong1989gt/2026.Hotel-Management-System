@@ -68,6 +68,18 @@ public partial class StayDeclarationRepository
             await query.CountAsync(y => y.Deadline == null, ct));
     }
 
+    /// <inheritdoc />
+    public async Task<List<StayDeclarationDueRow>> ListDueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(deadline);
+        var rows = await WithDeadline(await FilteredAsync(filter, ct), deadline)
+            .Where(y => !y.Exempt)
+            .Select(y => new { y.Row.ReservationRoomId, HasGuest = y.Row.CustomerId != null, y.Deadline })
+            .ToListAsync(ct);
+        return rows.ConvertAll(x => new StayDeclarationDueRow(x.ReservationRoomId, x.HasGuest, true, x.Deadline));
+    }
+
     /// <summary>
     /// Hàm làm gì: chiếu hồ sơ kèm hạn tính tại CSDL. Việt Nam: phút-trong-ngày của mốc ≤ giờ hạn ⇒ cùng ngày lúc giờ hạn, ngược lại hôm sau lúc giờ hạn sáng; nước ngoài: mốc + số giờ; dòng thiếu khách: hạn sớm hơn;
     /// quốc tịch ngoài hai danh sách hoặc mốc trống ⇒ chưa xác định. Miễn quá hạn: tick không giấy tờ + mã thiếu đúng <c>THIEU_GIAY_TO</c> + phòng-đơn Checkout. Tham số: truy vấn đã lọc; tham số hạn. Trả về: truy vấn chiếu. Tác dụng phụ: không.

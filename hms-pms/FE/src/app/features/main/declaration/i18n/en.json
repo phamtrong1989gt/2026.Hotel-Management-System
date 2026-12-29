@@ -281,7 +281,6 @@
       "remaining": "{{h}} h {{m}} min left",
       "undetermined": "Deadline unknown",
       "computedAt": "Computed at {{time}}",
-      "roomsWithoutRecord": "Occupied rooms without a record: {{n}}",
       "openRefresh": "Open Refresh data",
       "emptyOverdue": "No overdue records.",
       "showAll": "Show all undeclared",
@@ -358,7 +357,7 @@
     },
     "merged": {
       "policeList": "Police guest list",
-      "missingRooms": "{{n}} occupied rooms have no declaration record.",
+      "missingRooms": "{{n}} rooms have missing declaration records.",
       "refreshShort": "Refresh",
       "refreshHint": "Refreshes the arrival dates being filtered; without a date filter, the last 31 days",
       "overdue": "Overdue ({{n}})",

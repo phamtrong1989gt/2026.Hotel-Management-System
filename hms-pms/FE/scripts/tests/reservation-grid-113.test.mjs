@@ -257,11 +257,11 @@ test('D12 (hành vi): LoadGate của lưới nối `markForCheck` (đổi do h�
   const spy = (name) => ({ dispose: () => log.push(name), unsubscribe: () => log.push(name) });
   const x = detailBox(mods, ['ngOnDestroy('], {
     destroyed: false, subscriptions: [spy('sub')], priceSubs: spy('priceSubs'), loadGate: spy('loadGate'), gridGate: spy('gridGate'), batchModelSub: spy('batchModelSub'),
-    unbindGrid: () => log.push('unbindGrid'), guestsGate: spy('guestsGate'), guestsReloadGate: spy('guestsReloadGate'), cancelOpening: () => log.push('cancelOpening'),
+    unbindGrid: () => log.push('unbindGrid'), guestsGate: spy('guestsGate'), guestsReloadGate: spy('guestsReloadGate'), cancelOpening: () => log.push('cancelOpening'), today: spy('today'),
   });
   x.ngOnDestroy();
   assert.equal(x.destroyed, true);
-  for (const name of ['sub', 'priceSubs', 'loadGate', 'gridGate', 'batchModelSub', 'unbindGrid', 'guestsGate', 'guestsReloadGate', 'cancelOpening']) assert.ok(log.includes(name), `ngOnDestroy phải gỡ ${name}`);
+  for (const name of ['sub', 'priceSubs', 'loadGate', 'gridGate', 'batchModelSub', 'unbindGrid', 'guestsGate', 'guestsReloadGate', 'cancelOpening', 'today']) assert.ok(log.includes(name), `ngOnDestroy phải gỡ ${name}`);
 });
 
 /** `loadRooms` THẬT: `loadAll` giả giữ hàm nhận kết quả để test cho phản hồi theo ý. */
