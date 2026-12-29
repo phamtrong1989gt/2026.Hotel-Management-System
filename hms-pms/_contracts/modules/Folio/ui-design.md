@@ -1023,7 +1023,7 @@ T1  Folio        TAB DỌC liền khối với panel          «P.103 · Folio 1
 **Khối và control (thứ tự DOM = thứ tự Tab)**
 | # | Khối | Phần tử | Control (tên thật) | Tham số | Nhãn VI / khoá | Ghi chú | Nguồn |
 |---|---|---|---|---|---|---|---|
-| 1 | Đầu hộp | Tiêu đề | `g-dialog-header [title]` | `icon="receipt_long"` | `folio.main.title` «Folio · {ref} · {name}» | giữ | F-08-01 M1 |
+| 1 | Đầu hộp | Tiêu đề | `g-dialog-header [title]` | `icon="receipt_long"` | `folioMainTitle` «Folio · {ref} · {name}», phần nào trống thì bỏ cả dấu ngăn | giữ | F-08-01 M1 |
 | 2 | Đầu hộp | Người đặt + nhãn tự chuyển sổ | slot `[title-suffix]` của `g-dialog-header` (ui/dialogs 2.8.0) | `span.g-text--muted` + `.g-badge.g-badge--info` | `folio.main.orderer` · `folio.main.autoMove` | bỏ hàng `<p>` riêng ⇒ lấy lại ≈ 40 px (E4: «đầu hộp tối đa hai dòng, bỏ dòng phụ») | E4 · U4 |
 | 3 | Đầu hộp | Làm mới | `[actions]` `out: true`, `loading`, `readSafe` | tooltip «Làm mới · tự cập nhật mỗi {n} giây · lần cuối {HH:mm:ss}» | `folio.refresh` (+ `folio.refreshTip` mới) | giờ cập nhật nằm trong tooltip — KHÔNG dòng chữ trong luồng (U9) | R-08-01-15 · U9 · HeaderAction.loading (2.37) |
 | 4 | Đầu hộp | In phiếu | `[actions]` `out: true`, `icon: 'print'`, `readSafe`, `show: receiptRoleOk` | nhãn chữ | `folio.btn.receipt` | chuyển từ thanh công cụ lên đầu hộp: thao tác cấp ĐƠN, chỉ đọc, luôn mở (F-08-01 «In phiếu luôn mở») | decisions #35 · UI-08-01-5 |

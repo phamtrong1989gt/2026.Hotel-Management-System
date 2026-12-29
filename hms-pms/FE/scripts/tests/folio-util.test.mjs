@@ -508,6 +508,13 @@ test('Tông pill trạng thái phòng-đơn; bảng đang lọc khi một trong 
   assert.equal(u.txFilterActive({ dateTo: '2026-12-01' }, ALL), true);
 });
 
+test('tiêu đề màn Folio: phần nào trống thì bỏ luôn dấu ngăn của phần đó', () => {
+  const tr = (key) => ({ 'folio.title': 'Folio' })[key] ?? key;
+  assert.equal(u.folioMainTitle({ bookingReference: 'BK-1', bookingName: 'Đoàn Sao Việt' }, tr), 'Folio · BK-1 · Đoàn Sao Việt');
+  for (const bookingName of [null, undefined, '', '  ']) assert.equal(u.folioMainTitle({ bookingReference: 'BK-1', bookingName }, tr), 'Folio · BK-1');
+  assert.equal(u.folioMainTitle(null, tr), 'Folio', 'đang nạp: chưa có đơn');
+});
+
 test('vòng 4 R4-4 / R4-8 / R4-9 / R4-1: helper tiền MỘT chỗ (lõi formatMoneyVi) · nhãn phòng-đơn không chữ cứng · trang đích của hộp ghi · khoá ghi ở bill Đã huỷ', () => {
   assert.equal(u.folioMoney(2000000), '2.000.000');
   assert.equal(u.folioMoney(-2000000), '-2.000.000');

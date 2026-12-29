@@ -80,7 +80,6 @@
     "dateFrom": "Từ ngày",
     "dateTo": "Đến ngày",
     "main": {
-      "title": "Folio · {{ref}} · {{name}}",
       "autoMove": "Tự chuyển ghi sang sổ quỹ chung",
       "delay": "Ngày hệ thống {{date}} đang trễ {{days}} ngày so với hôm nay.",
       "folio": "Folio {{code}}",

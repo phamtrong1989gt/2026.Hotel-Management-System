@@ -23,7 +23,7 @@ import {
   FolioCardDTO, FolioOverviewDTO, FolioServiceTypeTotalDTO, FolioTransactionDTO, FolioTransactionPageDTO,
 } from '../../../main/folio/folio.model';
 import {
-  ActionState, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, billWriteAction, buildTabs, delayVisible, folioDate, folioMoney,
+  ActionState, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, billWriteAction, buildTabs, delayVisible, folioDate, folioMainTitle, folioMoney,
   roomStatusTone, rowSelectable, selectedRows, selectionAction, toggleAllSelected, toggleSelected, writeAction,
   orderCharges,
 } from '../../../main/folio/folio.util';
@@ -203,8 +203,7 @@ export class FolioMainScreenComponent implements OnInit {
   // ───────────────────────────── Hiển thị (cùng tên với màn thật) ─────────────────────────────
 
   get titleText(): string {
-    if (!this.overview) return this.translate.instant('folio.title');
-    return this.translate.instant('folio.main.title', { ref: this.overview?.bookingReference ?? '', name: this.overview?.bookingName ?? '' }); }
+    return folioMainTitle(this.overview, (key) => this.translate.instant(key)); }
   money(value: number | null | undefined): string { return folioMoney(value); }
   /** Tên tông của số dư (error / warn / success — R-08-01-12) để ghép lớp `fo-bi--…`, `g-status--…`. */
   toneName(balance: number): string { return balanceTone(balance); }

@@ -80,7 +80,6 @@
     "dateFrom": "From date",
     "dateTo": "To date",
     "main": {
-      "title": "Folio · {{ref}} · {{name}}",
       "autoMove": "Auto-moves postings to the shared ledger",
       "delay": "The system date {{date}} is {{days}} days behind today.",
       "folio": "Folio {{code}}",

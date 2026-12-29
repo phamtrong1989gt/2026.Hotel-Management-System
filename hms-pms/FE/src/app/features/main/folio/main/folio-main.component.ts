@@ -33,7 +33,7 @@ import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmati
 import { FolioService } from '../folio.service';
 import {
   ActionState, FOLIO_TYPE_BUTTONS_MAX, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, balanceWords, billRowOf, billWriteAction, cancelAction, buildClearPayload, buildTabs, cardOfSelected, cleanText, defaultPage,
-  delayVisible, folioDate, folioMoney, folioRoomName, folioSegments, txRoomText,
+  delayVisible, folioDate, folioMainTitle, folioMoney, folioRoomName, folioSegments, txRoomText,
   keepSelection, listDue, mustStop, numOrNull, postBoxModeOf, postBoxPanelOf, railCards, rangeIssue, refreshPlan, refundAction, rowSelectable, selectedRows, selectionAction, serviceTypesOf, splitRoomType, splitTypeButtons, tabKeyTarget, toDateParam, toggleAllSelected,
   toggleSelected, txFilterActive, writeAction,
   orderCharges, txRate, txRateText, txServiceFooter,
@@ -253,9 +253,9 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
 
   // ───────────────────────────── Hiển thị ─────────────────────────────
 
-  /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
+  /** Tiêu đề hộp: mã đơn và tên đặt phòng, phần nào trống thì bỏ. */
   get titleText(): string {
-    return this.translate.instant('folio.main.title', { ref: this.overview?.bookingReference ?? '', name: this.overview?.bookingName ?? '' });
+    return folioMainTitle(this.overview, (key) => this.translate.instant(key));
   }
 
   /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn («2.000.000»); trống thì hiện dấu gạch. */

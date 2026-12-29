@@ -22,6 +22,11 @@ export function folioMoney(value: number | null | undefined, empty = '—'): str
   return typeof value === 'number' && Number.isFinite(value) ? formatMoneyVi(value, { maxDecimals: 0 }) : empty;
 }
 
+/** Tiêu đề màn Folio «Folio · mã đơn · tên đặt phòng»: phần nào trống (đơn không đặt tên, đang nạp) thì bỏ luôn dấu ngăn của phần đó. */
+export function folioMainTitle(o: Pick<FolioOverviewDTO, 'bookingReference' | 'bookingName'> | null | undefined, translate: (key: string) => string): string {
+  return [translate('folio.title'), o?.bookingReference, o?.bookingName].map(cleanText).filter((x) => x !== null).join(' · ');
+}
+
 /** Số giữ số lẻ (số lượng, tỷ lệ, tiền của câu so sánh — tối đa 3 lẻ, dấu phẩy thập phân) — cùng helper tiền của lõi; trống ⇒ `empty`. */
 export function folioNumber(value: number | null | undefined, empty = '—'): string {
   return typeof value === 'number' && Number.isFinite(value) ? formatMoneyVi(value, { maxDecimals: 3 }) : empty;
