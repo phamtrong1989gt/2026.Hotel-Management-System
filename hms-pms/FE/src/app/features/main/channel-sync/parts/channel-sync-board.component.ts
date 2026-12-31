@@ -112,7 +112,7 @@ export class ChannelSyncBoardComponent {
       key: day.key,
       label: { key: 'channel-sync.dayHead', params: { date: day.short } },
       // Các cột liền nhau cùng tháng được bảng lõi gộp dưới một tiêu đề.
-      group: { key: 'channel-sync.monthHead', params: { month: day.month, year: day.year } },
+      group: { key: this.monthKey(day), params: { month: day.month, year: day.year } },
       width: '3.25rem',
       align: 'center',
       value: (room) => room.cells[i],
@@ -120,6 +120,12 @@ export class ChannelSyncBoardComponent {
       headerClass: day.today ? 'g-simple-table__tone--info' : day.weekend ? 'g-simple-table__tone--muted' : undefined,
     })),
   ]);
+
+  /** Tháng chỉ còn một, hai ngày trong khoảng xem thì cột hẹp hơn chữ ⇒ dùng tên ngắn (ngày đủ đã có ở dòng dưới). */
+  private monthKey(day: ChannelSyncDay): string {
+    const shown = this.days().filter((d) => d.month === day.month && d.year === day.year).length;
+    return shown < 3 ? 'channel-sync.monthShort' : 'channel-sync.monthHead';
+  }
 
   /** Rời màn khi khung đang chờ mở / đóng thì huỷ hẹn giờ. */
   constructor() {

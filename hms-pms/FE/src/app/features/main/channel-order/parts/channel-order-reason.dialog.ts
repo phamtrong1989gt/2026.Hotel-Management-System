@@ -44,7 +44,7 @@ export function openOrderReason(dialog: MatDialog, data: OrderReasonData): Obser
       <form [formGroup]="form" class="body-modal g-w-100">
         <p class="g-m-0 coq__message">{{ data.message }}</p>
         <section class="g-fg">
-          <div class="g-form-row">
+          <div class="g-form-row g-form-row--1">
             @if (data.needsBooking) { <ct-field [options]="controlOptions['bookingCode']" /> }
             <ct-field type="textarea" [options]="controlOptions['reason']" [rows]="2" />
           </div>

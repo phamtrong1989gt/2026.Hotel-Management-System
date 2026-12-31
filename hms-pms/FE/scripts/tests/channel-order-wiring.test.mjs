@@ -51,6 +51,10 @@ test('hộp lý do: chỉ validator của lõi, lỗi máy chủ về đúng ô,
   assert.match(dialog, /!sameHotel\(opened, this\.roleContext\.currentDepartment\)\) this\.close\(\);/);
 });
 
+test('hộp lý do: ô nhập trải hết bề ngang hộp', () => {
+  assert.match(dialog, /<div class="g-form-row g-form-row--1">[\s\S]*?controlOptions\['reason'\]/);
+});
+
 test('lưới: không cột / ô lọc Khách sạn, không select-api; ô lọc khoá đúng thuộc tính của lệnh máy chủ', () => {
   assert.doesNotMatch(columns, /col\('hotel|param: 'hotel/i);
   assert.doesNotMatch(columns, /select-api/);

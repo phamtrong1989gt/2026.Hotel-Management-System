@@ -44,6 +44,11 @@ test('lịch: phản hồi của khách sạn cũ bị bỏ; đổi khách sạn
   assert.match(page, /this\.hotelTurn\+\+;\s*this\.dialog\.closeAll\(\);\s*this\.clearRangeData\(\);/);
 });
 
+test('đầu cột tháng: chỉ còn một, hai ngày thì dùng tên ngắn để không bị cắt chữ', () => {
+  assert.match(board, /group: \{ key: this\.monthKey\(day\)/);
+  assert.match(board, /return shown < 3 \? 'channel-sync\.monthShort' : 'channel-sync\.monthHead';/);
+});
+
 test('đẩy: màn đưa đúng phụ thuộc thật vào chuỗi (hành vi ở channel-sync-push-flow.test.mjs)', () => {
   assert.match(page, /await runPush<ChannelSyncBoardDTO>\(\{\s*stale,\s*shown: \(\) => this\.dto,\s*read: \(\) => this\.readBoard\(\),\s*apply: \(board\) => this\.apply\(board\),\s*targets: \(\) => pushTargets\(this\.rooms\),\s*invalid: \(\) => this\.cellForm\.invalid,/);
   assert.match(page, /confirm: \(targets\) => this\.confirmPush\(targets\),\s*send: \(targets\) => this\.send\(targets, stale\),/);

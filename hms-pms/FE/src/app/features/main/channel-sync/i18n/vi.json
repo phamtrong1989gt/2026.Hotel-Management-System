@@ -20,6 +20,7 @@
     "noRoom": "Chưa chọn loại phòng",
     "gridLabel": "Số phòng trống theo loại phòng và ngày",
     "monthHead": "Tháng {{month}}/{{year}}",
+    "monthShort": "Th.{{month}}",
     "weekdayShort": {
       "0": "CN",
       "1": "T2",

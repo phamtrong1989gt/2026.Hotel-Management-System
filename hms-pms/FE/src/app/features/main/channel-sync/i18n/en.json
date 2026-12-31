@@ -20,6 +20,7 @@
     "noRoom": "No room type selected",
     "gridLabel": "Availability by room type and date",
     "monthHead": "{{month}}/{{year}}",
+    "monthShort": "Mo.{{month}}",
     "weekdayShort": {
       "0": "Su",
       "1": "Mo",

@@ -15,7 +15,7 @@
 .csb ::ng-deep .g-table-lite > tbody > tr > td { padding: 2px var(--g-space-1); vertical-align: middle; }
 .csb ::ng-deep .g-table-lite > tbody > tr > td:first-child { padding-inline: var(--g-space-3); }
 // Đầu cột tháng trải hết các ngày (rộng hơn màn) ⇒ chữ đặt ở đầu ô cho luôn nhìn thấy.
-.csb ::ng-deep .g-table-lite > thead > tr > th.g-simple-table__group { text-align-last: start; }
+.csb ::ng-deep .g-table-lite > thead > tr > th.g-simple-table__group { padding-inline: var(--g-space-1); text-align-last: start; }
 .csb__wrap { display: block; white-space: normal; }
 .csb__name { display: flex; align-items: baseline; gap: var(--g-space-1); min-width: 0; line-height: 1.125rem; white-space: nowrap; }
 
