@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import * as rxjs from 'rxjs';
 import { readFileSync } from './_component-source.mjs';
 import { ROOT } from './_ts-loader.mjs';
 import { DIR, copyShell, customer, editShell, makeWorld, moduleFile, openMerge } from './_customer-dialog-harness.mjs';
@@ -94,6 +95,22 @@ test('R9 · chưa chọn hồ sơ CÒN LẠI (ô tìm không thuộc form) ⇒ v
   assert.equal(comp.form.get('keepCustomerId').touched, false);
   assert.equal(comp.form.get('reason').touched, false);
   assert.equal(w.checks.length, 0);
+});
+
+test('ô tìm hồ sơ còn lại: có kết quả ⇒ bảng (trừ chính hồ sơ A và hồ sơ khoá); máy chủ từ chối hoặc mất mạng ⇒ báo không tìm được + thử lại, KHÔNG nói «không có hồ sơ phù hợp»', async () => {
+  const w = makeWorld();
+  const comp = await openMerge(w);
+  const view = () => ({ searched: comp.searched, failed: comp.searchFailed, searching: comp.searching, ids: comp.candidates.map((r) => r.id) });
+  const search = async (term, reply) => { w.service.searchMergeCandidates = reply; comp.term = term; await comp.search(); return view(); };
+  const found = () => rxjs.of({ status: true, data: [{ id: 1, isReadOnly: false }, { id: 2, isReadOnly: false }, { id: 3, isReadOnly: true }] });
+  assert.deepEqual(await search('ng', found), { searched: true, failed: false, searching: false, ids: [2] });
+  assert.deepEqual(await search('ng', () => rxjs.of({ status: false, message: 'từ chối' })), { searched: false, failed: true, searching: false, ids: [] });
+  assert.deepEqual(await search('ng', found), { searched: true, failed: false, searching: false, ids: [2] }, 'thử lại được thì hết báo lỗi');
+  assert.deepEqual(await search('ng', () => rxjs.throwError(() => new Error('405'))), { searched: false, failed: true, searching: false, ids: [] });
+  assert.deepEqual(await search('n', found), { searched: false, failed: false, searching: false, ids: [] }, 'xoá bớt chữ thì cất câu lỗi');
+  const html = read('merge', 'customer-merge.component.html');
+  assert.match(html, /@else if \(searchFailed\) \{[\s\S]{0,260}customer\.merge\.searchFailed[\s\S]{0,160}\(click\)="search\(\)"[\s\S]{0,160}@else if \(searched\) \{/);
+  for (const lang of ['vi', 'en']) assert.ok(i18n(lang).customer.merge.searchFailed, lang);
 });
 
 test('R9 · đổi hồ sơ còn lại sau khi đã bấm «Tiếp tục» ⇒ ô giữ lại về trạng thái CHƯA CHẠM (hai lựa chọn mới không đỏ sẵn), và trống lại', async () => {

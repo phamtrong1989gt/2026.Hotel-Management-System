@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (FIX) · `fp` = `fd192df76940a78e`
+- Lần kiểm cuối: 2026-12-31 (FIX) · `fp` = `f6c6c111392ec0c8`
 - Đã sinh: spec 6 tệp · BE 45 tệp (+ 2 tệp nối) · FE 11 tệp (+ route) · test BE 16 tệp · test FE housekeeping-* 97 ca (2026-12-11) · SQL sso-105
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))

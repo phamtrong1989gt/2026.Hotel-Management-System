@@ -33,6 +33,14 @@
                       [ngModel]="term" [ngModelOptions]="{ standalone: true }" (ngModelChange)="onTermInput($event)" (enter)="onTermEnter()" />
           @if (searching) {
             <p class="g-text--xs g-text--muted" role="status">{{ 'customer.merge.searching' | translate }}</p>
+          } @else if (searchFailed) {
+            <div class="g-note g-note--warn" role="alert">
+              <mat-icon>error</mat-icon>
+              <div class="g-note__body">
+                <span>{{ 'customer.merge.searchFailed' | translate }}</span>
+                <g-button type="text" color="primary" size="sm" icon="refresh" (click)="search()">{{ 'customer.retry' | translate }}</g-button>
+              </div>
+            </div>
           } @else if (searched) {
             <g-simple-table [columns]="candidateColumns" [rows]="candidates" [trackBy]="trackId" caption="customer.merge.candidatesCaption" emptyText="customer.merge.noCandidate" dense>
               <ng-template gSimpleCell="pick" let-row>

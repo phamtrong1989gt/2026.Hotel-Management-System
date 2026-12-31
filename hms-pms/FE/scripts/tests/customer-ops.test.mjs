@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { readFileSync } from './_component-source.mjs';
 import { join } from 'node:path';
+import typescript from 'typescript';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.CUSTOMER_OPS_DIR || join(APP, 'features', 'main', 'customer');
@@ -242,18 +243,31 @@ test('Sao chép: bật chỉ khi dòng đang hiện là khách sạn KHÁC + có
 
 // ── (2) HỢP ĐỒNG ─────────────────────────────────────────────────────────────
 
-test('HỢP ĐỒNG: 9 lời gọi của CustomerOpsService có đúng route + động từ ở CustomerController.Erasure.cs; ô tìm gộp = SearchPaged + excludeReadOnly', () => {
+test('HỢP ĐỒNG: 9 lời gọi của CustomerOpsService có đúng route + động từ ở CustomerController.Erasure.cs; ô tìm gộp = POST SearchPaged của CustomerController', () => {
   const routes = [...be('Controllers', 'CustomerController.Erasure.cs').matchAll(/\[Http(Get|Post|Put|Delete)\("(\w+)/g)].map((m) => `${m[1].toLowerCase()} ${m[2]}`);
-  const calls = [...service.matchAll(/this\.http\.(get|post|put|delete)<[^\n]*?>\(`\$\{this\.url\}\/(\w+)`/g)].map((m) => `${m[1]} ${m[2]}`);
+  const all = [...service.matchAll(/this\.http\.(get|post|put|delete)<[^\n]*?>\(`\$\{this\.url\}\/(\w+)`/g)].map((m) => `${m[1]} ${m[2]}`);
+  const calls = all.filter((c) => !c.endsWith(' SearchPaged'));
   assert.deepEqual(calls.sort(), routes.sort());
   assert.equal(calls.length, 9);
+  assert.deepEqual(all.filter((c) => c.endsWith(' SearchPaged')), ['post SearchPaged']);
+  assert.match(be('Controllers', 'CustomerController.cs'), /\[HttpPost\("SearchPaged"\)\]/, 'máy chủ chỉ nhận POST (A-243)');
+  assert.doesNotMatch(service, /this\.(searchPaged|count)\(/, 'lớp nền gọi GET — máy chủ trả 405');
   for (const write of ['anonymize', 'anonymizeBatch', 'retryAnonymizeBatch', 'merge', 'copy']) {
     assert.match(bodyOf(service, `${write}\\(command`), /this\.applyMutationPipe\(/, `${write}: ghi KHÔNG tự thử lại`);
   }
-  assert.match(bodyOf(service, 'searchMergeCandidates\\(term: string\\)'), /this\.searchPaged\(\{ keyword: term, excludeReadOnly: true,/);
   const search = csProps(be('Application', 'Command', 'CustomerSearchPagedCommand.cs'));
   for (const p of ['keyword', 'excludeReadOnly']) assert.ok(search.includes(p), p);
   assert.match(service, /'\/api\/main\/Customer'/);
+});
+
+test('CHẠY THẬT ô tìm của hộp gộp: gửi POST /SearchPaged, từ khoá nằm trong thân lệnh, bỏ hồ sơ chỉ đọc', () => {
+  const calls = [];
+  const http = { post: (url, body) => { calls.push(['post', url, body]); return 'OK'; }, get: (url) => { calls.push(['get', url]); return 'GET'; } };
+  const js = typescript.transpileModule('class S {\n' + bodyOf(service, 'searchMergeCandidates\\(term: string\\)') + '\n}', { compilerOptions: { target: typescript.ScriptTarget.ES2022, module: typescript.ModuleKind.ESNext } }).outputText;
+  const S = new Function('CUSTOMER_MERGE_SEARCH_SIZE', js + '; return S;')(10);
+  const s = Object.assign(new S(), { http, url: 'U', applyDefaultPipe: (x) => x, searchPaged: () => http.get('U/searchpaged') });
+  assert.equal(s.searchMergeCandidates('079123456789'), 'OK');
+  assert.deepEqual(calls, [['post', 'U/SearchPaged', { keyword: '079123456789', excludeReadOnly: true, pageIndex: 1, pageSize: 10 }]]);
 });
 
 test('HỢP ĐỒNG: khoá payload ↔ lệnh C# (đủ trường); kiểu ↔ DTO C#; giá trị enum', () => {

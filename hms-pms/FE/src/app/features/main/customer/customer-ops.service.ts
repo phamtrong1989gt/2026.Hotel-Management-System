@@ -69,8 +69,11 @@ export class CustomerOpsService extends BaseCrudService<CustomerDTO, CustomerCom
     return this.applyMutationPipe(this.http.post<ApiResponseData<CustomerCopyResult>>(`${this.url}/Copy`, command));
   }
 
-  /** Ô tìm hồ sơ còn lại của hộp gộp: SearchPaged của khách sạn của vai trò, bỏ hồ sơ đã ẩn danh / đã gộp (`excludeReadOnly` — R-03-07-2/4, decisions #44). */
+  /**
+   * Ô tìm hồ sơ còn lại của hộp gộp: khách của khách sạn của vai trò, bỏ hồ sơ đã ẩn danh / đã gộp (`excludeReadOnly` — R-03-07-2/4, decisions #44).
+   * POST /SearchPaged như danh sách khách (A-243): ô tìm nhận cả số giấy tờ nên từ khoá đi trong thân lệnh; `searchPaged` của lớp nền gọi GET, máy chủ không còn nhận.
+   */
   searchMergeCandidates(term: string): Observable<ApiResponseData<CustomerDTO[]>> {
-    return this.searchPaged({ keyword: term, excludeReadOnly: true, pageIndex: 1, pageSize: CUSTOMER_MERGE_SEARCH_SIZE });
+    return this.applyDefaultPipe(this.http.post<ApiResponseData<CustomerDTO[]>>(`${this.url}/SearchPaged`, { keyword: term, excludeReadOnly: true, pageIndex: 1, pageSize: CUSTOMER_MERGE_SEARCH_SIZE }));
   }
 }

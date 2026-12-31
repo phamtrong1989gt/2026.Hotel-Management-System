@@ -250,6 +250,7 @@
       "searchLabel": "Hồ sơ còn lại",
       "searchHint": "Tìm họ tên, điện thoại, email, số giấy tờ",
       "searching": "Đang tìm…",
+      "searchFailed": "Không tìm được hồ sơ khách.",
       "candidatesCaption": "Kết quả tìm hồ sơ còn lại",
       "noCandidate": "Không có hồ sơ phù hợp",
       "colPick": "Chọn",

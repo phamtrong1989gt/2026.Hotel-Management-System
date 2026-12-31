@@ -37,3 +37,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] 2026-12-11 Hộp lô mới xem trên màn thật tới bước «Chọn» (nút «Xác nhận» sáng); bước «Kết quả» (nới `dialog-xl`) chưa bấm vì sẽ ghi dữ liệu · DEV xem.
 - [ ] (review UX 2026-12-24, KHÔNG làm theo dev) Lô 100% thành công tự đóng hộp «Đặt trạng thái cho N phòng» · VIBE · FE — dev chưa chốt.
 - [x] (review UX 2026-12-24, KHÔNG làm — app cố định tiếng Việt) Nhãn dựng bằng `translate.instant` chưa dựng lại khi đổi ngôn ngữ · VIBE · FE. ⟶ ĐÓNG 2026-12-27 (A-238): A-237 (14): PMS chỉ chạy tiếng Việt, chưa làm nút đổi ngôn ngữ. Khi nào mở nút đó thì xem mục «dựng lại nhãn» ở sổ Reservation.
+- [ ] (review bù 2026-12-31) Hộp «Cập nhật buồng phòng»: hộp lỗi của máy chủ thiếu chú thích `NOFIELD-OK` (`edit/housekeeping-edit.component.html:8`) — nhỏ · FE.

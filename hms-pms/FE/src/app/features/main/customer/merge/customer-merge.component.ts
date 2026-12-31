@@ -86,6 +86,8 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
   candidates: CustomerDTO[] = [];
   searching = false;
   searched = false;
+  /** Lượt tìm vừa rồi không lấy được kết quả (máy chủ từ chối / mất mạng) — khác với «không có hồ sơ phù hợp». */
+  searchFailed = false;
 
   /** Bảng so sánh + lựa chọn hồ sơ giữ (dựng lại khi đổi A / B). */
   compare: MergeCompareRow[] = [];
@@ -188,15 +190,18 @@ export class CustomerMergeComponent extends BaseDialogModuleComponent<CustomerDT
   async search(): Promise<void> {
     const term = this.term.trim();
     const token = ++this.searchToken;
+    this.searchFailed = false;
     if (term.length < 2 || !this.a) { this.candidates = []; this.searched = false; this.searching = false; return; }
     this.searching = true;
     try {
       const res = await firstValueFrom(this.service.searchMergeCandidates(term));
       if (this.closed || token !== this.searchToken) return;
-      this.candidates = this.responseAdapter.mutation(res).ok ? mergeCandidatesOf(this.responseAdapter.payload<unknown>(res), this.a.id) : [];
-      this.searched = true;
+      const { ok } = this.responseAdapter.mutation(res);
+      this.candidates = ok ? mergeCandidatesOf(this.responseAdapter.payload<unknown>(res), this.a.id) : [];
+      this.searched = ok;
+      this.searchFailed = !ok;
     } catch {
-      if (!this.closed && token === this.searchToken) { this.candidates = []; this.searched = true; }
+      if (!this.closed && token === this.searchToken) { this.candidates = []; this.searched = false; this.searchFailed = true; }
     } finally {
       if (token === this.searchToken) this.searching = false;
       if (!this.closed) this.cdr.markForCheck();

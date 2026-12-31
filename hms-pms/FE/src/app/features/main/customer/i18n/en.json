@@ -250,6 +250,7 @@
       "searchLabel": "Other profile",
       "searchHint": "Search name, phone, email, ID number",
       "searching": "Searching…",
+      "searchFailed": "Could not search guest profiles.",
       "candidatesCaption": "Other profile search results",
       "noCandidate": "No matching profile",
       "colPick": "Pick",
