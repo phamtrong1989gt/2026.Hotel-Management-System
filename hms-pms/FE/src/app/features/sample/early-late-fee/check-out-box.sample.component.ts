@@ -175,13 +175,19 @@ export class CheckOutBoxSampleComponent implements OnInit {
   async confirm(): Promise<void> {
     if (this.blocks.length > 0) return;
     if (this.action.kind === 'early' && this.form.get('earlyReason')!.invalid) { await revealInvalidFields([this.form], this.host.nativeElement, this.cdr); return; }
+    // như hộp thật: chỉ hỏi lại khi phụ phí về muộn còn treo (Reservation decisions #198)
+    if (this.surcharge.kind !== 'none' && this.surcharge.kind !== 'posted' && !(await this.askAgain())) return;
+    this.snack.success({ title: this.translate.instant('reservation.checkOut.done', { room: this.names.roomCode }) });
+    this.dialogRef.close(true);
+  }
+
+  private async askAgain(): Promise<boolean> {
+    const fee = this.surcharge;
     const at = this.actualStamp ? formatDateTime(this.actualStamp, DIALOG_STAMP) || this.actualStamp : '—';
     const parts = [
       this.translate.instant('reservation.checkOut.summaryAt', { at, vs: this.vsText }),
-      this.translate.instant('reservation.checkOut.summaryMoney', { amount: signedMoneyText(this.total) }),
+      fee.kind === 'amount' && !fee.busy ? this.translate.instant('reservation.surcharge.notPosted', { amount: signedMoneyText(fee.amount) }) : this.translate.instant('reservation.surcharge.notPostedYet'),
     ];
-    if (this.surcharge.kind === 'amount') parts.push(this.translate.instant('reservation.surcharge.notPosted', { amount: signedMoneyText(this.surcharge.amount) }));
-    if (this.action.kind === 'early') parts.push(this.translate.instant('reservation.checkOut.summaryEarly', { n: this.action.nights }));
     const ref = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         title: this.translate.instant('reservation.checkOut.summaryTitle', { room: this.names.roomCode }), message: parts.join(' '),
@@ -189,9 +195,7 @@ export class CheckOutBoxSampleComponent implements OnInit {
       },
       disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'],
     });
-    if (!(await firstValueFrom(ref.afterClosed()))) return;
-    this.snack.success({ title: this.translate.instant('reservation.checkOut.done', { room: this.names.roomCode }) });
-    this.dialogRef.close(true);
+    return !!(await firstValueFrom(ref.afterClosed()));
   }
 
   private buildBand(): void {

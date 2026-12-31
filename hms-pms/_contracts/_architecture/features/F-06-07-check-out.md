@@ -215,6 +215,8 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 
 > **dev 2026-12-13 (phụ phí về muộn thu tại chỗ — R-06-07-48; thiết kế `_contracts/modules/Reservation/ui-design.md` mục v4, bản mẫu `features/sample/early-late-fee`):** Nhóm «Rời phòng» thêm khối phụ phí dưới ô Giờ rời thực: dòng «Muộn ‹thời lượng› (chuẩn ‹giờ›)», số tiền, căn cứ tính, nút `Ghi vào bill` (kiểu viền, không tranh với nút Check-out); đã ghi thì hiện «Đã ghi vào bill trang 1» kèm dòng «Giờ trả đã khoá. Muốn đổi thì huỷ khoản phí ở Folio.».
 
+> **dev 2026-12-31 («bỏ luôn hộp hỏi lại ở Check-out đi», Reservation decisions #198):** hộp M2 chính là bước xác nhận (R-06-07-4 giữ: M2 luôn hiện ở mọi đường vào), nên bấm «Check-out phòng ‹mã›» là ghi luôn, KHÔNG mở thêm hộp tóm tắt. Chỉ hỏi lại khi phụ phí về muộn còn treo (chưa ghi, thiếu giá, Folio đọc hỏng; Folio chưa trả lời cho giờ đang chọn hoặc người dùng không có quyền ghi thì theo cảnh báo của máy chủ với giờ mặc định, còn giờ tự sửa thành muộn thì luôn hỏi) hoặc M2 đang có dòng «Cần lưu ý»; câu hỏi nêu giờ trả thực tế, mức muộn và khoản chưa ghi. Còn nợ hoặc thiếu tiền phòng thì nút đã khoá (GATE-03); rời sớm và 0 đêm đã bắt gõ lý do và nút nói rõ số đêm bỏ nên không hỏi thêm. Sửa giờ trả về không muộn thì dòng cảnh báo về muộn mất theo.
+
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-043 (SRS) — cách thu tiền khi khách thuê ngày ra trong ngày nhận phòng (0 đêm): đang để hệ thống không tự tính tiền phòng, không thêm dịch vụ hay cấu hình mới, hộp nhắc bằng câu cố định; công tắc mặc định tắt nên khách ra trong ngày mà không bật công tắc vẫn bị tính một đêm (R-06-07-28). Dev có thể muốn dịch vụ có mã gán riêng cho phí trong ngày hoặc tự tính nửa ngày theo bảng giá.

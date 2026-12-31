@@ -88,6 +88,8 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   /** Số tiền vừa ghi từ CHÍNH hộp này (xem trước chỉ báo «đã có», không trả lại số đã ghi). */
   private postedFee: number | null = null;
   private feeSeq = 0;
+  /** Giờ trả mà Folio vừa trả lời; khác giờ đang chọn (hoặc null) ⇒ chưa có câu trả lời cho giờ này. */
+  private feeFor: string | null = null;
   private readonly feeIntent: RequestIntent;
   private readonly folio: FolioService;
 
@@ -207,14 +209,35 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   /** Khối đang vẽ: chưa có gì mà Folio trả lời chậm ⇒ khung xương. */
   get feeView(): SurchargeView { return this.surcharge.kind === 'none' && this.feeGate.shown ? this.loadingFee : this.surcharge; }
 
-  /** Đọc phụ phí về muộn theo giờ đang chọn (máy chủ tính); lượt cũ về muộn bị bỏ. Thuê giờ · rời trước ngày trả · trong ân hạn · không quyền ⇒ ẩn khối. */
+  /** Giờ đang chọn có thể phải thu phụ phí về muộn không: thuê ngày, trả đúng ngày trả, muộn quá ân hạn. */
+  private get feeApplies(): boolean {
+    const p = this.precheck;
+    return !!p && !p.blockCode && p.rentalType === 0 && !this.beforeDeparture && !!this.actualStamp
+      && !(p.checkOutTimeStandard && this.minutesLate <= (p.minutesBlock ?? 0));
+  }
+
+  /**
+   * Phụ phí về muộn còn treo với giờ ĐANG chọn. Folio đã trả lời cho đúng giờ này ⇒ theo câu trả lời (chưa ghi, thiếu giá, đọc hỏng = còn treo). Chưa có câu trả lời (đang chờ, vừa gõ, không có quyền ghi)
+   * ⇒ giờ mặc định thì máy chủ đã xét (`lateFeeWarning`), giờ tự sửa thì coi như còn treo.
+   */
+  private get feeOpen(): boolean {
+    if (!this.feeApplies) return false;
+    const warned = !!this.precheck?.lateFeeWarning;
+    if (this.feeFor === this.actualStamp) return this.surcharge.kind === 'none' ? warned : this.surcharge.kind !== 'posted';
+    return warned || this.actualStamp !== this.defaultActual;
+  }
+
+  /** Dòng «Cần lưu ý» khác ngoài chuyện về muộn (chuyện đó do `feeOpen` quyết theo giờ đang chọn). */
+  private get otherNotes(): string[] { return this.attention.filter((w) => w !== this.precheck?.lateFeeWarning); }
+
+  /** Đọc phụ phí về muộn theo giờ đang chọn (máy chủ tính); lượt cũ về muộn bị bỏ. Không phải thu (`feeApplies`) hoặc không có quyền ghi ⇒ ẩn khối. */
   loadFee(): void {
     const p = this.precheck;
     const seq = ++this.feeSeq;
     const stamp = this.actualStamp;
     const actual = this.form.get('actualCheckOutTime')!;
-    if (!p || p.blockCode || p.rentalType !== 0 || this.beforeDeparture || !stamp || !this.surchargeAllowed || (actual.enabled && actual.invalid)
-      || (!!p.checkOutTimeStandard && this.minutesLate <= (p.minutesBlock ?? 0))) {
+    this.feeFor = null;   // câu trả lời cũ hết giá trị kể cả khi giờ quay về như trước
+    if (!p || !stamp || !this.feeApplies || !this.surchargeAllowed || (actual.enabled && actual.invalid)) {
       this.feeGate.set(false);
       this.showFee({ kind: 'none' });
       return;
@@ -223,7 +246,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
       this.feeGate.set(true);
       this.attention = p.warnings.filter((w) => w !== p.lateFeeWarning);   // khối sắp hiện — không chớp dòng cảnh báo rồi mất
     }
-    const done = (view: SurchargeView): void => { this.feeGate.set(false); this.showFee(view); };
+    const done = (view: SurchargeView): void => { this.feeFor = stamp; this.feeGate.set(false); this.showFee(view); };
     this.folio.roomChargePreview(surchargeParams('EAL_OUT', p.reservationId, p.reservationRoomId, stamp)).subscribe({
       next: (res) => {
         if (seq !== this.feeSeq || this.destroyed) return;
@@ -242,11 +265,11 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     return quote.kind === 'noPrice' ? { kind: 'noPrice', message: quote.message } : { kind: 'none' };
   }
 
-  /** Đổi khối phụ phí + danh sách «Cần lưu ý»: khối (hoặc câu «rời trước ngày trả nên không tính phụ phí» dưới ô giờ) đã nói về khoản về muộn thì bỏ dòng cảnh báo trùng / trái ngược. */
+  /** Đổi khối phụ phí + danh sách «Cần lưu ý»: khối (hoặc câu «rời trước ngày trả nên không tính phụ phí» dưới ô giờ) đã nói về khoản về muộn, hoặc giờ đang chọn không còn muộn, thì bỏ dòng cảnh báo trùng / trái ngược. */
   private showFee(view: SurchargeView): void {
     this.surcharge = view;
     const earlyLeave = this.precheck?.rentalType === 0 && this.beforeDeparture;   // Folio chỉ ghi EAL_OUT khi ngày trả = ngày hệ thống
-    const covered = (view.kind === 'none' || view.kind === 'error') && !earlyLeave ? null : this.precheck?.lateFeeWarning;
+    const covered = (view.kind === 'none' || view.kind === 'error') && this.late && !earlyLeave ? null : this.precheck?.lateFeeWarning;
     this.attention = (this.precheck?.warnings ?? []).filter((w) => w !== covered);
     this.cdr.markForCheck();
   }
@@ -413,7 +436,13 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     return this.needsEarly && this.form.get('earlyReason')!.invalid;
   }
 
-  /** Check-out MỘT bước (chốt 1): lỗi ô ⇒ chạm mọi ô + nhảy tới ô lỗi đầu (focusFirstInvalid của lõi), không gửi; còn lại ghi K07; lỗi giữ hộp + giá trị. */
+  /**
+   * Có cần hỏi lại trước khi ghi không: chỉ khi phụ phí về muộn còn treo hoặc hộp đang có dòng «Cần lưu ý» (dev 2026-12-31, decisions #198). Còn nợ / thiếu tiền phòng thì nút đã khoá;
+   * rời sớm và 0 đêm đã phải gõ lý do và nút chính nói rõ số đêm bỏ ⇒ không hỏi thêm.
+   */
+  get askAgain(): boolean { return this.feeOpen || this.otherNotes.length > 0; }
+
+  /** Check-out MỘT bước (chốt 1): lỗi ô ⇒ chạm mọi ô + nhảy tới ô lỗi đầu (focusFirstInvalid của lõi), không gửi; hỏi lại CHỈ khi có điều cần lưu ý (`askAgain`); còn lại ghi K07; lỗi giữ hộp + giá trị. */
   async confirm(): Promise<void> {
     const p = this.precheck;
     if (!p || this.locked || this.busy || !this.hasRole(this.data.roleKey.CheckOut)) return;
@@ -422,14 +451,15 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
 
     const v = this.form.getRawValue();
     const actual = p.actualTimeLocked ? null : this.actualStamp;
-    // Bước XÁC NHẬN tóm tắt (dev chốt 2026-12-04, decisions #101): phòng, giờ trả thực tế, so giờ chuẩn, tiền còn phải xử lý, rời sớm — rồi mới ghi.
-    const turn = this.turn;
-    const ok = await this.askConfirm({
-      title: this.translate.instant('reservation.checkOut.summaryTitle', { room: this.precheck?.roomCode ?? this.data.room.roomCode ?? '' }),
-      message: this.summaryText(actual ?? this.defaultActual),
-      icon: 'logout', variant: 'primary', okLabel: this.confirmText, cancelLabel: this.translate.instant('reservation.cancel'), focusOk: true,
-    });
-    if (!ok || this.afterAwaitStopped(turn)) return;   // lessons #25
+    if (this.askAgain) {
+      const turn = this.turn;
+      const ok = await this.askConfirm({
+        title: this.translate.instant('reservation.checkOut.summaryTitle', { room: this.precheck?.roomCode ?? this.data.room.roomCode ?? '' }),
+        message: this.summaryText(actual ?? this.defaultActual),
+        icon: 'logout', variant: 'primary', okLabel: this.confirmText, cancelLabel: this.translate.instant('reservation.cancel'), focusOk: true,
+      });
+      if (!ok || this.afterAwaitStopped(turn)) return;   // lessons #25
+    }
     // gửi ĐÚNG giờ đã xác nhận (kể cả khi không sửa); đã có tiền giờ / phụ phí về muộn ⇒ không gửi (máy chủ dùng giờ ra đã tính — R-06-07-6)
     const draft = buildCheckOut(p, { actual, defaultActual: actual ? null : this.defaultActual, actualReason: v.actualReason, sameDay: v.sameDayCheckout === true, earlyReason: v.earlyReason }, '');
     const result = await this.write<ReservationRoomSaveResultDTO>(this.intent, draft, (requestId) => this.service.checkOut({ ...draft, requestId }),
@@ -440,21 +470,19 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
       return;
     }
 
+    this.busy = true;   // ghi xong thì giữ khoá nút tới khi hộp tắt hẳn, bấm thêm không gửi lệnh nữa
     this.notifyDone('reservation.checkOut.done', result.saved?.warnings, { room: p.roomCode ?? '' });
     this.data.onChanged?.();
     this.close(true);
   }
 
-  /** Câu tóm tắt của bước xác nhận: giờ trả thực tế (+ so giờ chuẩn), còn phải xử lý, rời sớm / 0 đêm. */
+  /** Câu của hộp hỏi lại: giờ trả thực tế so giờ chuẩn, phụ phí về muộn chưa ghi (biết số tiền thì nêu), rồi các dòng «Cần lưu ý» khác. */
   private summaryText(stamp: string | null): string {
     const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
     const parts = [t('reservation.checkOut.summaryAt', { at: stamp ? formatDateTime(stamp, DIALOG_STAMP) || stamp : '—', vs: this.vsText })];
-    parts.push(t('reservation.checkOut.summaryMoney', { amount: this.money(this.total) }));
-    if (this.surcharge.kind === 'amount') parts.push(t('reservation.surcharge.notPosted', { amount: this.money(this.surcharge.amount) }));
-    const a = this.action;
-    if (a.kind === 'early') parts.push(t('reservation.checkOut.summaryEarly', { n: a.nights }));
-    if (a.kind === 'sameDay') parts.push(t('reservation.checkOut.summarySameDay'));
-    return parts.join(' ');
+    const fee = this.surcharge;
+    if (this.feeOpen) parts.push(fee.kind === 'amount' && !fee.busy ? t('reservation.surcharge.notPosted', { amount: this.money(fee.amount) }) : t('reservation.surcharge.notPostedYet'));
+    return [...parts, ...this.otherNotes].join(' ');
   }
 
   /** Mở Folio của đơn chồng lên hộp (ghi tiền phòng / thanh toán), quay về thì Làm mới. */

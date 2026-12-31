@@ -866,10 +866,7 @@
         "normal": "Không muộn hơn giờ trả chuẩn {{std}}"
       },
       "summaryTitle": "Check-out phòng {{room}}?",
-      "summaryAt": "Giờ trả thực tế {{at}}. {{vs}}.",
-      "summaryMoney": "Còn phải xử lý {{amount}}.",
-      "summaryEarly": "Rời sớm: bỏ {{n}} đêm.",
-      "summarySameDay": "Ra trong ngày nhận phòng (0 đêm)."
+      "summaryAt": "Giờ trả thực tế {{at}}. {{vs}}."
     },
     "cancelRoom": {
       "title": {
@@ -1560,6 +1557,7 @@
       "noPrice": "{{message}}. Chưa thu được — báo quản lý khai giá.",
       "error": "Không tính được phụ phí",
       "notPosted": "Chưa ghi phụ phí về muộn {{amount}}.",
+      "notPostedYet": "Chưa ghi phụ phí về muộn.",
       "askAfter": "Nếu khách sạn thu phụ phí đến sớm, bạn sẽ được hỏi ngay sau khi Check-in.",
       "askTitle": "Đã Check-in phòng {{room}}",
       "skip": "Để sau",

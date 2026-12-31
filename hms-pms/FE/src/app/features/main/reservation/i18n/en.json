@@ -866,10 +866,7 @@
         "normal": "Not later than the standard check-out {{std}}"
       },
       "summaryTitle": "Check out room {{room}}?",
-      "summaryAt": "Actual departure {{at}}. {{vs}}.",
-      "summaryMoney": "Outstanding {{amount}}.",
-      "summaryEarly": "Early departure: {{n}} nights dropped.",
-      "summarySameDay": "Same-day departure (0 nights)."
+      "summaryAt": "Actual departure {{at}}. {{vs}}."
     },
     "cancelRoom": {
       "title": {
@@ -1560,6 +1557,7 @@
       "noPrice": "{{message}}. Nothing can be charged until a manager adds the price.",
       "error": "Could not calculate the surcharge",
       "notPosted": "Late departure surcharge {{amount}} is not posted.",
+      "notPostedYet": "Late departure surcharge is not posted.",
       "askAfter": "If the hotel charges early arrival, you will be asked right after check-in.",
       "askTitle": "Room {{room}} checked in",
       "skip": "Later",

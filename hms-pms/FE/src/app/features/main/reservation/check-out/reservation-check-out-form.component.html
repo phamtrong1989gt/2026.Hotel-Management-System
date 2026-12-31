@@ -79,7 +79,7 @@
             <div class="g-stack g-stack--sm pms-cards-dense">
               <section class="g-card g-fg pms-card-raised">
                 <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'reservation.checkOut.leaveGroup' | translate }}</span>@if (actualDay) {<span class="g-text--xs g-text--muted" data-slot="business-day">{{ 'reservation.dlg.businessDay' | translate: { day: actualDay } }}</span>}</h3>
-                <!-- dev chốt 2026-12-04 (decisions #101; ĐỔI #102 mục 4): «Giờ trả thực tế» = NGÀY HỆ THỐNG (tiêu đề khối) + GIỜ sửa được (mặc định giờ hiện tại); so giờ chuẩn trả ngay dưới ô (đọc đủ câu); xác nhận tóm tắt trước khi ghi -->
+                <!-- dev chốt 2026-12-04 (decisions #101; ĐỔI #102 mục 4): «Giờ trả thực tế» = NGÀY HỆ THỐNG (tiêu đề khối) + GIỜ sửa được (mặc định giờ hiện tại); so giờ chuẩn trả ngay dưới ô (đọc đủ câu); chỉ hỏi lại khi còn điều cần lưu ý (decisions #198) -->
                 <div class="g-field">
                   <ct-field type="time" [options]="controlOptions.actualCheckOutTime" [labelTooltip]="actualTip" />
                   <p class="g-field__note" [class.g-field__note--warn]="late" aria-live="polite">{{ vsText }}</p>

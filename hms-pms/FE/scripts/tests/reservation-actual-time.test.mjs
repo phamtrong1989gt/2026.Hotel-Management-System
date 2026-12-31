@@ -2,7 +2,7 @@
 // reservation-actual-time.test.mjs — dev chốt 2026-12-04 (decisions #101): giờ nhận / trả THỰC TẾ ở hộp Check-in / Check-out (+ lô).
 //   (1) HÀM THUẦN `reservation.dialog.util.ts`: ghép ngày + giờ, giới hạn (không sau hiện tại · Check-in không trước ngày hệ thống · Check-out không trước giờ nhận), so giờ chuẩn (sớm / muộn).
 //   (2) HÀNH VI ở mã / mẫu: mặc định = giờ máy chủ lúc mở hộp, ô GIỜ sửa được (Check-out không còn khoá theo EditActualCheckOut — chỉ khoá khi đã có tiền giờ / phụ phí),
-//       Check-out: bấm nút chính ⇒ hộp XÁC NHẬN tóm tắt TRƯỚC khi gửi lệnh; Check-in: chỉ hỏi lại khi hộp đang có điều cần lưu ý (dev 2026-12-31, decisions #197 — chạy hàm THẬT ở cuối tệp);
+//       Check-in và Check-out: chỉ hỏi lại khi hộp đang có điều cần lưu ý (dev 2026-12-31, decisions #197, #198 — chạy hàm THẬT ở cuối tệp);
 //       lệnh mang giờ đã xác nhận; lỗi máy chủ theo ô ⇒ lỗi đỏ trên ô.
 //   Giới hạn nói thẳng: KHÔNG dựng component Angular. Đột biến trên BẢN SAO: đặt `RESERVATION_FE_DIR`.
 //   Chạy: `node --test scripts/tests/reservation-actual-time.test.mjs`.
@@ -75,7 +75,7 @@ test('Hộp Check-in: ô GIỜ sửa được, mặc định giờ máy chủ; h
   assert.doesNotMatch(body, /focusFirstInvalid\(|markAllAsTouched\(/, '#117: không còn bản sao reveal — gom về revealInvalidFields (write-base: markAllAsTouched + detectChanges + focusFirstInvalid của lõi)');
 });
 
-test('Hộp Check-out: ô GIỜ sửa TUỲ Ý (không còn khoá theo EditActualCheckOut), chỉ khoá khi đã có tiền giờ / phụ phí; xác nhận tóm tắt TRƯỚC khi ghi; gửi giờ đã xác nhận', () => {
+test('Hộp Check-out: ô GIỜ sửa TUỲ Ý (không còn khoá theo EditActualCheckOut), chỉ khoá khi đã có tiền giờ / phụ phí; hộp hỏi lại (khi có) đứng TRƯỚC lệnh ghi; gửi đúng giờ ở ô', () => {
   const ts = code(raw(DIR, 'check-out', 'reservation-check-out-form.component.ts'));
   const html = code(raw(DIR, 'check-out', 'reservation-check-out-form.component.html'));
   assert.match(html, /<ct-field type="time" \[options\]="controlOptions\.actualCheckOutTime"/);
@@ -85,7 +85,7 @@ test('Hộp Check-out: ô GIỜ sửa TUỲ Ý (không còn khoá theo EditActua
   const body = ts.slice(ts.indexOf('async confirm(): Promise<void>'));
   const ask = body.indexOf('await this.askConfirm(');
   const send = body.indexOf('await this.write<');
-  assert.ok(ask > 0 && send > ask, 'xác nhận tóm tắt TRƯỚC lệnh ghi');
+  assert.ok(ask > 0 && send > ask, 'hộp hỏi lại TRƯỚC lệnh ghi');
   assert.match(body, /if \(!ok \|\| this\.afterAwaitStopped\(turn\)\) return;/, 'dừng sau hộp xác nhận (lessons #25)');
   assert.match(body, /const actual = p\.actualTimeLocked \? null : this\.actualStamp;/);
   assert.match(body, /buildCheckOut\(p, \{ actual, defaultActual: actual \? null : this\.defaultActual,/, 'gửi ĐÚNG giờ đã xác nhận kể cả khi không sửa');
@@ -219,4 +219,148 @@ test('Check-in giờ sai: báo ngay ở ô, không hỏi lại, không gửi', a
   const { it, log } = checkInBox({ warnings: ['x'], invalid: true });
   await it.confirm();
   assert.deepEqual(log, ['báo lỗi ở ô']);
+});
+
+// ───────────── Check-out: chỉ hỏi lại khi phụ phí về muộn còn treo hoặc có dòng «Cần lưu ý» (dev 2026-12-31, decisions #198) ─────────────
+
+const LATE_WARNING = 'Giờ trả thực 15:20 muộn hơn giờ chuẩn 12:00 200 phút, chưa có phụ phí về muộn';
+const DUE = { kind: 'amount', line: { total: 480000, hours: 4, overMax: false } };
+
+/**
+ * Hộp Check-out giả chạy THẬT phần đọc phụ phí (`loadFee` → `showFee`), quyết định hỏi lại và `confirm`. `quote` = Folio trả lời (null = đọc hỏng, 'treo' = chưa trả lời);
+ * mặc định: phòng thuê ngày, trả đúng ngày trả, giờ chuẩn 12:00, ân hạn 10 phút. `log` ghi thứ tự: hỏi lại, gửi lệnh, câu báo, đóng hộp.
+ */
+function checkOutBox({ time = '15:20', quote = DUE, answer = true, allowed = true, onAsk, saved = {}, ...precheck } = {}) {
+  const log = [];
+  const asked = [];
+  const deps = {
+    composeActual: u.composeActual, vsStandard: u.vsStandard, dayOf: (v) => v?.slice(0, 10) ?? null, surchargeParams: (...x) => x, readSurcharge: (dto) => dto, formatDateTime: (v) => v, DIALOG_STAMP: '',
+    buildCheckOut: (p, x) => ({ room: p.reservationRoomId, actual: x.actual }), RESERVATION_STATUS: { Checkout: 4 },
+  };
+  const p = { reservationId: 1020, reservationRoomId: 1037, roomCode: '101', rentalType: 0, systemDate: '2026-12-31T00:00:00', checkOutTime: '2026-12-31T12:00:00', checkOutTimeStandard: '12:00', minutesBlock: 10, blocks: [], ...precheck };
+  p.warnings ??= time > '12:10' && p.rentalType === 0 ? [LATE_WARNING] : [];
+  p.lateFeeWarning ??= p.warnings.includes(LATE_WARNING) ? LATE_WARNING : null;
+  const it = box('checkout', ['get actualStamp(', 'get late(', 'private get minutesLate(', 'private get beforeDeparture(', 'private get feeApplies(', 'private get feeOpen(', 'private get otherNotes(', 'loadFee(', 'private feeViewOf(', 'private showFee(',
+    'private staleFee(', 'get askAgain(', 'async confirm(', 'private summaryText('], deps, {
+    precheck: p, defaultActual: `2026-12-31T${time}`, time, surcharge: { kind: 'none' }, attention: [], feeSeq: 0, feeFor: null, feeLine: null, postedFee: null, feeGate: { set() {} }, surchargeAllowed: allowed,
+    locked: false, busy: false, destroyed: false, turn: 1, hotelChanged: false, vsText: 'so giờ chuẩn', confirmText: 'nút chính', intent: {}, data: { room: {}, roleKey: { CheckOut: 'k' }, onChanged: () => log.push('nạp lại') },
+    hasRole: () => true, fieldsInvalid: () => false, money: (v) => String(v), cdr: { markForCheck() {} }, responseAdapter: { mutation: (x) => ({ ok: x !== null }), payload: (x) => x },
+    folio: { roomChargePreview: () => ({ subscribe: (o) => { asked.push(o); if (quote !== 'treo') o.next(quote); } }) },
+    askConfirm: async (x) => { log.push(['hỏi lại', x.message, x.okLabel]); onAsk?.(it); return answer; },
+    write: async (_, draft) => { it.busy = true; log.push(draft); await null; it.busy = false; return { done: true, saved }; },
+    notifyDone: (key, warnings, x) => log.push([key, x.room, ...(warnings ?? [])]), close: (v) => log.push(`đóng ${v}`),
+  });
+  it.afterAwaitStopped = (turn) => it.destroyed || it.hotelChanged || turn !== it.turn;
+  it.form = { controls: {}, get: () => ({ value: it.time, enabled: true, invalid: false }), getRawValue: () => ({ sameDayCheckout: false }) };
+  it.loadFee();
+  return { it, log, asked };
+}
+const OUT = (time) => [{ room: 1037, actual: time && `2026-12-31T${time}` }, ['reservation.checkOut.done', '101'], 'nạp lại', 'đóng true'];
+const AT = 'reservation.checkOut.summaryAt:{"at":"2026-12-31T15:20","vs":"so giờ chuẩn"}';
+const UNKNOWN = 'reservation.surcharge.notPostedYet';
+
+test('Check-out không có gì cần lưu ý: bấm nút là ghi luôn, không hỏi lại', async () => {
+  for (const [name, state] of [['trả đúng giờ', { time: '11:30' }], ['trong ân hạn', { time: '12:10' }], ['phụ phí đã ghi, giờ đã khoá', { quote: { kind: 'posted' }, actualTimeLocked: true, warnings: [] }],
+    ['giờ đã khoá mà Folio chưa kịp trả lời', { quote: 'treo', actualTimeLocked: true, warnings: [] }], ['thuê giờ', { rentalType: 1 }],
+    ['rời sớm: đã gõ lý do, nút nói rõ số đêm bỏ', { checkOutTime: '2027-01-02T12:00:00', isEarlyDeparture: true, earlyCutNights: 1 }], ['muộn nhưng khách sạn không thu phụ phí', { quote: { kind: 'none' }, warnings: [] }],
+    ['khách sạn không thu phụ phí, Folio chưa kịp trả lời', { quote: 'treo', warnings: [] }], ['khách sạn không thu phụ phí, không có quyền ghi', { allowed: false, warnings: [] }]]) {
+    const { it, log } = checkOutBox(state);
+    await it.confirm();
+    assert.deepEqual(log, OUT(state.actualTimeLocked ? null : state.time ?? '15:20'), name);   // giờ đã khoá ⇒ không gửi giờ, máy chủ dùng giờ đã tính
+  }
+});
+
+test('Check-out mà phụ phí về muộn còn treo: hỏi lại và nói rõ; bấm Huỷ thì không ghi', async () => {
+  for (const [name, state, text] of [['chưa ghi', {}, 'reservation.surcharge.notPosted:{"amount":"480000"}'], ['thiếu giá', { quote: { kind: 'noPrice', message: 'Thiếu mốc 4 giờ' } }, UNKNOWN], ['Folio đọc hỏng', { quote: null }, UNKNOWN],
+    ['Folio đọc hỏng, lúc mở hộp chưa muộn nên không có dòng cảnh báo', { quote: null, warnings: [] }, UNKNOWN], ['Folio chưa kịp trả lời', { quote: 'treo' }, UNKNOWN], ['không có quyền ghi tiền phòng', { allowed: false }, UNKNOWN],
+    ['Folio nói không phải thu mà máy chủ vẫn báo thiếu', { quote: { kind: 'none' } }, UNKNOWN], ['giờ khoá vì tiền giờ, phụ phí chưa ghi', { actualTimeLocked: true }, 'reservation.surcharge.notPosted:{"amount":"480000"}']]) {
+    const yes = checkOutBox(state);
+    await yes.it.confirm();
+    assert.deepEqual(yes.log, [['hỏi lại', `${AT} ${text}`, 'nút chính'], ...OUT(state.actualTimeLocked ? null : '15:20')], name);
+    const no = checkOutBox({ ...state, answer: false });
+    await no.it.confirm();
+    assert.deepEqual([no.log.length, no.it.busy], [1, false], `${name}: Huỷ`);
+  }
+});
+
+test('Check-out có dòng «Cần lưu ý» khác của máy chủ: hỏi lại kèm nguyên văn, không nói nhầm sang phụ phí', async () => {
+  const { it, log } = checkOutBox({ time: '11:30', warnings: ['Khách còn giữ thẻ phòng.'] });
+  await it.confirm();
+  assert.deepEqual(log[0], ['hỏi lại', `${AT.replace('15:20', '11:30')} Khách còn giữ thẻ phòng.`, 'nút chính']);
+});
+
+test('sửa giờ trả rồi bấm ngay khi Folio chưa tính lại: giờ mới muộn thì hỏi lại, không nêu số tiền cũ; giờ mới không muộn thì ghi luôn và hết dòng cảnh báo về muộn', async () => {
+  const later = checkOutBox({ time: '15:20' });
+  later.it.time = '16:40';
+  later.it.staleFee();
+  await later.it.confirm();
+  assert.equal(later.log[0][1], `${AT.replace('15:20', '16:40')} ${UNKNOWN}`);
+  const toLate = checkOutBox({ time: '11:30' });
+  toLate.it.time = '15:20';
+  await toLate.it.confirm();
+  assert.equal(toLate.log[0][1], `${AT} ${UNKNOWN}`);
+  const onTime = checkOutBox({ time: '15:20', quote: null });
+  assert.deepEqual(onTime.it.attention, [LATE_WARNING]);
+  onTime.it.time = '11:50';
+  onTime.it.loadFee();
+  assert.deepEqual(onTime.it.attention, []);
+  await onTime.it.confirm();
+  assert.deepEqual(onTime.log, OUT('11:50'));
+  for (const quote of [null, DUE]) {
+    const typing = checkOutBox({ time: '15:20', quote });
+    typing.it.time = '11:50';   // bấm khi dòng cảnh báo cũ chưa kịp mất
+    typing.it.staleFee();
+    await typing.it.confirm();
+    assert.deepEqual(typing.log, OUT('11:50'));
+  }
+});
+
+test('phụ phí về muộn không lọt khi giờ đi rồi quay lại, khi nạp lại hộp sau lúc huỷ khoản ở Folio, khi không có quyền ghi mà tự sửa giờ thành muộn', async () => {
+  const back = checkOutBox({ time: '15:20', warnings: [] });
+  back.it.time = '11:50';
+  back.it.loadFee();
+  back.it.time = '15:20';   // gõ lại giờ cũ, bấm trước lượt hỏi lại
+  back.it.defaultActual = '2026-12-31T11:30';
+  await back.it.confirm();
+  assert.equal(back.log[0][1], `${AT} ${UNKNOWN}`);
+  const reload = checkOutBox({ time: '15:20', quote: 'treo', actualTimeLocked: true, warnings: [] });
+  reload.asked[0].next({ kind: 'posted' });
+  assert.equal(reload.it.askAgain, false);
+  reload.it.precheck = { ...reload.it.precheck, actualTimeLocked: false, warnings: [LATE_WARNING], lateFeeWarning: LATE_WARNING };
+  reload.it.loadFee();
+  await reload.it.confirm();
+  assert.equal(reload.log[0][1], `${AT} ${UNKNOWN}`);
+  const noRole = checkOutBox({ time: '11:30', allowed: false });
+  noRole.it.time = '15:20';
+  noRole.it.loadFee();
+  await noRole.it.confirm();
+  assert.equal(noRole.log[0][1], `${AT} ${UNKNOWN}`);
+});
+
+test('Folio trả lời chậm hơn lúc đổi giờ: câu trả lời của giờ cũ không được tính cho giờ mới', () => {
+  const typing = checkOutBox({ quote: 'treo', warnings: [] });
+  typing.it.time = '16:40';   // vừa gõ, chưa tới lượt hỏi lại Folio
+  typing.asked[0].next({ kind: 'none' });
+  assert.equal(typing.it.askAgain, true, 'giờ mới chưa có câu trả lời');
+  typing.it.loadFee();
+  typing.asked[1].next({ kind: 'none' });
+  assert.equal(typing.it.askAgain, false);
+  const swapped = checkOutBox({ quote: 'treo', warnings: [] });
+  swapped.it.time = '16:40';
+  swapped.it.loadFee();
+  swapped.asked[1].next(DUE);
+  swapped.asked[0].next({ kind: 'none' });   // lượt cũ về sau lượt mới
+  assert.deepEqual([swapped.it.surcharge.kind, swapped.it.askAgain], ['amount', true]);
+});
+
+test('Check-out bấm hai lần liền tay hoặc bấm thêm lúc hộp đang tắt dần: chỉ gửi MỘT lệnh; đóng hộp / đổi khách sạn lúc đang hỏi lại: không ghi', async () => {
+  const { it, log } = checkOutBox({ time: '11:30' });
+  await Promise.all([it.confirm(), it.confirm()]);
+  await it.confirm();
+  assert.deepEqual(log, OUT('11:30'));
+  for (const [name, onAsk] of [['đóng hộp', (x) => { x.destroyed = true; }], ['đổi khách sạn', (x) => { x.turn = 2; }]]) {
+    const stop = checkOutBox({ onAsk });
+    await stop.it.confirm();
+    assert.equal(stop.log.length, 1, name);
+  }
 });

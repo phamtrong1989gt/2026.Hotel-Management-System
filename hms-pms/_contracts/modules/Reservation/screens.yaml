@@ -473,6 +473,7 @@ screens:
     # bảng bill) + vướng / cảnh báo; phải: thẻ «Rời phòng» (giờ trả thực tế, công tắc, lý do).
     # ĐỔI 2026-12-04 theo dev (decisions #102 mục 4): ngày của ô = NGÀY HỆ THỐNG (hiện ở tiêu đề khối «Ngày hệ thống dd/MM/yyyy»), mặc định ngày hệ thống + giờ hiện tại; cùng cho hộp Check-in và lô (chú thích ô nêu ngày hệ thống).
     # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ trả thực tế» (ct-field time) mặc định giờ máy chủ, sửa TUỲ Ý trong giới hạn (không cần EditActualCheckOut / lý do), so giờ chuẩn trả; xác nhận tóm tắt trước khi ghi; khoá khi đã có tiền giờ / phụ phí về muộn (R-06-07-6; ĐỔI 2026-12-13: phụ phí đến sớm không khoá).
+    # ĐỔI 2026-12-31 theo dev (decisions #198): bấm «Check-out phòng ‹mã›» là ghi luôn; CHỈ hỏi lại bằng hộp tóm tắt khi phụ phí về muộn còn treo hoặc đang có dòng «Cần lưu ý» (rời sớm / 0 đêm không hỏi thêm: đã gõ lý do).
     # A-233 (2026-12-26): mốc của máy chủ; mặc định GIỮ «ngày hệ thống + giờ hiện tại» (không trước giờ nhận thực tế), không 23:59.
     # THÊM 2026-12-13 theo dev (R-06-07-48): khối «Phụ phí về muộn» dưới ô giờ (Folio/RoomChargePreview EAL_OUT, nút «Ghi vào bill» = Folio/PostRoomCharge, trang 1) — chỉ phòng thuê ngày, ngày trả = ngày hệ thống, có quyền; khối đang hiện thì «Cần lưu ý» bỏ dòng cảnh báo về muộn.
 
