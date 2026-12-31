@@ -4,7 +4,7 @@ namespace App.Modules.PMS.Application.Command;
 
 /// <summary>
 /// Lệnh GIA HẠN khoá (POST ExtendRoomBlock, quyền <c>RoomBlock/Extend</c>; K79 — R-02-06-17…21). Chỉ khoá <c>OutOfOrder</c> chưa đóng. Lý do KẾ THỪA của khoá cũ (giao diện điền sẵn) nhưng sửa được và bắt buộc (R-02-06-18).
-/// <para>[Rule] Id khoá và ngày mới khai kiểu «chưa chọn» (<c>int?</c> / <c>DateTime?</c> + <c>[Required]</c>) — lessons #13. <see cref="RequestId"/> sinh MỘT lần mỗi lần mở hộp gia hạn (R-02-06-10).</para>
+/// <para>[Rule] Id khoá và ngày mới khai kiểu «chưa chọn» (<c>int?</c> / <c>DateTime?</c> + <c>[Required]</c>) — lessons #13. <see cref="RequestId"/> theo NỘI DUNG gửi: bấm lại đúng nội dung thì giữ, nội dung khác thì mã khác (R-02-06-10).</para>
 /// </summary>
 public class ExtendRoomBlockCommand
 {

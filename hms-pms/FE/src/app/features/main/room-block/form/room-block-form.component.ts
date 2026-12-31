@@ -1,6 +1,6 @@
 // form/room-block-form.component.ts — M2 «Hộp khoá phòng» (screens.yaml RoomBlockForm, type: form-dialog create, dialog-md; K78 CreateRoomBlock; F-02-06 M02-F06-ADD). Bốn ô: Loại* (OutOfOrder / OutOfService) · Lý do* (≤ 500, textarea) ·
 // Ngày bắt đầu* (mặc định NGÀY HỆ THỐNG từ GetSystemDate, không chọn được ngày trước đó; chỉ NGÀY — UI-02-06-4) · Ngày cuối khoá dự kiến (BẮT BUỘC khi OutOfOrder; khoá `disabled` thật + trống khi OutOfService — R-02-06-5).
-// CHỐNG GỬI TRÙNG (DC-08 / R-02-06-10 / 11): MỘT `RequestId` cho MỖI lần mở hộp, GIỮ khi bấm lại sau lỗi mạng / lỗi chặn; sinh MỚI sau Thành công hoặc ERR-STATE (lỗi mang `Data.ResultCode = ERR-STATE`, decisions #23). Gửi lại cùng RequestId đã Thành công
+// CHỐNG GỬI TRÙNG (DC-08 / R-02-06-10 / 11; `submit` của lớp nền): bấm lại ĐÚNG nội dung ⇒ giữ `RequestId`, nội dung khác ⇒ `RequestId` khác (lệnh mới, decisions #42); sinh MỚI sau Thành công hoặc ERR-STATE (`Data.ResultCode`, decisions #23). Gửi lại cùng RequestId đã Thành công
 // ⇒ máy chủ trả `Status true` + `IsDuplicate` ⇒ coi như thành công, KHÔNG báo lỗi (decisions #13). Lỗi chặn (kể cả thông điệp GATE-08 NGUYÊN VĂN) hiện `g-note` tông lỗi ĐẦU thân, GIỮ giá trị đã nhập (không toast). Thành công có cảnh báo ⇒ hộp đóng kèm phong bì
 // để danh sách mở M5 SAU khi ghi (UI-02-06-3). Nút «Khoá phòng» khoá khi đang nạp ngày hệ thống; form lỗi (kể cả CHƯA có ngày hệ thống — lỗi `noSystemDate` trên ô Ngày bắt đầu, fail-closed) ⇒ bấm thì footer [jumpToInvalid] nhảy tới ô lỗi đầu.
 // Lỗi của ô ngày = validator trên control (`startDateRule` / `plannedEndRule` của lớp nền — CÙNG luật `validateBlockForm`), ô ngày LÕI tự hiện câu dưới ô — KHÔNG chữ lỗi tự vẽ (UL34). Mọi màn đơn giản ⇒ theo ux/kinds, KHÔNG CSS riêng.
@@ -9,13 +9,12 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomBlockFormData, ROOM_BLOCK_REASON_MAX, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
-import { buildCreatePayload, dateOnlyToDate, formatDmy, newRequestId, readSaveOutcome, type BlockFormValues } from '../room-block.util';
+import { buildCreatePayload, dateOnlyToDate, formatDmy, type BlockFormValues } from '../room-block.util';
 import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
 
 @Component({
@@ -27,12 +26,6 @@ import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
   standalone: true,
 })
 export class RoomBlockFormComponent extends RoomBlockDialogBase implements OnInit {
-  /** Câu lỗi CHẶN của máy chủ (thông điệp GATE-08 nguyên văn · «Phòng đã có khoá loại này đang hiệu lực» · …) hiện ở `g-note` đầu thân; '' khi không có. Giá trị đã nhập được GIỮ nguyên. */
-  blockError = '';
-
-  /** Mã ý định thao tác của lần mở hộp này (R-02-06-10): sinh MỘT lần ở constructor, giữ khi bấm lại, đổi sau Thành công / ERR-STATE. */
-  private requestId = newRequestId();
-
   /** Dựng hộp: gắn dialogRef + dữ liệu phòng vào lớp nền và khai form — Loại mặc định OutOfOrder (như hình phác SRS), Lý do (≤ 500, không toàn khoảng trắng), Ngày bắt đầu (điền sau khi có ngày hệ thống), Ngày cuối dự kiến (bắt buộc khi OutOfOrder). */
   constructor(
     dialogRef: MatDialogRef<RoomBlockFormComponent>,
@@ -84,28 +77,12 @@ export class RoomBlockFormComponent extends RoomBlockDialogBase implements OnIni
   }
 
   /**
-   * Lưu CHUẨN của hộp (ghi đè saveApi của base) cho `g-dialog-footer`: chưa có ngày hệ thống / form không hợp lệ ⇒ phong bì lỗi (footer toast, KHÔNG gửi); còn lại gửi `CreateRoomBlock` với RequestId của lần mở hộp.
+   * Lưu CHUẨN của hộp (ghi đè saveApi của base) cho `g-dialog-footer`: chưa có ngày hệ thống / form không hợp lệ ⇒ phong bì lỗi (footer toast, KHÔNG gửi); còn lại gửi `CreateRoomBlock` qua `submit` của lớp nền.
    * Trả về: Promise phong bì thành công (footer toast + đóng, trả phong bì cho danh sách) hoặc `null` khi máy chủ từ chối — câu lỗi hiện ở `g-note` đầu thân, hộp GIỮ nguyên giá trị. Lỗi mạng / HTTP ném cho footer bắt.
    */
   override saveApi = (_isEdit: boolean): any => {
     if (this.dateState !== 'ready') return this.errorResult(this.dateMessage || this.translate.instant('room-block.sysDateFailed'));
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
-    return this.send();
+    return this.submit(buildCreatePayload(this.form.getRawValue() as BlockFormValues, this.data?.room?.id, ''), (payload) => this.service.createRoomBlock(payload));
   };
-
-  /**
-   * Gửi MỘT lần CreateRoomBlock rồi đọc kết quả (`readSaveOutcome`): thành công (kể cả ERR-DUP «kết quả cũ») ⇒ sinh RequestId MỚI và trả phong bì; lỗi ⇒ hiện câu của máy chủ ở `g-note`, sinh RequestId MỚI CHỈ khi lỗi là ERR-STATE
-   * (lỗi khác giữ RequestId để bấm lại không ghi trùng) và trả null. Tác dụng phụ: POST /CreateRoomBlock; đổi `blockError`, `requestId`.
-   */
-  private async send(): Promise<any> {
-    this.blockError = '';
-    const payload = buildCreatePayload(this.form.getRawValue() as BlockFormValues, this.data?.room?.id, this.requestId);
-    const res = await firstValueFrom(this.service.createRoomBlock(payload));
-    const outcome = readSaveOutcome(res);
-    if (outcome.renewRequestId) this.requestId = newRequestId();
-    if (outcome.ok) return res;
-    this.blockError = outcome.message || this.translate.instant('room-block.saveFailed');
-    this.cdr.markForCheck();
-    return null;
-  }
 }

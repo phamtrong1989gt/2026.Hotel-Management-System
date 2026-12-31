@@ -3,7 +3,7 @@
 //   (1) service: đúng baseUrl `/api/main/RoomBlock`, đúng sáu đường dẫn riêng, ba lệnh ghi qua mutation pipe (KHÔNG retry), hàng loạt qua `batchAction('/BatchCreate')`, KHÔNG Sửa / Xoá / GetById (R-02-06-6);
 //   (2) M1 danh sách TRONG hộp: `RoomId` đi kèm MỌI lần gọi (SearchPaged · Count · Export), hàng chip bản SELECT chọn ĐƠN, cột + thứ tự + lọc `state` gửi tham số `state`, nút trang / nút dòng theo QUYỀN RIÊNG + điều kiện hiện,
 //       KHÔNG chọn dòng / Sửa / Xoá / Nhập, «Mở khoá» HỎI trước rồi mới gọi CloseRoomBlock rồi LUÔN tải lại, M5 chỉ-đóng và chỉ mở khi có cảnh báo;
-//   (3) M2 / M3: MỘT RequestId mỗi lần mở hộp, thân qua `buildCreatePayload` / `buildExtendPayload`, sinh MỚI chỉ qua `readSaveOutcome().renewRequestId`, lỗi chặn ở `g-note` tông lỗi và GIỮ giá trị (trả null), footer khoá theo ngày hệ thống;
+//   (3) M2 / M3: gửi qua `submit` của lớp nền (RequestId theo NỘI DUNG — hành vi ở room-block-request-id-20261231.test.mjs), thân qua `buildCreatePayload` / `buildExtendPayload`, lỗi chặn ở `g-note` tông lỗi và GIỮ giá trị (trả null), footer khoá theo ngày hệ thống;
 //   (4) B6 hàng loạt: KHÔNG footer lưu / KHÔNG RequestId, đóng kèm bộ giá trị, nút chạy khoá theo ngày hệ thống + 1–100 phòng; (5) R-02-06-4: KHÔNG đồng hồ máy cho ngày hệ thống; KHÔNG route / menu riêng; KHÔNG CSS riêng;
 //   (6) phần THÊM ở màn Room (#11): mục «Khoá phòng» ở menu ⋮ của dòng (quyền RoomBlock/Index) và ở menu hàng loạt (RoomBlock/BatchCreate), mở đúng hộp, `runBulk` + `isBatchSizeOk` (≤ 100), dịch vụ RoomBlock có trong `providers`;
 //   (7) i18n: mọi khoá `room-block.*` mà mã dùng đều có ở vi.json + en.json.
@@ -109,8 +109,8 @@ test('M1 — nút trang + nút dòng theo QUYỀN RIÊNG: Khoá phòng = Create 
 });
 
 test('M1 — mở M2 / M3 bằng dialog-md qua openEditDialogAny kèm `room`; đóng có phong bì ⇒ tải lại + (chỉ khi CÓ cảnh báo) M5; đóng không lưu ⇒ không làm gì', () => {
-  assert.match(list, /this\.openEditDialogAny\(RoomBlockFormComponent, null, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room \}\)/);
-  assert.match(list, /this\.openEditDialogAny\(RoomBlockExtendComponent, row, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room \}\)/);
+  assert.match(list, /this\.openEditDialogAny\(RoomBlockFormComponent, null, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, onConflict: \(\) => this\.searchPage\(\) \}\)/);
+  assert.match(list, /this\.openEditDialogAny\(RoomBlockExtendComponent, row, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, onConflict: \(\) => this\.searchPage\(\) \}\)/);
   const after = bodyOf(list, 'private afterWrite\\(res: unknown\\): void', '  ');
   assert.match(after, /if \(!res\) return;\s*this\.searchPage\(\);\s*const outcome = readSaveOutcome\(res\);\s*if \(outcome\.ok && outcome\.warnings\.length > 0\) void this\.showWarnings\(outcome\.warnings\);/);
 });
@@ -143,15 +143,12 @@ test('M1 .html: không `#findTpl` / ô tìm riêng; rỗng tách đôi (đang l�
   assert.match(listHtml, /<mat-dialog-actions align="end">\s*<g-button[^>]*\(click\)="close\(\)"/);
 });
 
-test('M2 Khoá: RequestId sinh MỘT lần ở khởi tạo trường; thân qua buildCreatePayload(…, this.requestId); chỉ đổi RequestId qua outcome.renewRequestId; thành công trả phong bì; lỗi chặn ⇒ blockError + trả null (KHÔNG toast chung, GIỮ giá trị)', () => {
-  assert.equal((form.match(/newRequestId\(\)/g) ?? []).length, 2, 'một lần khởi tạo + một lần đổi sau Thành công / ERR-STATE');
-  assert.match(form, /private requestId = newRequestId\(\);/);
-  assert.match(form, /buildCreatePayload\(this\.form\.getRawValue\(\) as BlockFormValues, this\.data\?\.room\?\.id, this\.requestId\)/);
-  assert.match(form, /if \(outcome\.renewRequestId\) this\.requestId = newRequestId\(\);\s*if \(outcome\.ok\) return res;\s*this\.blockError = outcome\.message \|\| this\.translate\.instant\('room-block\.saveFailed'\);\s*this\.cdr\.markForCheck\(\);\s*return null;/);
-  assert.match(form, /this\.service\.createRoomBlock\(payload\)/);
+test('M2 Khoá: gửi qua submit của lớp nền (mã theo nội dung, đọc kết quả bằng readSaveOutcome; thành công trả phong bì; lỗi chặn ⇒ blockError + trả null, KHÔNG toast chung, GIỮ giá trị); hộp KHÔNG tự sinh mã', () => {
+  assert.match(form, /return this\.submit\(buildCreatePayload\(this\.form\.getRawValue\(\) as BlockFormValues, this\.data\?\.room\?\.id, ''\), \(payload\) => this\.service\.createRoomBlock\(payload\)\);/);
+  assert.ok(!/newRequestId|private requestId/.test(form + extend + batch), 'mã ý định chỉ sinh ở BlockRequestIds');
+  assert.match(base, /this\.blockError = '';\s*const payload = this\.requestIds\.stamp\(draft\);\s*const res = await firstValueFrom\(call\(payload\)\);\s*const outcome = readSaveOutcome\(res\);\s*this\.requestIds\.answered\(payload\.requestId, outcome\.renewRequestId\);\s*if \(outcome\.ok\) return res;\s*this\.blockError = outcome\.message \|\| this\.translate\.instant\('room-block\.saveFailed'\);/);
   assert.match(form, /if \(this\.dateState !== 'ready'\) return this\.errorResult\(/);
   assert.match(form, /if \(!this\.form\?\.valid\) return this\.errorResult\(/);
-  assert.match(form, /this\.blockError = '';\s*const payload/);
   assert.match(form, /protected override onSystemDate\(date: string\): void \{\s*const start = this\.form\.get\('startDate'\);\s*if \(start && !start\.value\) start\.setValue\(dateOnlyToDate\(date\)\);/);
   assert.match(form, /type: \[ROOM_BLOCK_TYPE\.OutOfOrder, \[Validators\.required\]\]/);
   assert.match(form, /valueChanges\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.syncPlannedEnd\(\)\)/);
@@ -179,12 +176,9 @@ test('lớp nền hộp: ngày hệ thống CHỈ từ GetSystemDate (chưa có 
   assert.ok(!/ngOnInit|ngOnChanges|ngAfterViewInit/.test(base), 'lớp nền không decorator ⇒ không vòng đời Angular');
 });
 
-test('M3 Gia hạn: thân qua buildExtendPayload(…, this.requestId); RequestId MỚI chỉ qua renewRequestId; CHỈ khoá OutOfOrder (khác ⇒ phong bì lỗi, không gửi); ngày nhỏ nhất = extendMinDate; footer quyền Extend', () => {
-  assert.equal((extend.match(/newRequestId\(\)/g) ?? []).length, 2);
-  assert.match(extend, /buildExtendPayload\(this\.form\.getRawValue\(\) as ExtendFormValues, this\.data\?\.dto\?\.id, this\.requestId\)/);
-  assert.match(extend, /if \(outcome\.renewRequestId\) this\.requestId = newRequestId\(\);\s*if \(outcome\.ok\) return res;[\s\S]*?return null;/);
+test('M3 Gia hạn: thân qua buildExtendPayload, gửi qua submit của lớp nền; CHỈ khoá OutOfOrder (khác ⇒ phong bì lỗi, không gửi); ngày nhỏ nhất = extendMinDate; footer quyền Extend', () => {
+  assert.match(extend, /return this\.submit\(buildExtendPayload\(this\.form\.getRawValue\(\) as ExtendFormValues, this\.data\?\.dto\?\.id, ''\), \(payload\) => this\.service\.extendRoomBlock\(payload\)\);/);
   assert.match(extend, /if \(this\.data\?\.dto\?\.type !== ROOM_BLOCK_TYPE\.OutOfOrder\) return this\.errorResult\(/);
-  assert.match(extend, /this\.service\.extendRoomBlock\(payload\)/);
   assert.match(extend, /protected override computeMinDate\(\): string \| null \{\s*return extendMinDate\(this\.data\?\.dto\?\.plannedEndDate, this\.systemDate\);/);
   assert.match(extend, /reason: \[data\?\.dto\?\.reason \?\? null,/);
   // Hộp CÓ `data.dto` (khoá cũ): `initFormWithDto` sẽ gọi GetById mà RoomBlock KHÔNG có endpoint đó ⇒ dựng controlOptions thẳng (fe-codegen-guide §1d).

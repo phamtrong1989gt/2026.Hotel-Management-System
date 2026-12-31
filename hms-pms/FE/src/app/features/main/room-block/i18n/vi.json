@@ -9,6 +9,7 @@
     "sysDateFailed": "Không đọc được ngày hệ thống của khách sạn nên chưa thể lưu.",
     "retry": "Thử lại",
     "saveFailed": "Không lưu được khoá phòng.",
+    "earlierSendMaybeSaved": "Lần bấm trước có thể đã được ghi. Đóng hộp để xem lại danh sách khoá.",
     "save": "Khoá phòng",
     "extendSave": "Gia hạn",
     "lockRoom": "Khoá phòng",

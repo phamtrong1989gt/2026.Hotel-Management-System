@@ -145,14 +145,14 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
 
   // ── KHOÁ / GIA HẠN / MỞ KHOÁ ─────────────────────────────────────────────────
 
-  /** Mở M2 «Hộp khoá phòng» (`dialog-md`) cho phòng của hộp. Hộp đóng kèm phong bì thành công ⇒ tải lại danh sách (chip đếm lại) và — khi có cảnh báo — mở M5. Đóng không lưu ⇒ không làm gì. */
+  /** Mở M2 «Hộp khoá phòng» (`dialog-md`) cho phòng của hộp. Hộp đóng kèm phong bì thành công ⇒ tải lại danh sách (chip đếm lại) và — khi có cảnh báo — mở M5. Đóng không lưu ⇒ không làm gì; máy chủ báo ERR-STATE (danh sách đang hiện đã cũ) ⇒ `onConflict` nạp lại ngay phía sau hộp. */
   openLock(): void {
-    this.openEditDialogAny(RoomBlockFormComponent, null, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room });
+    this.openEditDialogAny(RoomBlockFormComponent, null, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, onConflict: () => this.searchPage() });
   }
 
   /** Mở M3 «Hộp gia hạn» (`dialog-md`) cho khoá `row` (khoá cũ đi cùng `data.dto`). Hộp đóng kèm phong bì ⇒ như `openLock`. Tham số: `row` dòng khoá OutOfOrder chưa đóng. */
   openExtend(row: RoomBlockDTO): void {
-    this.openEditDialogAny(RoomBlockExtendComponent, row, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room });
+    this.openEditDialogAny(RoomBlockExtendComponent, row, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, onConflict: () => this.searchPage() });
   }
 
   /**

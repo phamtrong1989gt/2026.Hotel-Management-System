@@ -1,16 +1,18 @@
 // dialogs/room-block-dialog.base.ts — lớp nền TRỪU TƯỢNG (không decorator, như base lõi — fe-patterns §B18) của ba hộp có ô ngày: M2 Khoá phòng · M3 Gia hạn · B6 Khoá hàng loạt.
 // Gom phần CHUNG: nạp NGÀY HỆ THỐNG của khách sạn (GetSystemDate — R-02-06-4: KHÔNG dùng đồng hồ máy) với ba trạng thái loading / ready / failed + «Thử lại»; ngày NHỎ NHẤT chọn được cho ô ngày; đồng bộ ô «Ngày cuối dự kiến»
 // theo Loại (OutOfOrder: bắt buộc · OutOfService: khoá thật + trống — R-02-06-5). Chưa có ngày hệ thống ⇒ hộp KHOÁ Lưu (fail-closed: luật ghi luôn đòi ngày hệ thống, máy chủ cũng từ chối).
+// Gửi lệnh ghi của M2 / M3 ở `submit`: mã ý định theo NỘI DUNG gửi (R-02-06-10), đọc kết quả, câu lỗi chặn. B6 không gửi lệnh nên không gọi.
 // KHÔNG có vòng đời Angular ở đây (lớp không decorator không được có `ngOnInit`): ba hộp con tự khai `ngOnInit` rồi gọi `loadSystemDate()`.
 
 import { DestroyRef, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Validators, type ValidatorFn } from '@angular/forms';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { RoomBlockDTO, CreateRoomBlockPayload, ROOM_BLOCK_TYPE } from '../room-block.model';
+import { RoomBlockDTO, RoomBlockFormData, CreateRoomBlockPayload, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
-import { blockFieldRule, dateOnlyToDate, plannedEndRequired, systemDateOf } from '../room-block.util';
+import { BlockRequestIds, blockFieldRule, dateOnlyToDate, plannedEndRequired, readSaveOutcome, systemDateOf } from '../room-block.util';
 
 export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<RoomBlockDTO, CreateRoomBlockPayload, RoomBlockService> {
   override modulePrefix = 'room-block';
@@ -26,6 +28,12 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
 
   /** Câu của máy chủ khi nạp ngày hệ thống lỗi (vd «Khách sạn chưa có ngày hệ thống»); '' khi không có. */
   dateMessage = '';
+
+  /** Câu lỗi CHẶN của máy chủ (thông điệp GATE-08 nguyên văn · «Phòng đã có khoá loại này đang hiệu lực» · «Khoá này đã được đóng» · …) hiện ở `g-note` đầu thân M2 / M3; '' khi không có. Giá trị đã nhập được GIỮ nguyên. */
+  blockError = '';
+
+  /** Mã ý định thao tác của lần mở hộp này, mỗi nội dung gửi một mã (R-02-06-10). */
+  private readonly requestIds = new BlockRequestIds();
 
   /** Validator ô «Ngày bắt đầu» (M2 / B6): luật `validateBlockForm` — bắt buộc · không trước ngày hệ thống · chưa có ngày hệ thống; ô ngày LÕI tự hiện câu dưới ô (UL34). Đọc ngày hệ thống HIỆN TẠI mỗi lần kiểm. */
   protected readonly startDateRule: ValidatorFn = blockFieldRule('startDate', () => this.systemDate);
@@ -120,6 +128,27 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
     ctrl.updateValueAndValidity();
     this.updateControlOptionsValueByName('plannedEndDate');
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Gửi MỘT lần lệnh ghi của M2 / M3 rồi đọc kết quả (`readSaveOutcome`). Nội dung giống lần bấm trước ⇒ cùng RequestId (đã ghi thì máy chủ trả kết quả cũ ERR-DUP = thành công); nội dung khác ⇒ RequestId khác, là lệnh mới.
+   * Lỗi ⇒ câu của máy chủ ở `blockError`, giá trị GIỮ nguyên. ERR-STATE nghĩa là danh sách phía sau đã cũ ⇒ gọi `data.onConflict` để nạp lại; nếu trước đó có lần bấm mất phản hồi thì thêm câu «Lần bấm trước có thể đã được ghi…».
+   * Tham số: `draft` thân lệnh (`requestId` để trống); `call` hàm gọi API. Trả về: phong bì thành công, hoặc `null` khi máy chủ từ chối. Lỗi mạng / HTTP ném cho footer bắt. Tác dụng phụ: một lần POST; đổi `blockError`.
+   */
+  protected async submit<T extends { requestId: string }>(draft: T, call: (payload: T) => Observable<unknown>): Promise<unknown> {
+    this.blockError = '';
+    const payload = this.requestIds.stamp(draft);
+    const res = await firstValueFrom(call(payload));
+    const outcome = readSaveOutcome(res);
+    this.requestIds.answered(payload.requestId, outcome.renewRequestId);
+    if (outcome.ok) return res;
+    this.blockError = outcome.message || this.translate.instant('room-block.saveFailed');
+    if (outcome.renewRequestId) {   // không thành công mà phải đổi mã = ERR-STATE
+      (this.data as RoomBlockFormData | undefined)?.onConflict?.();
+      if (this.requestIds.hasUnanswered) this.blockError = `${this.blockError.replace(/\.$/, '')}. ${this.translate.instant('room-block.earlierSendMaybeSaved')}`;
+    }
+    this.cdr.markForCheck();
+    return null;
   }
 
   /** Kiểm lại MỘT ô: luật so ngày đọc ô khác / ngày hệ thống, đổi chúng KHÔNG tự kiểm lại ô này. Tham số: `name` tên ô; ô không có ⇒ bỏ qua. Tác dụng phụ: chạy validator của ô (và cập nhật trạng thái form). */

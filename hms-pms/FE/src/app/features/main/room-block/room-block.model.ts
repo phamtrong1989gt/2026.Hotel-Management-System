@@ -76,7 +76,7 @@ export interface RoomBlockSystemDateDTO {
   date: string;
 }
 
-/** Thân lệnh KHOÁ PHÒNG (POST CreateRoomBlock): đủ sáu trường, trống = null tường minh (lessons #13). `requestId` sinh MỘT lần mỗi lần mở hộp (R-02-06-10). */
+/** Thân lệnh KHOÁ PHÒNG (POST CreateRoomBlock): đủ sáu trường, trống = null tường minh (lessons #13). `requestId` theo NỘI DUNG gửi: bấm lại đúng nội dung thì giữ, nội dung khác thì mã khác (R-02-06-10). */
 export interface CreateRoomBlockPayload {
   roomId: number | null;
   type: number | null;
@@ -86,7 +86,7 @@ export interface CreateRoomBlockPayload {
   requestId: string;
 }
 
-/** Thân lệnh GIA HẠN (POST ExtendRoomBlock): khoá cũ + lý do (kế thừa, sửa được) + ngày cuối mới + RequestId MỚI của lần mở hộp. */
+/** Thân lệnh GIA HẠN (POST ExtendRoomBlock): khoá cũ + lý do (kế thừa, sửa được) + ngày cuối mới + RequestId theo nội dung gửi (R-02-06-10). */
 export interface ExtendRoomBlockPayload {
   id: number | null;
   reason: string;
@@ -143,4 +143,6 @@ export interface RoomBlockFormData {
   modulePrefix: string;
   moduleName: string;
   roomIds?: number[];
+  /** Máy chủ báo ERR-STATE khi lưu (danh sách phía sau hộp đã cũ) ⇒ danh sách truyền hàm nạp lại. */
+  onConflict?: () => void;
 }

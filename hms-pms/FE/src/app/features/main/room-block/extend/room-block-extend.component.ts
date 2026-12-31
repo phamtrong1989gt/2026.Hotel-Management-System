@@ -1,7 +1,7 @@
 // extend/room-block-extend.component.ts — M3 «Hộp gia hạn» (screens.yaml RoomBlockExtendForm, type: form-dialog create, dialog-md; K79 ExtendRoomBlock; F-02-06 M02-F06-EXTEND). HAI ô: Lý do* (KẾ THỪA của khoá cũ, sửa được, ≤ 500) ·
 // Ngày cuối khoá dự kiến MỚI* (LỚN HƠN ngày cuối hiện tại và KHÔNG trước ngày hệ thống — R-02-06-18; không đạt ⇒ khoá nút Gia hạn). Đầu thân có dải CHỈ ĐỌC của khoá cũ (Phòng · Loại · Ngày bắt đầu · Ngày cuối dự kiến hiện tại + «Quá hạn dự kiến» nếu có)
 // và câu «Khoá hiện tại sẽ được đóng và một khoá mới cùng loại bắt đầu từ [ngày]; phòng không có khoảng hở nhận khách». Mở từ nút dòng «Gia hạn» CHỈ ở khoá OutOfOrder chưa đóng (R-02-06-17) — khoá khác máy chủ từ chối ERR-STATE.
-// RequestId MỚI cho MỖI lần mở hộp, giữ khi bấm lại, sinh MỚI sau Thành công / ERR-STATE (R-02-06-10, decisions #23). `ERR-DUP` = thành công (decisions #13). Lỗi chặn hiện `g-note` tông lỗi ĐẦU thân, GIỮ giá trị; thành công có cảnh báo ⇒ hộp đóng kèm phong bì
+// Bấm lại ĐÚNG nội dung ⇒ giữ RequestId, nội dung khác ⇒ RequestId khác (lệnh mới); sinh MỚI sau Thành công / ERR-STATE (R-02-06-10, decisions #23 / #42; `submit` của lớp nền). `ERR-DUP` = thành công (decisions #13). Lỗi chặn hiện `g-note` tông lỗi ĐẦU thân, GIỮ giá trị; thành công có cảnh báo ⇒ hộp đóng kèm phong bì
 // để danh sách mở M5. Ngày hệ thống từ GetSystemDate (KHÔNG đồng hồ máy); chưa có ⇒ lỗi `noSystemDate` trên ô ngày (fail-closed). UI/UX theo ux/kinds, KHÔNG CSS riêng.
 // Lỗi của ô «Ngày cuối mới» = validator trên control (`extendFieldRule` — CÙNG luật `validateExtendForm`), ô ngày LÕI tự hiện dưới ô — KHÔNG chữ lỗi tự vẽ (UL34); Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
@@ -9,14 +9,13 @@
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { RoomBlockFormData, ROOM_BLOCK_REASON_MAX, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
 import {
-  buildExtendPayload, closeDateOf, extendFieldRule, extendMinDate, formatDmy, newRequestId, readSaveOutcome, type ExtendFormValues,
+  buildExtendPayload, closeDateOf, extendFieldRule, extendMinDate, formatDmy, type ExtendFormValues,
 } from '../room-block.util';
 import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
 
@@ -29,14 +28,8 @@ import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
   standalone: true,
 })
 export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnInit {
-  /** Câu lỗi CHẶN của máy chủ (GATE-08 nguyên văn · «Khoá này đã được đóng» · «Chỉ gia hạn được khoá hỏng tạm thời» · …) hiện ở `g-note` đầu thân; '' khi không có. Giá trị đã nhập được GIỮ. */
-  blockError = '';
-
   /** Các dòng CHỈ ĐỌC của khoá cũ (ct-info) — dựng MỘT lần ở `ngOnInit` (mảng mới mỗi vòng kiểm tra thay đổi làm control dựng lại khối). */
   facts: CtInfoOption[] = [];
-
-  /** Mã ý định thao tác của lần mở hộp này (R-02-06-10): sinh MỘT lần, giữ khi bấm lại, đổi sau Thành công / ERR-STATE. */
-  private requestId = newRequestId();
 
   /** Dựng hộp: gắn dialogRef + dữ liệu (khoá cũ ở `data.dto`) vào lớp nền; form gồm Lý do (điền sẵn lý do của khoá cũ, sửa được) và Ngày cuối dự kiến mới (bắt buộc). */
   constructor(
@@ -103,29 +96,13 @@ export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnI
   }
 
   /**
-   * Lưu CHUẨN của hộp (ghi đè saveApi của base) cho `g-dialog-footer`: khoá cũ không phải OutOfOrder / chưa có ngày hệ thống / form không hợp lệ ⇒ phong bì lỗi (footer toast, KHÔNG gửi); còn lại gửi `ExtendRoomBlock`.
+   * Lưu CHUẨN của hộp (ghi đè saveApi của base) cho `g-dialog-footer`: khoá cũ không phải OutOfOrder / chưa có ngày hệ thống / form không hợp lệ ⇒ phong bì lỗi (footer toast, KHÔNG gửi); còn lại gửi `ExtendRoomBlock` qua `submit` của lớp nền.
    * Trả về: Promise phong bì thành công (footer toast + đóng, trả phong bì cho danh sách) hoặc `null` khi máy chủ từ chối — câu lỗi hiện ở `g-note` đầu thân, giá trị được GIỮ.
    */
   override saveApi = (_isEdit: boolean): any => {
     if (this.data?.dto?.type !== ROOM_BLOCK_TYPE.OutOfOrder) return this.errorResult(this.translate.instant('room-block.err.extendNotAllowed'));
     if (this.dateState !== 'ready') return this.errorResult(this.dateMessage || this.translate.instant('room-block.sysDateFailed'));
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
-    return this.send();
+    return this.submit(buildExtendPayload(this.form.getRawValue() as ExtendFormValues, this.data?.dto?.id, ''), (payload) => this.service.extendRoomBlock(payload));
   };
-
-  /**
-   * Gửi MỘT lần ExtendRoomBlock rồi đọc kết quả (`readSaveOutcome`): thành công (kể cả ERR-DUP) ⇒ RequestId MỚI + trả phong bì; lỗi ⇒ câu của máy chủ ở `g-note`, RequestId MỚI CHỈ khi ERR-STATE, trả null.
-   * Tác dụng phụ: POST /ExtendRoomBlock; đổi `blockError`, `requestId`.
-   */
-  private async send(): Promise<any> {
-    this.blockError = '';
-    const payload = buildExtendPayload(this.form.getRawValue() as ExtendFormValues, this.data?.dto?.id, this.requestId);
-    const res = await firstValueFrom(this.service.extendRoomBlock(payload));
-    const outcome = readSaveOutcome(res);
-    if (outcome.renewRequestId) this.requestId = newRequestId();
-    if (outcome.ok) return res;
-    this.blockError = outcome.message || this.translate.instant('room-block.saveFailed');
-    this.cdr.markForCheck();
-    return null;
-  }
 }

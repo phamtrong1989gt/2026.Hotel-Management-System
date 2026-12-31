@@ -9,6 +9,7 @@
     "sysDateFailed": "Could not read the hotel system date, so nothing can be saved yet.",
     "retry": "Try again",
     "saveFailed": "Could not save the room block.",
+    "earlierSendMaybeSaved": "Your previous attempt may have been saved. Close this dialog to review the block list.",
     "save": "Block room",
     "extendSave": "Extend",
     "lockRoom": "Block room",

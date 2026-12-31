@@ -86,7 +86,7 @@ export function plannedEndRequired(type: unknown): boolean {
 }
 
 /**
- * Sinh MỘT mã ý định thao tác (RequestId, DC-08 / R-02-06-10) cho MỖI lần mở hộp Khoá / Gia hạn; giữ khi bấm lại, sinh MỚI sau Thành công hoặc ERR-STATE. Dùng `crypto.randomUUID()` khi trình duyệt có,
+ * Sinh MỘT mã ý định thao tác (RequestId, DC-08 / R-02-06-10) của hộp Khoá / Gia hạn (mỗi NỘI DUNG gửi một mã — xem `BlockRequestIds`). Dùng `crypto.randomUUID()` khi trình duyệt có,
  * không thì ghép thời điểm + số ngẫu nhiên (chỉ cần KHÔNG trùng, không cần bí mật). Tham số: `random` nguồn sinh (test truyền bản giả). Trả về: chuỗi 1…64 ký tự.
  */
 export function newRequestId(random: () => string = defaultRandomId): string {
@@ -99,6 +99,46 @@ function defaultRandomId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c && typeof c.randomUUID === 'function') return c.randomUUID();
   return `rb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
+ * Mã ý định của MỘT lần mở hộp Khoá / Gia hạn, theo NỘI DUNG gửi (R-02-06-10, dev 2026-12-31): bấm lại đúng nội dung ⇒ GIỮ mã (lần trước đã ghi thì máy chủ trả kết quả cũ, không ghi hai khoá);
+ * nội dung khác ⇒ mã KHÁC, tức một lệnh mới (không nhận nhầm kết quả của nội dung cũ). KHÔNG dùng `RequestIntent` chung: lớp đó giữ nguyên mã đang chờ dù nội dung đổi.
+ */
+export class BlockRequestIds {
+  /** Mã theo nội dung (thân lệnh bỏ `requestId`). */
+  private readonly ids = new Map<string, string>();
+  /** Số lần gửi CHƯA có phản hồi của từng mã. */
+  private readonly unanswered = new Map<string, number>();
+
+  /** Tham số: `random` nguồn sinh mã (test truyền bản giả). */
+  constructor(private readonly random?: () => string) {}
+
+  /** Có lần gửi nào chưa rõ kết quả (mất phản hồi) — lần đó có thể ĐÃ được ghi. */
+  get hasUnanswered(): boolean {
+    return this.unanswered.size > 0;
+  }
+
+  /** Đóng mã vào thân lệnh sắp gửi. Tham số: `draft` thân lệnh (mã trong đó bị bỏ qua). Trả về: thân lệnh kèm mã của đúng nội dung này. Tác dụng phụ: nhớ mã, coi là chưa có phản hồi. */
+  stamp<T extends { requestId: string }>(draft: T): T {
+    const content = JSON.stringify({ ...draft, requestId: '' });
+    const requestId = this.ids.get(content) ?? newRequestId(this.random);
+    this.ids.set(content, requestId);
+    this.unanswered.set(requestId, (this.unanswered.get(requestId) ?? 0) + 1);
+    return { ...draft, requestId };
+  }
+
+  /**
+   * Đã nhận phản hồi của MỘT lần gửi. Tham số: `requestId`; `renew` = máy chủ đã LƯU kết quả theo mã (Thành công / ERR-STATE) ⇒ bỏ mã, bấm lại cùng nội dung là lệnh mới. Mã khác không bị đụng.
+   * Bị từ chối mà máy chủ không lưu ⇒ chỉ trừ lần gửi đó: lần trước của cùng mã vẫn chưa rõ (ERR-BUSY / lỗi chung không chứng minh được là nó chưa ghi).
+   */
+  answered(requestId: string, renew: boolean): void {
+    const left = (this.unanswered.get(requestId) ?? 0) - 1;
+    if (renew || left <= 0) this.unanswered.delete(requestId);
+    else this.unanswered.set(requestId, left);
+    if (!renew) return;
+    for (const [content, id] of this.ids) if (id === requestId) this.ids.delete(content);
+  }
 }
 
 // ─── KIỂM FORM (lớp đầu — máy chủ kiểm lại) ──────────────────────────────────────────────────────────────────────────
@@ -230,7 +270,7 @@ export function extendMinDate(currentPlannedEnd: unknown, systemDate: string | n
 
 /**
  * Thân lệnh KHOÁ PHÒNG (CreateRoomBlockCommand): đủ SÁU trường, ô trống = null tường minh (máy chủ khai `int?` / `ERoomBlockType?` / `DateTime?` + [Required] nên báo đúng tên trường thay vì âm thầm 0).
- * OutOfService ⇒ `plannedEndDate` LUÔN null (R-02-06-5); ngày là chuỗi `yyyy-MM-dd`. Tham số: `raw` giá trị form; `roomId` Id phòng; `requestId` mã ý định của lần mở hộp. Trả về: thân lệnh.
+ * OutOfService ⇒ `plannedEndDate` LUÔN null (R-02-06-5); ngày là chuỗi `yyyy-MM-dd`. Tham số: `raw` giá trị form; `roomId` Id phòng; `requestId` mã ý định (hộp để trống rồi `BlockRequestIds.stamp` điền). Trả về: thân lệnh.
  */
 export function buildCreatePayload(raw: BlockFormValues, roomId: unknown, requestId: string): CreateRoomBlockPayload {
   const type = blockTypeOf(raw.type);
@@ -244,7 +284,7 @@ export function buildCreatePayload(raw: BlockFormValues, roomId: unknown, reques
   };
 }
 
-/** Thân lệnh GIA HẠN (ExtendRoomBlockCommand): đủ BỐN trường — Id khoá cũ · lý do (kế thừa, sửa được) · ngày cuối mới · RequestId của lần mở hộp. Tham số: `raw` giá trị form; `id` Id khoá cũ; `requestId`. Trả về: thân lệnh. */
+/** Thân lệnh GIA HẠN (ExtendRoomBlockCommand): đủ BỐN trường — Id khoá cũ · lý do (kế thừa, sửa được) · ngày cuối mới · RequestId. Tham số: `raw` giá trị form; `id` Id khoá cũ; `requestId` (hộp để trống rồi `BlockRequestIds.stamp` điền). Trả về: thân lệnh. */
 export function buildExtendPayload(raw: ExtendFormValues, id: unknown, requestId: string): ExtendRoomBlockPayload {
   return {
     id: positiveIntOrNull(id),
@@ -284,7 +324,7 @@ export interface SaveOutcome {
   duplicate: boolean;
   /** Câu của máy chủ (lỗi chặn — kể cả thông điệp GATE-08 NGUYÊN VĂN). */
   message: string;
-  /** Cần sinh RequestId MỚI: sau Thành công, hoặc khi lỗi mang `Data.ResultCode = "ERR-STATE"` (R-02-06-10, decisions #23). Lỗi khác ⇒ GIỮ RequestId. */
+  /** Cần sinh RequestId MỚI: sau Thành công, hoặc khi lỗi mang `Data.ResultCode = "ERR-STATE"` (R-02-06-10, decisions #23). Lỗi khác ⇒ GIỮ RequestId của nội dung đó. */
   renewRequestId: boolean;
   /** Cảnh báo GATE-08 từng đơn cho hộp M5 (chỉ khi thành công). */
   warnings: RoomBlockWarningDTO[];

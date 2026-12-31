@@ -6,7 +6,7 @@ namespace App.Modules.PMS.Application.Command;
 /// <summary>
 /// Lệnh KHOÁ PHÒNG (POST CreateRoomBlock, quyền <c>RoomBlock/Create</c>; K78 — R-02-06-2…5, 9…11, 25). KHÔNG có <c>HotelId</c> (suy từ vai trò, A-83; sao từ phòng lúc ghi — R-02-06-1) và KHÔNG có cột kiểm toán / <c>ActualEndDate</c>.
 /// <para>[Rule] Phòng / loại / ngày bắt đầu khai kiểu «chưa chọn» (<c>int?</c> / <c>ERoomBlockType?</c> / <c>DateTime?</c> + <c>[Required]</c>) — client bỏ trường bị TỪ CHỐI đúng trường, không lặng lẽ khoá loại <c>OutOfOrder</c> (lessons #13).
-/// <see cref="RequestId"/> do giao diện sinh MỘT lần mỗi lần mở hộp, giữ khi bấm lại (R-02-06-10). Ô ngày chỉ NGÀY: dịch vụ cắt về 00:00 và so sánh theo ngày.</para>
+/// <see cref="RequestId"/> do giao diện sinh theo NỘI DUNG gửi: bấm lại đúng nội dung thì giữ, nội dung khác thì mã khác (R-02-06-10). Ô ngày chỉ NGÀY: dịch vụ cắt về 00:00 và so sánh theo ngày.</para>
 /// </summary>
 public class CreateRoomBlockCommand
 {
