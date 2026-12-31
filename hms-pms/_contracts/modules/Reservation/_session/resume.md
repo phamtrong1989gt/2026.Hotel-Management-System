@@ -30,6 +30,7 @@
 
 ## Việc kế tiếp
 
+- 2026-12-31 (A-260; decisions #197, #198): Check-in và Check-out MỘT phòng bấm là ghi, chỉ hỏi lại khi có điều cần lưu ý (`askAgain` ở hai hộp); rời trước ngày trả không còn bị nhắc phụ phí về muộn (máy chủ, Folio #117). Đã commit `6bf67e83`, `8f91b059`, `35006f2f`; API dev 5701 chạy bản `35006f2f`; đã bấm thử trên màn thật với `BK-2026-00023`, riêng nhánh hỏi lại vì phí về muộn thử bằng dữ liệu giả lập trong trình duyệt. Chờ dev: lô Check-in / Check-out có bỏ hỏi lại không (backlog).
 - 2026-12-31 (dev «sửa luôn câu «trùng khoảng xét» ở hộp đổi loại phòng đi», decisions #199): câu đơn trùng khi đổi loại / ngừng sử dụng / xoá phòng bỏ «trùng khoảng xét»; câu khi khoá phòng giữ nguyên. Đã commit `422f9eb7`, đã push; API dev 5701 đã có (bản `422f9eb7`, 31/12/2026). CÒN: chưa có review độc lập (backlog của Room).
 - 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #196): chân hộp một kiểu toàn dự án, «Tải lại», «Sạch». Đã commit 31/12/2026.
 - 2026-12-30 (dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», decisions #192, A-256): `GetTodayWork` thêm loại việc 11, hộp đơn có nút «Mở Folio» cho phòng lệch tiền. API dev 5701 đã có (bản `422f9eb7`, 31/12/2026). Đã commit 2026-12-31.

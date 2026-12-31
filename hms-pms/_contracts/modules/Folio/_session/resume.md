@@ -25,6 +25,7 @@
 
 ## Việc kế tiếp
 
+- 2026-12-31 (dev «ok sửa luôn câu cảnh báo sai ở máy chủ đi», A-260, decisions #117): cổng Check-out không nhắc phụ phí về muộn khi chưa tới ngày trả; `FolioCheckoutGateRequest` có thêm `SystemDate`, nơi gọi mới có truyền giờ rời thực thì phải truyền kèm. Đã commit `35006f2f`, API dev 5701 đã có, đã thử trên màn thật.
 - 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #115, #116): đơn từ 5 Folio trở xuống không hiện ô tìm / bộ lọc; Folio đã đóng sổ khoá đủ nút ghi, đơn còn phòng mở thì menu vẫn cho việc cấp đơn. Chỉ giao diện. Đã commit 31/12/2026; ba hộp của Khai báo lưu trú chưa theo chân hộp chung (ngoại lệ `LATER` trong test `basic-screens-uniform`), làm khi module đó rảnh.
 - 2026-12-31 (dev «sửa luôn mẫu phiếu thanh toán cho gọn một trang đi», decisions #111): phiếu thanh toán gộp «Nhận phòng – Trả phòng» một ô, «In lúc» lên dòng phụ; phiếu của BK-2026-00003 phòng 503 từ hai trang còn một. Đã commit `5f845a19`; đã in thử phòng 503 trên API dev 31/12: đúng một trang. Bill có thông tin công ty vẫn dễ sang trang hai (backlog).
 - 2026-12-30 (dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», decisions #110, A-256): nhãn «Hôm nay» ở Màn Folio có việc «Phòng phải trả, tiền thu chưa khớp», nút «Xem Folio» tới nơi chứa phần lệch. API dev 5701 đã có (bản `422f9eb7`, 31/12/2026). Đã commit 2026-12-31.

@@ -109,3 +109,6 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 - [x] (2026-12-28, review #185) Đơn đã trả hết phòng trong ngày mà Folio còn số dư vẫn làm Đóng ngày vướng nhưng nhãn «Hôm nay» không nêu ⟶ ĐÓNG 2026-12-28 (#186, A-248).
 - [x] (2026-12-28, thấy khi làm #186) Danh sách đơn vẫn hiện nút «Thu tiền» cho đơn đã trả / huỷ hết phòng mà sổ khác 0 (`rowPrimary` chỉ xét số dư) ⇒ mở Folio nhưng sổ đã đóng, không thu được. Hiếm gặp (Check-out và Huỷ chặn khi sổ khác 0) · FIX · FE (`reservation.list.util.ts`): đơn đã đóng thì để «Xem đơn» ⟶ ĐÓNG 2026-12-28 (#187).
 - [x] (2026-12-28, tách từ dòng trên) Khách chưa khai báo lưu trú (NA-31) chưa có ở nhãn «Hôm nay» ⟶ ĐÓNG 2026-12-29 (#188, A-249).
+- [ ] (2026-12-31, decisions #197, #198) Check-in / Check-out theo LÔ vẫn mở hộp hỏi lại; một phòng thì đã bỏ khi không có gì cần lưu ý · VIBE · FE · chờ dev quyết có làm theo không.
+- [ ] (2026-12-31, nhỏ) Hộp Check-in phòng thuê GIỜ đến sớm hơn giờ chuẩn vẫn tô cam dòng «Sớm … (chuẩn 14:00)» dù thuê giờ không có phụ phí đến sớm và không hỏi lại · FIX · FE.
+- [ ] (2026-12-31, soát độc lập #117, hiếm) Đồng hồ đã sang ngày trả nhưng chưa Đóng ngày: khách trả muộn đúng ngày trả của họ không còn câu nhắc phụ phí. Lúc đó phụ phí cũng chưa ghi được (R-08-06-8), phải Đóng ngày trước · muốn hộp nhắc «Đóng ngày trước rồi mới Check-out» thì dev quyết · VIBE · BE + FE.
