@@ -25,7 +25,7 @@ const NO_LIVE_RELOAD = `(() => {
 const POPUP = 'mat-dialog-container, .mat-mdc-menu-panel, .g-popover';
 const SEEN = 'data-e2e-seen';
 
-/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, look, click, press, close }`. */
+/** Mở phiên. `prefix` = đoạn «/manage/<vai trò>» của địa chỉ. Trả về `{ call, screen, look, click, press, hover, close }`. */
 export async function openClient({ app, base, prefix, out, fePort }) {
   const br = await launchBrowser([redirect(base, fePort)]);
   process.on('exit', () => br.killNow());
@@ -86,5 +86,16 @@ export async function openClient({ app, base, prefix, out, fePort }) {
   }, label, row, POPUP, SEEN);
   /** Như `click`, rồi chờ hộp / menu VỪA mở hiện đủ `texts`. Trả về chữ của nó, '' khi không thấy nút. */
   const press = async (label, name, texts, row = '') => (await click(label, row)) ? look(`:is(${POPUP}):not([${SEEN}])`, name, texts) : '';
-  return { call, screen, look, click, press, close: async () => { await br.close(); await sleep(200); } };
+  /** Đưa chuột thật vào giữa phần tử đầu tiên khớp `selector`, chờ phần tử `seen` hiện đủ `texts`. Xong thì đưa chuột ra góc màn. */
+  const hover = async (selector, seen, name, texts) => {
+    const at = await c.fn((s) => { const el = document.querySelector(s); el?.scrollIntoView({ block: 'center', inline: 'center' }); const r = el?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, selector);
+    if (!at) return '';
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    const text = await look(seen, name, texts);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
+    await sleep(600);
+    return text;
+  };
+  return { call, screen, look, click, press, hover, close: async () => { await br.close(); await sleep(200); } };
 }

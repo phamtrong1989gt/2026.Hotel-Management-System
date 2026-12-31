@@ -157,6 +157,9 @@
     {"file":"2026-12-28_sso-145_notification-log-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp bảy quyền của màn Nhật ký gửi thông báo cho Quản trị viên; chạy sau sso-120"},
     {"file":"2026-12-28_sso-146_folio-don-quyen-replace-transaction.sql","db":"sso","use":"sso-register","note":"Dọn quyền Folio/ReplaceTransaction (Huỷ và ghi lại — đã bỏ), không còn API nào dùng; chạy sau sso-099"},
     {"file":"2026-12-28_sso-147_revenue-report-reconciliation-quan-tri.sql","db":"sso","use":"sso-grant","note":"Cấp xem và xuất Đối chiếu doanh thu và hoá đơn cho Quản trị viên; chạy sau sso-132"},
-    {"file":"2026-12-28_sso-148_bao-cao-vao-thang-tach-quan-ly.sql","db":"sso","use":"sso-register","note":"A-246: menu «Báo cáo» vào thẳng, «Quản lý báo cáo» sang vùng Thiết lập; chạy sau sso-136"}
+    {"file":"2026-12-28_sso-148_bao-cao-vao-thang-tach-quan-ly.sql","db":"sso","use":"sso-register","note":"A-246: menu «Báo cáo» vào thẳng, «Quản lý báo cáo» sang vùng Thiết lập; chạy sau sso-136"},
+    {"file":"2026-12-30_channel-tables.sql","db":"app","use":"schema","note":"A-255: sáu bảng của kênh bán Hotel Link; chạy TRƯỚC khi đưa bản API có ba màn Hotel Link lên, sau 2026-12-17_channel-change.sql"},
+    {"file":"2026-12-30_sso-149_channel.sql","db":"sso","use":"sso-register","note":"A-255: ba chức năng Hotel Link (cấu hình, đơn, đồng bộ); chạy cùng lúc với bản PMS có ba màn này"},
+    {"file":"2026-12-30_sso-150_channel-cap-quyen.sql","db":"sso","use":"sso-grant","note":"Cấp ba chức năng Hotel Link cho Quản trị viên; chạy sau sso-149, vai trò khác cấp ở màn Vai trò"}
   ]
 }

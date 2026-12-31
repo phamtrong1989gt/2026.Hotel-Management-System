@@ -46,14 +46,15 @@ INSERT INTO @Can (Script, Loai) VALUES
     (N'2026-12-27_reservation-room-chi-muc-kiem-ton.sql', 'schema'),
     (N'2026-12-27_service-thue-suat-0-100.sql', 'schema'),
     (N'2026-12-28_report-center-seed-bo-sung.sql', 'install'),
-    (N'2026-12-28_transaction-chi-muc-so-du-bill.sql', 'schema');
+    (N'2026-12-28_transaction-chi-muc-so-du-bill.sql', 'schema'),
+    (N'2026-12-30_channel-tables.sql', 'schema');
 
 IF @GhiSoCaiMoi = 1
 BEGIN
     IF EXISTS (SELECT 1 FROM dbo.Hotel) THROW 52830, N'CSDL đã có khách sạn: không ghi sổ khống. Chạy từng script còn thiếu.', 1;
     -- CSDL dựng từ bản cũ mà chưa có khách sạn: thiếu bảng, cột hoặc ràng buộc của các script gần đây
     IF COL_LENGTH(N'dbo.BatchOperation', N'ParamsJson') IS NULL OR COL_LENGTH(N'dbo.ShiftCashMovement', N'DecidedBusinessDate') IS NULL
-       OR OBJECT_ID(N'dbo.StockReceipt', N'U') IS NULL OR OBJECT_ID(N'dbo.ChannelChange', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.StockReceipt', N'U') IS NULL OR OBJECT_ID(N'dbo.ChannelChange', N'U') IS NULL OR OBJECT_ID(N'dbo.ChannelOrderEvent', N'U') IS NULL
        OR COL_LENGTH(N'dbo.ReservationRoom', N'RatePlanId') IS NULL
        OR NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.ReservationRoom') AND name = N'IX_ReservationRoom_HotelId_Status_CheckOutTime')
        OR NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Service_TaxRate' AND definition LIKE N'%100%')

@@ -20,6 +20,9 @@ export function parseCred(text) {
   return out;
 }
 
+/** Đang ở trang đăng nhập: có ô mật khẩu và KHÔNG ở trong phần mềm (màn trong `/manage` cũng có ô kiểu mật khẩu, vd khoá Hotel Link — đừng điền tài khoản vào đó). */
+const AT_LOGIN = `!!document.querySelector('input[type=password]') && !location.pathname.startsWith('/manage')`;
+
 /**
  * Đăng nhập bằng tài khoản thử vào trang đang hiện ô mật khẩu. KIỂM trước: trang phải ở máy cục bộ (localhost / 127.x / ::1) — điền mật khẩu vào trang ở nơi khác ⇒ ném lỗi, KHÔNG điền gì.
  * Không gửi OTP, không đi qua bước OTP: gặp OTP thì quá hạn chờ ⇒ ném lỗi nhờ người xử lý. LƯU Ý: máy chủ vẫn có thể tự gửi OTP khi mật khẩu đúng và bật OTP thật (bộ kiểm không kiểm được điều đó từ phía trình duyệt).
@@ -42,7 +45,7 @@ async function login(c, cred) {
   await c.fn(submit);
   for (let i = 0; i < 80; i++) {
     await sleep(500);
-    try { if (await c.ev(`!document.querySelector('input[type=password]') && location.pathname.startsWith('/manage')`)) return; } catch { /* đang chuyển trang */ }
+    try { if (await c.ev(`location.pathname.startsWith('/manage')`)) return; } catch { /* đang chuyển trang */ }
   }
   throw new Error('Đăng nhập không xong (có thể cần OTP hoặc sai tài khoản) — bộ kiểm không gửi OTP, hãy nhờ người xử lý.');
 }
@@ -59,7 +62,7 @@ export function makeGo(c, base, cred) {
     await c.send('Page.navigate', { url: base + path });
     await waitFor(`${waitSel}, input[type=password]`);
     await sleep(wait);
-    if (await c.ev(`!!document.querySelector('input[type=password]')`)) {
+    if (await c.ev(AT_LOGIN)) {
       if (!cred.user || !cred.password) throw new Error('Cần đăng nhập nhưng thiếu tài khoản (UI_SNAP_USER / UI_SNAP_PASSWORD).');
       await login(c, cred);
       await c.send('Page.navigate', { url: base + path });
