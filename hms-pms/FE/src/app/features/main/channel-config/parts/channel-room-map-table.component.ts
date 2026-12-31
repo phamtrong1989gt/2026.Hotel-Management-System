@@ -1,5 +1,5 @@
 // parts/channel-room-map-table.component.ts — bảng «Ghép loại phòng»: mỗi loại phòng PMS một dòng, chọn loại phòng trên Hotel Link (để trống = không đồng bộ) và số phòng giữ lại.
-// KHỐI HIỂN THỊ THUẦN (Input): ô nhập do trang dựng (`options`), sẽ chuyển sang màn thật.
+// KHỐI HIỂN THỊ THUẦN (Input): ô nhập do trang dựng (`options`). Màn thật và trang mẫu dùng CHUNG khối này.
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ControlOptions } from '@core/models/app.model';
 import { SharedModule } from '@ui/shared.module';

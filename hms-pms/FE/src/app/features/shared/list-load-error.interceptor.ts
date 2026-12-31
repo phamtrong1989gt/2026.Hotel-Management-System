@@ -7,7 +7,7 @@ import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { map } from 'rxjs';
 
 /** Đuôi đường dẫn của các lượt nạp danh sách. Màn mới đọc bằng tên khác thì thêm ở đây (`scripts/tests/list-load-error.test.mjs` đỏ khi thiếu). */
-const LIST_LOAD_PATH = /\/(?:\w*searchpaged|searchinventory|getbindings|searchexports|searchpersonaldata|searchcloserequests|searchguestlist|searchalerts)$/i;
+const LIST_LOAD_PATH = /\/(?:\w*searchpaged|searchinventory|getbindings|searchexports|searchpersonaldata|searchcloserequests|searchguestlist|searchalerts|searchlogs)$/i;
 
 /**
  * Đường dẫn có phải lượt nạp danh sách không (không phân biệt hoa thường, bỏ phần sau dấu `?`). Hàm thuần.

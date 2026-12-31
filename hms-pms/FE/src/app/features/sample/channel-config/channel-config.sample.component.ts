@@ -19,7 +19,7 @@ import {
   SAMPLE_BOOKING_SOURCES, SAMPLE_CASES, SAMPLE_CHANNEL_ROOMS, SAMPLE_HOOK_URL, SAMPLE_MODE, SAMPLE_PARTNERS, SAMPLE_PAYMENTS, SAMPLE_RUNS, caseOf, sampleConfig, sampleRoomMap,
 } from './channel-config.sample-data';
 import type { SampleCase, SampleRoomMapRow } from './channel-config.sample-data';
-import { ChannelRoomMapTableComponent } from './parts/channel-room-map-table.component';
+import { ChannelRoomMapTableComponent } from '../../main/channel-config/parts/channel-room-map-table.component';
 
 /** Một loại phòng trên Hotel Link chỉ ghép cho MỘT loại phòng PMS. */
 function uniqueCode(control: AbstractControl): ValidationErrors | null {
@@ -38,7 +38,7 @@ interface StatusBand { tone: 'ok' | 'warn' | 'error' | null; icon: string; key: 
   imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ChannelRoomMapTableComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './channel-config.sample.component.html',
-  styleUrl: './channel-config.sample.component.scss',
+  styleUrls: ['../../main/channel-config/channel-config.component.scss', './channel-config.sample.component.scss'],
 })
 export class ChannelConfigSampleComponent implements OnInit, HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
@@ -56,22 +56,22 @@ export class ChannelConfigSampleComponent implements OnInit, HasUnsavedChanges {
 
   readonly activeForm = this.fb.group({ isActive: [false] });
   readonly connectForm = this.fb.group({
-    propertyId: ['', [Validators.required, Validators.maxLength(50)]],
+    propertyCode: ['', [Validators.required, Validators.maxLength(100)]],
     // Khoá đã lưu thì để trống = giữ nguyên; chưa lưu thì bắt buộc (đặt ở `boot`).
     authKey: ['', [Validators.maxLength(200)]],
     mode: [0 as number, [Validators.required]],
   });
   readonly defaultsForm = this.fb.group({
-    sourceId: [null as number | null, [Validators.required]],
+    bookingStatusId: [null as number | null, [Validators.required]],
     partnerId: [null as number | null, [Validators.required]],
     paymentId: [null as number | null, [Validators.required]],
   });
   readonly jobsForm = this.fb.group({
     pushEnabled: [false],
-    pushMinutes: [5 as number, [Validators.required, Validators.min(1), Validators.max(60)]],
-    pushDays: [365 as number, [Validators.required, Validators.min(1), Validators.max(730)]],
+    pushIntervalMinutes: [5 as number, [Validators.required, Validators.min(1), Validators.max(1440)]],
+    pushDays: [365 as number, [Validators.required, Validators.min(1), Validators.max(720)]],
     pullEnabled: [false],
-    pullMinutes: [5 as number, [Validators.required, Validators.min(1), Validators.max(60)]],
+    pullIntervalMinutes: [1 as number, [Validators.required, Validators.min(1), Validators.max(1440)]],
     pullLookbackDays: [3 as number, [Validators.required, Validators.min(1), Validators.max(30)]],
   });
   readonly activeOptions = this.appCommon.getAllControlOptions(this.activeForm, 'channel-config');
@@ -136,7 +136,7 @@ export class ChannelConfigSampleComponent implements OnInit, HasUnsavedChanges {
     this.modes = [SAMPLE_MODE.Test, SAMPLE_MODE.Live].map((id) => ({ id, name: this.translate.instant(`channel-config.modes.${id}`) }));
     this.pageActions = [{ label: this.translate.instant('channel-config.reload'), icon: 'refresh', out: true, readSafe: true, click: () => this.reload() }];
     // Gõ lại mã hoặc khoá thì kết quả kiểm tra cũ không còn đúng cho giá trị đang thấy (boot / lưu đặt giá trị bằng mã ⇒ ô chưa bẩn, không tính).
-    for (const control of [this.connectForm.controls.propertyId, this.connectForm.controls.authKey]) {
+    for (const control of [this.connectForm.controls.propertyCode, this.connectForm.controls.authKey]) {
       control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
         if (!control.dirty) return;
         this.authOk = null;
@@ -172,11 +172,11 @@ export class ChannelConfigSampleComponent implements OnInit, HasUnsavedChanges {
     for (const form of [this.activeForm, this.connectForm, this.defaultsForm, this.jobsForm]) form.enable({ emitEvent: false });
     this.active = this.state !== 'off';
     this.activeForm.reset({ isActive: this.active }, { emitEvent: false });
-    this.connectForm.reset({ propertyId: config.propertyId, authKey: '', mode: config.mode });
-    this.defaultsForm.reset({ sourceId: config.sourceId, partnerId: config.partnerId, paymentId: config.paymentId });
+    this.connectForm.reset({ propertyCode: config.propertyId, authKey: '', mode: config.mode });
+    this.defaultsForm.reset({ bookingStatusId: config.sourceId, partnerId: config.partnerId, paymentId: config.paymentId });
     this.jobsForm.reset({
-      pushEnabled: config.pushEnabled, pushMinutes: config.pushMinutes, pushDays: config.pushDays,
-      pullEnabled: config.pullEnabled, pullMinutes: config.pullMinutes, pullLookbackDays: config.pullLookbackDays,
+      pushEnabled: config.pushEnabled, pushIntervalMinutes: config.pushMinutes, pushDays: config.pushDays,
+      pullEnabled: config.pullEnabled, pullIntervalMinutes: config.pullMinutes, pullLookbackDays: config.pullLookbackDays,
     });
     this.connectOptions = this.appCommon.getAllControlOptions(this.connectForm, 'channel-config');
 
@@ -218,11 +218,11 @@ export class ChannelConfigSampleComponent implements OnInit, HasUnsavedChanges {
 
   /** Mã khách sạn và khoá đủ để gọi Hotel Link. */
   private canCall(): boolean {
-    const { propertyId, authKey } = this.connectForm.controls;
-    propertyId.markAsTouched();
+    const { propertyCode, authKey } = this.connectForm.controls;
+    propertyCode.markAsTouched();
     authKey.markAsTouched();
     this.cdr.markForCheck();
-    return propertyId.valid && authKey.valid;
+    return propertyCode.valid && authKey.valid;
   }
 
   testConnection(): void {

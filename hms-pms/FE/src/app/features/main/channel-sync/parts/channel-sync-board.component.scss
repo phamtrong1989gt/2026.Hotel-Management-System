@@ -74,3 +74,7 @@
   --mat-form-field-outlined-outline-color: var(--g-color-error);
   --mat-form-field-outlined-hover-outline-color: var(--g-color-error);
 }
+
+// Ngoài «Số ngày đẩy trước»: ô khoá, mờ, không mang màu lệch.
+.csb__line--push.is-locked { opacity: 0.45; }
+.csb__swatch--locked { border-color: var(--g-color-outline-variant); background: var(--g-color-outline-variant); }

@@ -1,0 +1,18 @@
+<!-- detail/channel-order-detail.component.html — hộp chi tiết đơn kênh: đầu hộp (tiêu đề + trạng thái + việc) + thân dùng chung với bản mẫu. -->
+<g-dialog-header [data]="data" [title]="title" icon="cloud_download" [actions]="headerActions" [close]="closeFn">
+  @if (pill; as p) {
+    <span class="g-status g-status--sm" [ngClass]="'g-status--' + p.color" title-suffix><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.textKey | translate }}</span>
+  }
+</g-dialog-header>
+<mat-dialog-content>
+  @if (order) {
+    <app-channel-order-detail-view [order]="order" (changed)="reload()" />
+  } @else if (loadFailed) {
+    <g-error-state title="channel-order.detailError" (retry)="load()" />
+  } @else {
+    <div [class.is-invisible]="!gate.shown"><g-skeleton [rows]="12" /></div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'channel-order.close' | translate }}</g-button>
+</mat-dialog-actions>

@@ -15,12 +15,14 @@
     "code": "Channel booking no.",
     "status": "Status",
     "statuses": {
+      "0": "Waiting",
       "1": "Reserved",
       "2": "Needs action",
       "3": "Failed",
       "4": "Handled by staff",
       "5": "Test run",
-      "6": "Ignored"
+      "6": "Ignored",
+      "7": "Superseded"
     },
     "type": "Type",
     "types": {
@@ -35,8 +37,6 @@
     "nationality": "Nationality",
     "guestNote": "Guest note",
     "extras": "Extras",
-    "arrival": "Arrival",
-    "departure": "Departure",
     "stay": "Stay",
     "rooms": "Rooms",
     "source": "Source",
@@ -47,12 +47,11 @@
     "markHandled": "Mark as handled",
     "markHandledConfirm": "Mark booking {{code}} as handled by staff?\nThe system will no longer create or change a reservation for it.",
     "overbook": "Accept despite no rooms",
-    "overbookMessage": "Books more rooms than available: {{room}}, night {{night}}, short of {{n}}. The reservation is still created; the hotel must find a room for the guest.",
+    "overbookMessage": "Book beyond available rooms. {{reason}}. The reservation is still created and the hotel has to arrange a room for the guest.",
     "ignore": "Ignore",
     "ignoreMessage": "No reservation will be created or changed for booking {{code}}. The booking on the channel is not cancelled.",
     "viewDetail": "View detail",
     "openReservation": "Open reservation",
-    "applied": "Reservation {{no}} created",
     "detailTitle": "Booking {{code}}",
     "sectionOrder": "Booking",
     "sectionGuest": "Guest",
@@ -75,7 +74,6 @@
       "bar": "Sample",
       "case": "Case",
       "reset": "Reset case",
-      "advancedNotDrawn": "Advanced filter uses the existing panel, not drawn here",
       "notDrawn": "Reservation {{no}} opens on the existing screen, not drawn here",
       "state": {
         "default": "Normal",
@@ -84,12 +82,48 @@
         "empty": "No bookings",
         "loading": "Loading",
         "error": "Load error",
-        "viewer": "View only"
+        "viewer": "View only",
+        "off": "Turned off",
+        "unconfigured": "Not set up",
+        "test": "Test mode"
       }
     },
     "via": "Received by",
     "ack": "Acknowledged to Hotel Link",
     "acked": "Sent {{at}}",
-    "ackWaiting": "Waiting to resend"
+    "ackWaiting": "Waiting to resend",
+    "neverPulled": "Never pulled",
+    "vias": {
+      "1": "Sent by Hotel Link",
+      "2": "Scheduled pull by PMS",
+      "3": "Pull now"
+    },
+    "ackNone": "Not required",
+    "bookingCode": "Booking code",
+    "babies": "Babies",
+    "personalCleared": "Guest personal data has been removed after the retention period.",
+    "detailError": "Could not load this booking",
+    "actionFailed": "The action did not complete, please try again",
+    "done": "Done",
+    "chipsLabel": "Filter by booking status",
+    "chipAria": "Status {{label}}: {{count}} bookings",
+    "notice": {
+      "off": "Hotel Link is turned off for this hotel. Received bookings are still visible; no new ones can be pulled.",
+      "unconfigured": "The Hotel Link connection is not set up. Bookings cannot be pulled.",
+      "test": "Test mode: bookings are only stored, not written to reservations.",
+      "pullFailed": "The last pull failed."
+    },
+    "running": "Working…",
+    "sectionMoney": "Amounts from the channel (for reference only)",
+    "moneyHint": "Not posted to the room bill",
+    "moneyTotal": "Booking total",
+    "deposit": "Deposit",
+    "taxFee": "Taxes and fees",
+    "taxFeeOnArrival": "Taxes and fees paid on arrival",
+    "paymentFee": "Payment fee",
+    "discount": "Discount",
+    "payAtHotel": "Pay at hotel",
+    "otaReference": "Reference on the sales site",
+    "logUser": "By"
   }
 }

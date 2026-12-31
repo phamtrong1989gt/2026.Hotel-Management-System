@@ -28,7 +28,7 @@
                  [matTooltip]="'channel-sync.kpiAutoTip' | translate: { minutes: jobMinutes, at: autoRun ? (autoRun.at | date: 'HH:mm') : '–', pullAt: pull.at | date: 'HH:mm', message: autoRun?.message ?? '' }">
               <div class="g-stat-tile__value">{{ autoRun ? ago(autoRun.at) : '–' }}</div>
               <div class="g-stat-tile__label g-text--truncate">
-                {{ (autoFailed ? 'channel-sync.kpiAutoFailed' : autoLate ? 'channel-sync.kpiAutoLate' : 'channel-sync.kpiAutoOk') | translate: { n: autoRun?.cells ?? 0 } }}
+                {{ (!autoPush ? 'channel-sync.kpiAutoOff' : autoFailed ? 'channel-sync.kpiAutoFailed' : autoLate ? 'channel-sync.kpiAutoLate' : 'channel-sync.kpiAutoOk') | translate: { n: autoRun?.cells ?? 0 } }}
               </div>
               <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiPull' | translate: { ago: ago(pull.at), n: pull.orders } }}</div>
             </div>
@@ -66,15 +66,21 @@
             <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">science</mat-icon><div class="g-note__body"><span>{{ 'channel-sync.testMode' | translate }}</span></div></div>
           }
 
-          <app-channel-sync-board class="css__board" [days]="boardDays" [rooms]="rooms" [readonly]="viewer" [loadHolds]="loadHolds" />
+          <app-channel-sync-board class="css__board" [days]="boardDays" [rooms]="rooms" [readonly]="viewer" [autoPush]="autoPush" [loadHolds]="loadHolds" />
+          @if (pushSummary) {
+            <app-channel-sync-result [summary]="pushSummary" [lines]="failures.lines" [more]="failures.more" (pick)="focusFailed($event)" (dismiss)="dismissSummary()" />
+          }
         </div>
 
         <!-- Nút đẩy DUY NHẤT: chỉ gửi ô khác số Hotel Link đang giữ (đúng các ô tô màu) — chưa đọc kênh thì chưa biết khác gì nên chưa đẩy được. -->
-        @if (!viewer && (read ? driftCount : editedCount)) {
+        @if (!viewer && ((read ? driftCount : editedCount) || hiddenEditedCount)) {
           <div class="css__unsent" role="status">
             <mat-icon aria-hidden="true">edit_note</mat-icon>
-            <span class="g-flex-1">{{ (!read ? 'channel-sync.unsentUnread' : overCount ? 'channel-sync.unsentOver' : 'channel-sync.unsent') | translate: { n: read ? driftCount : editedCount, over: overCount } }}</span>
-            @if (editedCount) { <g-button type="text" color="neutral" size="sm" icon="undo" (click)="discard()">{{ 'channel-sync.discard' | translate }}</g-button> }
+            <span class="g-flex-1">
+              @if (read ? driftCount : editedCount) { {{ (!read ? 'channel-sync.unsentUnread' : overCount ? 'channel-sync.unsentOver' : 'channel-sync.unsent') | translate: { n: read ? driftCount : editedCount, over: overCount } }} }
+              @if (hiddenEditedCount) { {{ 'channel-sync.hiddenEdited' | translate: { n: hiddenEditedCount } }} }
+            </span>
+            @if (editedCount || hiddenEditedCount) { <g-button type="text" color="neutral" size="sm" icon="undo" (click)="discard()">{{ 'channel-sync.discard' | translate }}</g-button> }
             @if (read) { <g-button size="sm" icon="cloud_upload" [loading]="pushing" (click)="push()">{{ 'channel-sync.pushChanged' | translate: { n: driftCount } }}</g-button> }
           </div>
         }

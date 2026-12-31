@@ -1,19 +1,5 @@
-// channel-order.sample.component.scss — chỉ phần của bản mẫu: thanh dev dưới khung `.box-sh` và ô một dòng. Bố cục danh sách là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`).
+// channel-order.sample.component.scss — chỉ phần của bản mẫu: thanh dev dưới khung `.box-sh` (ô của lưới là khối của màn thật). Bố cục danh sách là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`).
 :host { display: block; }
 .cos { display: flex; flex-direction: column; }
 .cos > .box-sh { flex: 1 1 auto; min-block-size: 0; }
 .cos__bar { flex: 0 0 auto; padding-block: var(--g-space-1); }
-.cos__block { display: block; }
-// Trạng thái và lý do trên MỘT dòng: nhãn giữ nguyên bề rộng, lý do lấy phần còn lại.
-.cos__status { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
-.cos__status > g-cell { flex: 0 0 auto; }
-.cos__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--g-color-primary);
-  font-family: inherit;
-  font-size: inherit;
-  cursor: pointer;
-  &:hover { text-decoration: underline; }
-}

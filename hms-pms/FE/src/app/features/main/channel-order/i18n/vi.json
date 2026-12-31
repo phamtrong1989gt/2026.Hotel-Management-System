@@ -15,12 +15,14 @@
     "code": "Mã đơn kênh",
     "status": "Trạng thái",
     "statuses": {
+      "0": "Chờ áp",
       "1": "Đã vào đặt phòng",
       "2": "Cần xử lý",
       "3": "Lỗi",
       "4": "Đã xử lý tay",
       "5": "Chạy thử",
-      "6": "Bỏ qua"
+      "6": "Bỏ qua",
+      "7": "Đã có bản mới hơn"
     },
     "type": "Loại",
     "types": {
@@ -35,8 +37,6 @@
     "nationality": "Quốc tịch",
     "guestNote": "Ghi chú của khách",
     "extras": "Dịch vụ thêm",
-    "arrival": "Ngày đến",
-    "departure": "Ngày đi",
     "stay": "Nhận – Trả",
     "rooms": "Phòng",
     "source": "Nguồn",
@@ -47,12 +47,11 @@
     "markHandled": "Đã xử lý tay",
     "markHandledConfirm": "Đánh dấu đơn {{code}} là đã xử lý tay?\nHệ thống không tự tạo hay sửa đặt phòng cho đơn này nữa.",
     "overbook": "Áp dù hết phòng",
-    "overbookMessage": "Đặt vượt số phòng trống: {{room}}, đêm {{night}}, thiếu {{n}} phòng. Đơn vẫn tạo đặt phòng, khách sạn phải tự thu xếp phòng cho khách.",
+    "overbookMessage": "Đặt vượt số phòng trống. {{reason}}. Đơn vẫn tạo đặt phòng, khách sạn phải tự thu xếp phòng cho khách.",
     "ignore": "Bỏ qua",
     "ignoreMessage": "Không tạo hay sửa đặt phòng cho đơn {{code}}. Đơn trên kênh bán không bị huỷ.",
     "viewDetail": "Xem chi tiết",
     "openReservation": "Mở đặt phòng",
-    "applied": "Đã tạo đặt phòng {{no}}",
     "detailTitle": "Đơn {{code}}",
     "sectionOrder": "Đơn",
     "sectionGuest": "Khách",
@@ -75,7 +74,6 @@
       "bar": "Bản mẫu",
       "case": "Ca",
       "reset": "Đặt lại ca",
-      "advancedNotDrawn": "Bộ lọc nâng cao dùng khung có sẵn, bản mẫu không vẽ lại",
       "notDrawn": "Đặt phòng {{no}} mở ở màn đã có, bản mẫu không vẽ lại",
       "state": {
         "default": "Bình thường",
@@ -84,12 +82,48 @@
         "empty": "Chưa có đơn",
         "loading": "Đang tải",
         "error": "Lỗi nạp",
-        "viewer": "Chỉ xem"
+        "viewer": "Chỉ xem",
+        "off": "Đang tắt",
+        "unconfigured": "Chưa cấu hình",
+        "test": "Chạy thử"
       }
     },
     "via": "Cách nhận",
     "ack": "Báo đã nhận cho Hotel Link",
     "acked": "Đã báo {{at}}",
-    "ackWaiting": "Chờ báo lại"
+    "ackWaiting": "Chờ báo lại",
+    "neverPulled": "Chưa kéo đơn lần nào",
+    "vias": {
+      "1": "Hotel Link gửi sang",
+      "2": "PMS kéo theo lịch",
+      "3": "Bấm Kéo ngay"
+    },
+    "ackNone": "Không báo",
+    "bookingCode": "Mã đặt phòng",
+    "babies": "Em bé",
+    "personalCleared": "Thông tin cá nhân của khách đã được xoá theo thời hạn lưu.",
+    "detailError": "Không nạp được đơn này",
+    "actionFailed": "Chưa thực hiện được, hãy thử lại",
+    "done": "Đã thực hiện",
+    "chipsLabel": "Lọc theo trạng thái đơn",
+    "chipAria": "Trạng thái {{label}}: {{count}} đơn",
+    "notice": {
+      "off": "Hotel Link đang tắt ở khách sạn này. Vẫn xem được đơn đã nhận, chưa kéo thêm được.",
+      "unconfigured": "Chưa cấu hình kết nối Hotel Link. Chưa kéo đơn được.",
+      "test": "Đang ở chế độ Chạy thử: đơn chỉ được lưu, chưa ghi vào đặt phòng.",
+      "pullFailed": "Lần kéo đơn gần nhất bị lỗi."
+    },
+    "running": "Đang xử lý…",
+    "sectionMoney": "Tiền từ kênh (chỉ để tham khảo)",
+    "moneyHint": "Không ghi vào hoá đơn phòng",
+    "moneyTotal": "Tổng tiền đơn",
+    "deposit": "Đặt cọc",
+    "taxFee": "Thuế phí",
+    "taxFeeOnArrival": "Thuế phí trả khi đến",
+    "paymentFee": "Phí thanh toán",
+    "discount": "Giảm giá",
+    "payAtHotel": "Trả tại khách sạn",
+    "otaReference": "Mã trên trang bán",
+    "logUser": "Người thực hiện"
   }
 }

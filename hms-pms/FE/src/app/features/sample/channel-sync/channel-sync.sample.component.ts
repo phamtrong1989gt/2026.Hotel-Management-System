@@ -2,7 +2,7 @@
 // Dải số tổng quan → thanh ngày (Hôm nay ‹ từ ngày › · số ngày · loại phòng · đọc kênh) → bảng lịch (cột Quỹ phòng, hai dòng mỗi loại: Hotel Link · ô đẩy) → thanh đẩy ở đáy.
 // Chỉ gửi ô KHÁC số Hotel Link đang giữ (đúng các ô tô màu), không có đẩy cả khoảng: Hotel Link báo lỗi khi gửi cả khoảng (decisions A-205, A-206).
 // Đầu trang: Lịch sử đẩy (hộp danh sách). KHÔNG có «Sửa hàng loạt»: không thực tế (decisions A-206). Chỉ FE, dữ liệu giả ở `channel-sync.sample-data.ts`; không gọi Hotel Link.
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -23,15 +23,23 @@ import type { HeaderAction } from '@ui/table/g-header/g-header.component';
 import { addDaysIso, datesInRange, dateValueToIso, weekdayOf } from '../../main/ticket-price-for-day/ticket-price-for-day.util';
 import { ChannelSyncHistoryDialogSampleComponent } from './channel-sync-history.dialog.sample.component';
 import {
-  SAMPLE_CASES, SAMPLE_DRIFT, SAMPLE_JOB_MINUTES, SAMPLE_NOW, SAMPLE_PULL, SAMPLE_ROOMS, SAMPLE_SYSTEM_DATE, SAMPLE_UNMAPPED, SYNC_OP, SYNC_RESULT, caseOf, freeRooms, holdsOf, offsetOf, pushValue, sampleLog,
+  SAMPLE_CASES, SAMPLE_DRIFT, SAMPLE_JOB_MINUTES, SAMPLE_NOW, SAMPLE_PULL, SAMPLE_PUSH_UNTIL, SAMPLE_ROOMS, SAMPLE_SYSTEM_DATE, SAMPLE_UNMAPPED, SYNC_OP, SYNC_RESULT, caseOf, freeRooms, holdsOf, offsetOf, pushValue, sampleLog,
 } from './channel-sync.sample-data';
 import type { SampleCase, SampleSyncLog } from './channel-sync.sample-data';
 import { ChannelSyncBoardComponent, isDrift, toneOf } from '../../main/channel-sync/parts/channel-sync-board.component';
+import { ChannelSyncResultComponent } from '../../main/channel-sync/parts/channel-sync-result.component';
+import { applyPush, cellKey, cellValue, failureLines, remainingSummary, isLocked, keepTyped, pushTargets } from '../../main/channel-sync/channel-sync.util';
+import type { CellOutcome, FailureLine, HeldCell, PushSummary, PushTarget } from '../../main/channel-sync/channel-sync.util';
+import type { ChannelSyncPushCellDTO } from '../../main/channel-sync/channel-sync.model';
 import type { ChannelSyncCell, ChannelSyncDay, ChannelSyncRoom } from '../../main/channel-sync/parts/channel-sync-board.component';
 
 const DAY_CHOICES = [7, 14, 31];
 const DEFAULT_DAYS = 31;
 const SHIFT_DAYS = 7;
+/** Câu minh hoạ của máy chủ cho ô hỏng. */
+const SAMPLE_REFUSED = 'Hotel Link không còn loại phòng này';
+const SAMPLE_TIMEOUT = 'Chưa gửi hết trong lượt này';
+const SAMPLE_TEST = 'Chạy thử: không gửi';
 
 const toDate = (iso: string): Date => {
   const [year, month, day] = iso.split('-').map(Number);
@@ -50,15 +58,13 @@ function wholeNumber(control: AbstractControl): ValidationErrors | null {
   return value === null || value === '' || Number.isInteger(Number(value)) ? null : { wholeNumber: { messageKey: 'channel-sync.wholeNumber' } };
 }
 
-interface PushTarget { room: ChannelSyncRoom; cell: ChannelSyncCell; }
-
 @Component({
   selector: 'app-channel-sync-sample',
   standalone: true,
-  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, ChannelSyncBoardComponent],
+  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, ChannelSyncBoardComponent, ChannelSyncResultComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './channel-sync.sample.component.html',
-  styleUrl: './channel-sync.sample.component.scss',
+  styleUrls: ['../../main/channel-sync/channel-sync.component.scss', './channel-sync.sample.component.scss'],
 })
 export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
@@ -70,6 +76,7 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   private readonly destroyRef = inject(DestroyRef);
   private readonly appCommon = inject(AppCommonService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  @ViewChild(ChannelSyncBoardComponent) private board?: ChannelSyncBoardComponent;
 
   readonly cases = SAMPLE_CASES;
   readonly jobMinutes = SAMPLE_JOB_MINUTES;
@@ -99,11 +106,13 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   read = false;
   readAt = '';
   log: SampleSyncLog[] = [];
-  /** Số đã đẩy trong phiên, khoá «loại:số ngày lệch». */
-  private readonly pushed = new Map<string, number>();
-  /** Số người dùng sửa tay (khác PMS) — giữ lại khi chuyển tuần rồi quay lại. */
+  /** Số kênh đang giữ của ô đã đẩy trong phiên. */
+  private readonly held = new Map<string, HeldCell>();
+  /** Số người dùng sửa tay (khác PMS) — giữ lại tới khi đẩy được hoặc bỏ sửa. */
   private readonly edited = new Map<string, number | null>();
-  private readonly failed = new Set<string>();
+  private readonly outcomes = new Map<string, CellOutcome>();
+  pushSummary: PushSummary | null = null;
+  failures: { lines: FailureLine[]; more: number } = { lines: [], more: 0 };
   /** Ô nhập của lịch, tên ô = khoá «loại:số ngày lệch». */
   private cellForm = new FormGroup<Record<string, FormControl<number | null>>>({});
   private cellOptions: Record<string, ControlOptions> = {};
@@ -113,6 +122,8 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   readonly loadHolds = holdsOf;
 
   get viewer(): boolean { return this.state === 'viewer'; }
+  get autoPush(): boolean { return this.state !== 'auto-off'; }
+  get pushUntil(): string | null { return this.autoPush ? null : SAMPLE_PUSH_UNTIL; }
   get testMode(): boolean { return this.state === 'test'; }
   get fromIso(): string { return dateValueToIso(this.form.controls.fromDate.value) ?? SAMPLE_SYSTEM_DATE; }
   get canGoBack(): boolean { return this.fromIso > SAMPLE_SYSTEM_DATE; }
@@ -122,8 +133,9 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
   get overCount(): number { return this.rooms.reduce((sum, r) => sum + r.over, 0); }
   /** Không lấy hiệu của hai số trên: ô nhập sai cũng khác Hotel Link nhưng không có chiều lệch. */
   get underCount(): number { return this.rooms.reduce((sum, r) => sum + r.cells.filter((c) => isDrift(c) && c.tone === 'under').length, 0); }
-  get soldOutCount(): number { return this.cells.filter((c) => c.push === 0).length; }
-  get editedCount(): number { return this.editedTargets().length; }
+  get soldOutCount(): number { return this.cells.filter((c) => c.push === 0 && !c.locked).length; }
+  get editedCount(): number { return [...this.edited.keys()].filter((key) => key in this.cellForm.controls).length; }
+  get hiddenEditedCount(): number { return this.edited.size - this.editedCount; }
   get autoRun(): SampleSyncLog | undefined { return this.log.find((l) => l.op === SYNC_OP.Push && !l.user); }
   get manualRun(): SampleSyncLog | undefined { return this.log.find((l) => l.op === SYNC_OP.Push && !!l.user); }
   get autoFailed(): boolean { return this.autoRun?.result === SYNC_RESULT.Failed; }
@@ -134,15 +146,8 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     warnBeforeUnload(this);
   }
 
-  /** Còn số đã sửa mà chưa gửi — tính cả tuần đang không xem. */
-  hasUnsavedChanges(): boolean {
-    if (this.viewer) return false;
-    return [...new Set([...this.edited.keys(), ...this.pushed.keys()])].some((key) => {
-      const [roomId, offset] = key.split(':').map(Number);
-      const base = pushValue(roomId, addDaysIso(SAMPLE_SYSTEM_DATE, offset));
-      return (this.edited.has(key) ? this.edited.get(key) : base) !== (this.pushed.get(key) ?? base);
-    });
-  }
+  /** Còn số đã sửa mà chưa gửi — tính cả ô đang ẩn. */
+  hasUnsavedChanges(): boolean { return !this.viewer && this.edited.size > 0; }
 
   private minutesSince(at: string): number { return Math.max(0, Math.floor((Date.parse(SAMPLE_NOW) + (Date.now() - this.bootedAt) - Date.parse(at)) / 60_000)); }
 
@@ -177,17 +182,19 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     this.dialog.closeAll();
     this.reading = false;
     this.pushing = false;
-    this.pushed.clear();
+    this.held.clear();
     this.edited.clear();
-    this.failed.clear();
+    this.outcomes.clear();
+    this.pushSummary = null;
     this.log = sampleLog(this.state);
     this.bootedAt = Date.now();
     this.form.reset({ fromDate: toDate(SAMPLE_SYSTEM_DATE), days: DEFAULT_DAYS, roomTypeIds: SAMPLE_ROOMS.map((r) => r.id) }, { emitEvent: false });
-    this.read = ['read', 'synced', 'auto-late', 'auto-error', 'push-error', 'test', 'viewer'].includes(this.state);
+    this.read = ['read', 'synced', 'auto-late', 'auto-error', 'push-error', 'test', 'auto-off', 'viewer'].includes(this.state);
     this.readAt = this.read ? '10:45' : '';
-    if (this.state === 'push-error') this.failed.add('3:8');
     this.pageActions = this.headerActions();
     this.rebuild();
+    // Hai ca kết quả hiện sẵn như vừa bấm đẩy.
+    if (this.state === 'push-error' || this.state === 'test') this.finishPush(pushTargets(this.rooms));
   }
 
   private headerActions(): HeaderAction[] {
@@ -216,8 +223,8 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     const controls: Record<string, FormControl<number | null>> = {};
     for (const room of rooms) {
       for (const date of dates) {
-        const key = `${room.id}:${offsetOf(date)}`;
-        const value = this.edited.has(key) ? this.edited.get(key)! : pushValue(room.id, date);
+        const key = cellKey(room.id, date);
+        const value = cellValue(this.edited, key, pushValue(room.id, date));
         controls[key] = new FormControl<number | null>(value, [Validators.required, Validators.min(0), Validators.max(room.total), wholeNumber]);
       }
     }
@@ -227,6 +234,7 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     this.cellChanges?.unsubscribe();
     this.cellChanges = this.cellForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.paint());
     if (this.viewer) this.cellForm.disable({ emitEvent: false });
+    for (const [key, control] of Object.entries(controls)) if (isLocked(key.split(':')[1], this.pushUntil)) control.disable({ emitEvent: false });
     this.paint();
   }
 
@@ -242,42 +250,41 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     });
     this.rooms = rooms.map((room) => {
       const cells = dates.map((date): ChannelSyncCell => {
-        const key = `${room.id}:${offsetOf(date)}`;
+        const key = cellKey(room.id, date);
         const base = pushValue(room.id, date);
         const control = this.cellForm.controls[key];
         const push = control.value;
         // Số sai phải đỏ ngay khi gõ, không đợi rời ô (lõi chỉ tô đỏ ô đã chạm).
         if (control.invalid) control.markAsTouched();
-        if (push === base) this.edited.delete(key);
-        else this.edited.set(key, push);
-        const drift = this.state === 'synced' ? 0 : SAMPLE_DRIFT[key] ?? 0;
+        keepTyped(this.edited, key, push, base);
+        const outcome = this.outcomes.get(key);
+        if (outcome && outcome.quantity !== push) this.outcomes.delete(key);
+        const drift = this.state === 'synced' ? 0 : SAMPLE_DRIFT[`${room.id}:${offsetOf(date)}`] ?? 0;
         // Ô lệch trong dữ liệu mẫu: kênh giữ số khác PMS đúng phần chênh đã khai.
-        const held = this.pushed.get(key) ?? (base + drift >= 0 ? base + drift : base - drift);
+        const held = this.held.get(key)?.value ?? (base + drift >= 0 ? base + drift : base - drift);
         const channel = this.read ? held : null;
+        const now = this.outcomes.get(key);
+        const locked = isLocked(date, this.pushUntil);
         return {
-          date, free: freeRooms(room.id, date), total: room.total, base, push: push as number,
-          options: this.cellOptions[key], channel, tone: control.invalid ? null : toneOf(channel ?? this.pushed.get(key) ?? base, push as number), failed: this.failed.has(key), invalid: control.invalid,
+          locked, date, free: freeRooms(room.id, date), total: room.total, base, push: push as number,
+          options: this.cellOptions[key], channel, tone: control.invalid || locked ? null : toneOf(channel ?? base, push as number), failed: now?.state === 'rejected', invalid: control.invalid,
+          note: !now ? '' : now.message && now.state !== 'tested' ? now.message : this.translate.instant(`channel-sync.cellState.${now.state}`),
         };
       });
       return { roomTypeId: room.id, roomTypeName: room.name, channelName: room.channelName, total: room.total, reserve: room.reserve, drift: cells.filter(isDrift).length, over: cells.filter((c) => isDrift(c) && c.tone === 'over').length, cells };
     });
+    this.failures = failureLines(this.rooms, this.outcomes);
+    this.pushSummary = remainingSummary(this.pushSummary, this.outcomes);
     this.cdr.markForCheck();
   }
 
-  private key(room: ChannelSyncRoom, cell: ChannelSyncCell): string { return `${room.roomTypeId}:${offsetOf(cell.date)}`; }
+  dismissSummary(): void { this.pushSummary = null; }
 
-  /** Số đã gửi lần cuối; chưa gửi lần nào thì số PMS. */
-  private sent(room: ChannelSyncRoom, cell: ChannelSyncCell): number { return this.pushed.get(this.key(room, cell)) ?? cell.base; }
-
-  private targets(pick: (room: ChannelSyncRoom, cell: ChannelSyncCell) => boolean): PushTarget[] {
-    return this.rooms.flatMap((room) => room.cells.filter((cell) => pick(room, cell)).map((cell) => ({ room, cell })));
-  }
-
-  /** Ô người dùng đã sửa mà chưa gửi (khác số gửi lần cuối) — để «Bỏ sửa». */
-  private editedTargets(): PushTarget[] { return this.targets((room, cell) => cell.push !== this.sent(room, cell)); }
+  focusFailed(cell: { roomTypeId: number; date: string }): void { this.board?.focusCell(cell.roomTypeId, cell.date); }
 
   discard(): void {
-    for (const { room, cell } of this.editedTargets()) this.cellForm.controls[this.key(room, cell)].setValue(this.sent(room, cell));
+    this.edited.clear();
+    this.rebuild();
   }
 
   readChannel(): void {
@@ -295,7 +302,7 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
 
   /** Đẩy các ô khác số Hotel Link đang giữ. Hỏi lại vì số trên các kênh bán đổi ngay. */
   push(): void {
-    const targets = this.targets((_, cell) => isDrift(cell));
+    const targets = pushTargets(this.rooms);
     if (!targets.length || this.pushing) return;
     // Còn ô sai (ngoài 0 … số phòng của loại): tô đỏ ở ô và đưa con trỏ tới ô đầu, chưa đẩy gì.
     if (this.cellForm.invalid) {
@@ -306,11 +313,15 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     }
     const [from, to] = this.rangeOf(targets);
     let message: string = this.translate.instant(this.testMode ? 'channel-sync.confirmTest' : 'channel-sync.confirmPush', {
-      n: targets.length, rooms: new Set(targets.map((x) => x.room.roomTypeId)).size, from, to,
+      n: targets.length, rooms: new Set(targets.map((x) => x.roomTypeId)).size, from, to,
     });
     // Số sửa tay chỉ giữ tạm (A-210): nói ngay lúc đẩy.
-    const manual = targets.filter(({ cell }) => cell.push !== cell.base).length;
-    if (manual && !this.testMode) message += '\n' + this.translate.instant('channel-sync.confirmManual', { n: manual, minutes: SAMPLE_JOB_MINUTES });
+    const manual = targets.filter((x) => x.quantity !== x.base).length;
+    if (manual && !this.testMode) message += '\n' + this.translate.instant(this.autoPush ? 'channel-sync.confirmManual' : 'channel-sync.confirmManualNoAuto', { n: manual, minutes: SAMPLE_JOB_MINUTES });
+    const above = targets.filter((x) => x.quantity > x.base).length;
+    if (above) message += '\n' + this.translate.instant('channel-sync.confirmOver', { n: above });
+    // Ca «Tự động quá hạn» minh hoạ luôn lần nhận đơn đã cũ (R-16-05-8).
+    if (this.state === 'auto-late') message += '\n' + this.translate.instant('channel-sync.confirmPullStale', { time: '10:15 16/12' });
     const ref = this.dialog.open(ConfirmationDialogComponent, {
       data: { title: this.translate.instant('channel-sync.confirmTitle'), message, variant: 'warn', okLabel: this.translate.instant('channel-sync.confirmOk') },
       panelClass: ['dialog-md', 'dialog-confirmation'],
@@ -323,27 +334,38 @@ export class ChannelSyncSampleComponent implements OnInit, HasUnsavedChanges {
     this.cdr.markForCheck();
     setTimeout(() => {
       this.pushing = false;
-      const failing = this.state === 'push-error';
-      if (!this.testMode) {
-        for (const { room, cell } of targets) {
-          const key = this.key(room, cell);
-          if (!this.failed.has(key)) this.pushed.set(key, cell.push);
-        }
-      }
-      const result = this.testMode ? SYNC_RESULT.Test : failing ? SYNC_RESULT.Failed : SYNC_RESULT.Success;
-      this.log = [{
-        id: Math.max(0, ...this.log.map((l) => l.id)) + 1, op: SYNC_OP.Push, at: '2026-12-16T10:45:00', user: 'Bạn', range: this.rangeOf(targets).join(' – '),
-        cells: targets.length, result, message: failing ? this.translate.instant('channel-sync.partFailed') : '',
-      }, ...this.log];
-      if (failing) this.snack.error({ title: this.translate.instant('channel-sync.partFailed') });
-      else this.snack.success({ title: this.translate.instant(this.testMode ? 'channel-sync.testDone' : 'channel-sync.pushed', { n: targets.length }) });
-      this.paint();
+      this.finishPush(targets);
     }, 900);
+  }
+
+  /** «Máy chủ giả»: ca đẩy bị từ chối một phần và ca chạy thử trả đúng ba kết cục như máy chủ thật. */
+  private finishPush(targets: PushTarget[]): void {
+    if (!targets.length) return;
+    const bad = this.state === 'push-error' || this.testMode;
+    const refused = bad ? (targets.find((t) => t.roomTypeId === 3) ?? targets[0]).key : '';
+    const late = this.state === 'push-error' ? [...targets].reverse().find((t) => t.key !== refused)?.key : '';
+    const cells: ChannelSyncPushCellDTO[] = targets.map((t) => {
+      const before = this.rooms.find((r) => r.roomTypeId === t.roomTypeId)?.cells.find((c) => c.date === t.date)?.channel ?? null;
+      if (t.key === refused) return { roomTypeId: t.roomTypeId, date: t.date, state: 'rejected', channel: before, message: SAMPLE_REFUSED };
+      if (t.key === late) return { roomTypeId: t.roomTypeId, date: t.date, state: 'notSent', channel: before, message: SAMPLE_TIMEOUT };
+      if (this.testMode) return { roomTypeId: t.roomTypeId, date: t.date, state: 'tested', channel: before, message: SAMPLE_TEST };
+      return { roomTypeId: t.roomTypeId, date: t.date, state: 'pushed', channel: t.quantity, message: null };
+    });
+    const summary = applyPush(cells, targets, { held: this.held, typed: this.edited, outcomes: this.outcomes });
+    this.pushSummary = summary.partial || summary.tested ? summary : null;
+    const failing = summary.partial;
+    this.log = [{
+      id: Math.max(0, ...this.log.map((l) => l.id)) + 1, op: SYNC_OP.Push, at: '2026-12-16T10:45:00', user: 'Bạn', range: this.rangeOf(targets).join(' – '),
+      cells: targets.length, result: this.testMode ? SYNC_RESULT.Test : failing ? SYNC_RESULT.Failed : SYNC_RESULT.Success, message: failing ? this.translate.instant('channel-sync.partFailed') : '',
+    }, ...this.log];
+    if (failing) this.snack.error({ title: this.translate.instant('channel-sync.partFailed') });
+    else this.snack.success({ title: this.translate.instant(this.testMode ? 'channel-sync.testDone' : 'channel-sync.pushed', { n: targets.length }) });
+    this.rebuild();
   }
 
   /** Ngày đầu và ngày cuối (dd/MM) của các ô sẽ đẩy. */
   private rangeOf(targets: PushTarget[]): [string, string] {
-    const dates = targets.map((t) => t.cell.date).sort();
+    const dates = targets.map((t) => t.date).sort();
     return [this.short(dates[0]), this.short(dates[dates.length - 1])];
   }
 

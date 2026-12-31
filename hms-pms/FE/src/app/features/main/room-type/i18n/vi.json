@@ -36,6 +36,7 @@
     "bulkDeleteTitle": "Xoá các loại phòng đã chọn",
     "bulkDeleteMessage": "Xoá các loại phòng đã chọn? Loại phòng còn phòng, đơn đặt phòng hoặc bảng giá tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
+      "ChannelRoomMap": "Ghép loại phòng Hotel Link",
       "Room": "Phòng",
       "ReservationRoom": "Phòng trong đơn đặt",
       "RoomMoveHistory": "Lịch sử đổi phòng",

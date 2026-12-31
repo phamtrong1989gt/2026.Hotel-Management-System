@@ -31,6 +31,7 @@
     "bulkDeleteTitle": "Xoá các nguồn đặt phòng đã chọn",
     "bulkDeleteMessage": "Xoá các nguồn đặt phòng đã chọn? Nguồn đang có đơn đặt phòng sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
+      "ChannelConnection": "Mặc định cho đơn từ kênh bán",
       "Reservation": "Đơn đặt phòng"
     },
     "confirm": {

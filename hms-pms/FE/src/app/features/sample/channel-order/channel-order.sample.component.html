@@ -7,25 +7,7 @@
   }
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
-  @switch (col.key) {
-    @case ('guestName') { <strong class="g-text--truncate cos__block" [attr.title]="element.guestName">{{ element.guestName }}</strong> }
-    @case ('status') {
-      <span class="cos__status">
-        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element"></g-cell>
-        @if (element.reasonShort) { <span class="g-text--truncate" [attr.title]="element.reason">{{ element.reasonShort }}</span> }
-      </span>
-    }
-    @case ('reservationCode') {
-      @if (element.reservationCode) {
-        <button type="button" class="cos__link" [attr.title]="'channel-order.openReservation' | translate" (click)="openReservation(element)">{{ element.reservationCode }}</button>
-      }
-    }
-    @case ('receivedAt') { <span [attr.title]="element.receivedAt | date: 'dd/MM/yyyy HH:mm'">{{ element.receivedAt | date: 'dd/MM HH:mm' }}</span> }
-    @case ('roomsText') { <span class="g-text--truncate cos__block" [attr.title]="element.roomsText">{{ element.roomsText }}</span> }
-    @default {
-      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
-    }
-  }
+  <app-channel-order-cell [col]="col" [row]="element" />
 </ng-template>
 <ng-template #findTpl let-col="col">
   <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
@@ -34,17 +16,15 @@
 <div class="fix-page cos">
   <div class="box-sh">
     <g-header [icon]="'cloud_download'" [title]="'channel-order.title' | translate" [actions]="pageActions" [roleCheck]="allow" />
+    <app-channel-order-notice [status]="status" />
     <div class="tParentLoading">
       <!-- HOST-NA: bản mẫu đứng riêng (chỉ FE, không BaseMainModuleComponent) — chip + nút lọc nâng cao ghép tay; màn thật dùng [host]="this" -->
       <g-table-template [params]="params" [loading]="phase === 'loading'" [error]="phase === 'error'" [columnConfigs]="columnConfigs" [findColumnConfigs]="findColumnConfigs"
         [displayedColumns]="displayedColumns" [displayedColumnsFind]="displayedColumnsFind" [dataSource]="phase === 'ready' ? listData : []" [rowActions]="rowActions" [headerActions]="headerActions" [roleCheck]="allow"
-        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="channel-order.loadError" errorDescription="channel-order.loadErrorHint"
+        [selection]="selection" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" [search]="runSearch" errorTitle="channel-order.loadError" errorDescription="channel-order.loadErrorHint" (rowDblClick)="openDetail($event)"
         (clearFilter)="setDefaultFind()" (retry)="retry()">
         <g-list-toolbar table-top [chips]="chips.chips" [isChipActive]="isChipActive" (chipSelect)="chipSelect($event)">
-          <span toolbar-actions class="g-cluster">
-            <span class="g-text--sm g-text--muted" role="status"><mat-icon class="g-icon-baseline" aria-hidden="true">{{ pulling ? 'sync' : 'schedule' }}</mat-icon> {{ (pulling ? 'channel-order.pulling' : 'channel-order.lastPull') | translate: { at: lastPull } }}</span>
-            <g-button size="sm" shape="pill" color="neutral" type="outlined" icon="filter_alt" (click)="advancedFilter()">{{ 'advanced-search.button' | translate }}</g-button>
-          </span>
+          <app-channel-order-last-pull toolbar-actions [status]="status" [pulling]="pulling" />
         </g-list-toolbar>
       </g-table-template>
       <g-table-footer [total]="total" [selection]="selection" [roleCheck]="allow">

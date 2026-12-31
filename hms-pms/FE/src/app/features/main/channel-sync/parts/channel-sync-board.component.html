@@ -30,11 +30,11 @@
       @let cell = row.cells[i];
       <div class="csb__cell" (mouseenter)="enterCell($event, row, i)" (mouseleave)="leaveCell()" (click)="closeTip()" (input)="closeTip()" (keydown)="closeTip()" (wheel)="releaseWheel($event)">
       <div class="csb__line"><span class="g-num" [class.g-text--muted]="!cell.tone || cell.channel === null" [class.g-text--strong]="cell.tone && cell.channel !== null">{{ cell.channel ?? '–' }}</span></div>
-      <div class="csb__line csb__line--push" [class.is-over]="cell.tone === 'over' && !cell.failed" [class.is-under]="cell.tone === 'under' && !cell.failed" [class.is-failed]="cell.failed">
+      <div class="csb__line csb__line--push" [class.is-locked]="cell.locked" [class.is-over]="cell.tone === 'over' && !cell.failed" [class.is-under]="cell.tone === 'under' && !cell.failed" [class.is-failed]="cell.failed">
         <div class="csb__input" role="group"
              [attr.aria-label]="row.roomTypeName + ', ' + day.short + (cell.channel === null ? '' : ', ' + ('channel-sync.cellHeld' | translate: { n: cell.channel }) + (cell.tone ? ', ' + ('channel-sync.tone.' + cell.tone | translate) : ''))"
              [matTooltipDisabled]="cell.invalid || tip?.key === row.roomTypeId + ':' + i"
-             [matTooltip]="tipKey(cell) | translate: { free: cell.free, total: cell.total, reserve: row.reserve, diff: diff(cell) }">
+             [matTooltip]="(cell.note ? cell.note + '. ' : '') + (tipKey(cell) | translate: { free: cell.free, total: cell.total, reserve: row.reserve, diff: diff(cell) })">
           @if (readonly()) {
             <span class="csb__value g-num">{{ cell.push }}</span>
           } @else {
@@ -55,7 +55,8 @@
   <span><i class="csb__swatch csb__swatch--over" aria-hidden="true"></i>{{ 'channel-sync.legendOver' | translate }}</span>
   <span><i class="csb__swatch csb__swatch--under" aria-hidden="true"></i>{{ 'channel-sync.legendUnder' | translate }}</span>
   <span><i class="csb__swatch csb__swatch--error" aria-hidden="true"></i>{{ 'channel-sync.legendError' | translate }}</span>
-  <span>{{ 'channel-sync.legendManual' | translate }}</span>
+  @if (hasLocked) { <span><i class="csb__swatch csb__swatch--locked" aria-hidden="true"></i>{{ 'channel-sync.outsideWindow' | translate }}</span> }
+  <span>{{ (autoPush() ? 'channel-sync.legendManual' : 'channel-sync.legendManualOff') | translate }}</span>
   <mat-icon class="g-icon-baseline csb__help" tabindex="0" role="img" [attr.aria-label]="'channel-sync.legendMore' | translate" [matTooltip]="'channel-sync.legendMore' | translate">help_outline</mat-icon>
 </div>
 
@@ -69,7 +70,7 @@
                  [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="8" (overlayKeydown)="$event.key === 'Escape' && closeTip()" (detach)="closeTip()">
       <g-popover-panel [heading]="'channel-sync.holdTitle' | translate: { room: room.roomTypeName, date: day.short }" [ariaLabel]="'channel-sync.holdList' | translate"
                        width="min(40rem, 94vw)" maxHeight="60vh" (mouseenter)="keepTip()" (mouseleave)="leaveTip()">
-        <app-channel-sync-holds [cell]="cell" [reserve]="room.reserve" [holds]="tip.holds" />
+        <app-channel-sync-holds [cell]="cell" [reserve]="room.reserve" [holds]="tip.holds" [summary]="tip.summary" />
       </g-popover-panel>
     </ng-template>
   }

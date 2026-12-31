@@ -1,0 +1,12 @@
+// parts/channel-sync-result.component.scss — dải kết quả gọn: ngày là chữ bấm được (không phải nút cao 32px) để bảng lịch còn chỗ.
+.csr__summary::first-letter { text-transform: uppercase; }
+.csr__date {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--g-color-primary);
+  font-family: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

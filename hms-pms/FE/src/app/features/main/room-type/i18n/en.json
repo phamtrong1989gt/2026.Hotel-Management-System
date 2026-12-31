@@ -36,6 +36,7 @@
     "bulkDeleteTitle": "Delete the selected room types",
     "bulkDeleteMessage": "Delete the selected room types? Room types still referenced by rooms, reservations or price lists are kept and reported as errors in the per-row result table. This action cannot be undone.",
     "refTable": {
+      "ChannelRoomMap": "Hotel Link room type mapping",
       "Room": "Rooms",
       "ReservationRoom": "Reservation rooms",
       "RoomMoveHistory": "Room move history",

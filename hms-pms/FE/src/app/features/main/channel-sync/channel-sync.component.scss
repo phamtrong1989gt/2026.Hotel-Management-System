@@ -1,0 +1,48 @@
+// channel-sync.component.scss — thanh ngày, khung bảng và thanh «chưa đẩy» của màn; bản mẫu dùng chung tệp này.
+:host { display: block; }
+.css { display: flex; flex-direction: column; }
+.css > .box-sh { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; overflow: auto; }
+.css > .box-sh > * { flex: 0 0 auto; }
+
+// Bảng cao theo số loại phòng; nhiều loại hơn chỗ trống thì cuộn trong bảng (đầu bảng đứng yên).
+.css > .box-sh > .css__body { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; gap: var(--g-space-2); }
+.css__body > * { flex: 0 0 auto; }
+.css__body > .css__board { flex: 0 1 auto; min-block-size: 16rem; }
+
+.css__kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+// Một hàng: ngày — số ngày — loại phòng — đọc kênh. Hẹp thì xuống dòng.
+.css__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-2) var(--g-space-3); padding-block: var(--g-space-1); }
+.css__date { display: flex; align-items: center; gap: var(--g-space-1); }
+.css__from { inline-size: 10rem; }
+.css__days { inline-size: 7rem; }
+.css__rooms { flex: 1 1 12rem; max-inline-size: 22rem; }
+
+// Thanh nổi: ghim đáy khi còn ô khác Hotel Link (hoặc ô đã sửa mà chưa đọc kênh).
+.css__unsent {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-space-3);
+  margin-block-start: var(--g-space-2);
+  padding: var(--g-space-2) var(--g-space-4);
+  border: 1px solid color-mix(in srgb, var(--g-color-primary) 45%, transparent);
+  border-radius: var(--g-radius-md);
+  background: color-mix(in srgb, var(--g-color-primary) 8%, var(--g-color-surface));
+  box-shadow: var(--g-shadow-lg);
+}
+
+// Màn thấp (1366×768): bớt đệm dải số và thanh đẩy để bảng thấy đủ bốn loại phòng.
+@media (max-height: 760px) {
+  .css > .box-sh > .css__body { gap: var(--g-space-1); }
+  .css__kpis > .g-stat-tile { padding-block: var(--g-space-1); }
+  .css__kpis .g-stat-tile__value { line-height: 1; }
+  .css__kpis .g-stat-tile__label { margin-block-start: 0; line-height: 1.4; }
+  .css__tools { padding-block: var(--g-space-1) 0; }
+  .css__unsent { margin-block-start: var(--g-space-1); padding-block: var(--g-space-1); }
+}
+@media (max-width: 1200px) { .css__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 960px) { .css__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

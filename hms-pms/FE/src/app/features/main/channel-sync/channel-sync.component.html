@@ -1,0 +1,99 @@
+<!-- channel-sync.component.html — g-header (Nhật ký Hotel Link) → dải số → thanh ngày → bảng lịch kênh (khối parts/) → thanh đẩy ở đáy. Bản mẫu: features/sample/channel-sync. -->
+<div class="fix-page fix-page--fill css">
+  <div class="box-sh">
+    <g-header [icon]="'sync_alt'" [title]="'channel-sync.title' | translate" [actions]="pageActions" [roleCheck]="hasRole.bind(this)" />
+
+    @if (!dto) {
+      @if (gate.pending) {
+        <g-skeleton [rows]="10" [class.is-invisible]="!gate.shown" />
+      } @else if (loadFailed) {
+        <g-error-state title="channel-sync.loadError" (retry)="load()" />
+      }
+    } @else if (notReady === notReadyKind.Off) {
+      <g-empty-state icon="link_off" title="channel-sync.offTitle" description="channel-sync.offHint" actionLabel="channel-sync.openConfig" (action)="openConfig()" />
+    } @else if (notReady === notReadyKind.NoMap) {
+      <g-empty-state icon="link_off" title="channel-sync.noMapTitle" description="channel-sync.noMapHint" actionLabel="channel-sync.openConfig" (action)="openConfig()" />
+    } @else if (notReady === notReadyKind.NoDate) {
+      <g-empty-state icon="event_busy" title="channel-sync.noDateTitle" description="channel-sync.noDateHint" />
+    } @else {
+      <div class="css__body">
+        <div class="g-stat-tiles css__kpis">
+          <div class="g-stat-tile" [class.g-stat-tile--warn]="read && overCount">
+            <div class="g-stat-tile__value">{{ read ? overCount : '–' }}</div>
+            <div class="g-stat-tile__label g-text--truncate">{{ (read ? 'channel-sync.kpiOver' : 'channel-sync.kpiNotRead') | translate }}</div>
+            @if (read) { <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiUnder' | translate: { n: underCount } }}</div> }
+          </div>
+          <div class="g-stat-tile" [class.g-stat-tile--error]="soldOutCount">
+            <div class="g-stat-tile__value">{{ soldOutCount }}</div>
+            <div class="g-stat-tile__label">{{ 'channel-sync.kpiSoldOut' | translate }}</div>
+          </div>
+          <div class="g-stat-tile" [class.g-stat-tile--warn]="autoLate && !autoFailed" [class.g-stat-tile--error]="autoFailed"
+               [matTooltip]="status?.autoAt ? ('channel-sync.kpiAutoTip' | translate: { minutes: status?.pushIntervalMinutes, at: (status?.autoAt | date: 'HH:mm'), pullAt: status?.pullAt ? (status?.pullAt | date: 'HH:mm') : '–', message: status?.autoMessage ?? '' }) : ''">
+            <div class="g-stat-tile__value">{{ autoAgo }}</div>
+            <div class="g-stat-tile__label g-text--truncate">{{ autoLabel | translate: { n: status?.autoCells ?? 0 } }}</div>
+            <div class="g-stat-tile__label g-text--truncate" [class.g-text--error]="status?.pullOk === false">{{ pullKey | translate: { ago: pullAgo, n: status?.pullOrders ?? 0 } }}</div>
+          </div>
+          <div class="g-stat-tile">
+            <div class="g-stat-tile__value">{{ status?.manual ? (status!.manual!.at | date: 'HH:mm') : '–' }}</div>
+            @if (status?.manual; as manual) {
+              <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiManual' | translate: { user: manual.user } }}</div>
+              <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.kpiManualResult' | translate: { n: manual.cells, result: (resultKey | translate) } }}</div>
+            } @else {
+              <div class="g-stat-tile__label g-text--truncate">{{ 'channel-sync.logEmpty' | translate }}</div>
+            }
+          </div>
+          <div class="g-stat-tile" [class.g-stat-tile--primary]="!testMode && status?.authOk" [class.g-stat-tile--error]="status?.authOk === false">
+            <div class="g-stat-tile__value">{{ connectionLabel | translate }}</div>
+            <div class="g-stat-tile__label">{{ (reading ? 'channel-sync.readingChannel' : read ? 'channel-sync.kpiReadAt' : 'channel-sync.kpiNotRead') | translate: { at: readAt } }}</div>
+          </div>
+        </div>
+
+        <form [formGroup]="form" class="css__tools" (ngSubmit)="readChannel()">
+          <div class="css__date">
+            <g-button type="outlined" size="sm" icon="today" [iconOnly]="true" buttonType="button" [disabled]="locked" [ariaLabel]="'channel-sync.today' | translate" [matTooltip]="'channel-sync.today' | translate" (click)="today()" />
+            <g-button type="text" color="neutral" size="sm" icon="chevron_left" [iconOnly]="true" buttonType="button" [disabled]="!canGoBack || locked" [ariaLabel]="'channel-sync.prevWeek' | translate" [matTooltip]="'channel-sync.prevWeek' | translate" (click)="shift(-1)" />
+            <ct-field type="date" size="sm" class="mb-0 css__from" [options]="options['fromDate']" [minDate]="minDate" />
+            <g-button type="text" color="neutral" size="sm" icon="chevron_right" [iconOnly]="true" buttonType="button" [disabled]="locked" [ariaLabel]="'channel-sync.nextWeek' | translate" [matTooltip]="'channel-sync.nextWeek' | translate" (click)="shift(1)" />
+          </div>
+          <ct-field type="select" size="sm" class="mb-0 css__days" [options]="options['days']" [dataSource]="dayChoices" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="multi-select" size="sm" class="mb-0 css__rooms" [options]="options['roomTypeIds']" [dataSource]="roomChoices" optionFormat="{name}" />
+          <g-button [type]="read ? 'outlined' : 'filled'" size="sm" icon="cloud_download" buttonType="button" [loading]="reading" [disabled]="reloading || locked" (click)="readChannel()">{{ 'channel-sync.read' | translate }}</g-button>
+          @if (unmappedCount) {
+            <g-button type="text" size="sm" icon="link_off" buttonType="button" [matTooltip]="'channel-sync.unmapped' | translate: { names: unmapped }" (click)="openConfig()">{{ 'channel-sync.unmappedCount' | translate: { n: unmappedCount } }}</g-button>
+          }
+        </form>
+
+        @if (testMode) {
+          <div class="g-note g-note--info" role="note"><mat-icon aria-hidden="true">science</mat-icon><div class="g-note__body"><span>{{ 'channel-sync.testMode' | translate }}</span></div></div>
+        }
+        <app-channel-sync-board class="css__board" [days]="boardDays" [rooms]="rooms" [readonly]="viewer" [autoPush]="status?.pushEnabled === true" [loadHolds]="loadHolds" />
+        <!-- Dải về muộn (kết quả đẩy, lỗi đọc) nằm DƯỚI bảng: API trả về không đẩy các dòng bảng xuống. -->
+        <!-- NOFIELD-OK: lỗi của cả lượt đọc kênh / cả lịch, không thuộc ô nhập nào -->
+        @if (readError) {
+          <div class="g-note g-note--warn" role="alert"><mat-icon aria-hidden="true">cloud_off</mat-icon><div class="g-note__body"><span>{{ readError }}</span></div></div>
+        }
+        <!-- NOFIELD-OK: nạp lại lịch hỏng, lịch cũ còn trên màn -->
+        @if (loadFailed) {
+          <div class="g-note g-note--error" role="alert"><mat-icon aria-hidden="true">error</mat-icon><div class="g-note__body"><span>{{ 'channel-sync.loadRangeError' | translate }}</span> <g-button type="text" size="sm" buttonType="button" icon="refresh" (click)="retry()">{{ 'channel-sync.retry' | translate }}</g-button></div></div>
+        }
+        @if (pushSummary) {
+          <app-channel-sync-result [summary]="pushSummary" [lines]="failures.lines" [more]="failures.more" (pick)="focusFailed($event)" (dismiss)="dismissSummary()" />
+        }
+
+      </div>
+
+      <!-- Nút đẩy DUY NHẤT: chỉ gửi ô khác số Hotel Link đang giữ (đúng các ô tô màu) — chưa đọc kênh thì chưa biết khác gì nên chưa đẩy được. -->
+      @if (!viewer && ((read ? driftCount : editedCount) || hiddenEditedCount)) {
+        <div class="css__unsent" role="status">
+          <mat-icon aria-hidden="true">edit_note</mat-icon>
+          <span class="g-flex-1">
+            @if (read ? driftCount : editedCount) { {{ (!read ? 'channel-sync.unsentUnread' : overCount ? 'channel-sync.unsentOver' : 'channel-sync.unsent') | translate: { n: read ? driftCount : editedCount, over: overCount } }} }
+            @if (hiddenEditedCount) { {{ 'channel-sync.hiddenEdited' | translate: { n: hiddenEditedCount } }} }
+          </span>
+          @if (editedCount || hiddenEditedCount) { <g-button type="text" color="neutral" size="sm" icon="undo" [disabled]="locked" (click)="discard()">{{ 'channel-sync.discard' | translate }}</g-button> }
+          @if (read) { <g-button size="sm" icon="cloud_upload" [loading]="locked" [disabled]="reading || reloading || locked" (click)="push()">{{ 'channel-sync.pushChanged' | translate: { n: driftCount } }}</g-button> }
+        </div>
+      }
+    }
+  </div>
+</div>

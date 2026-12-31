@@ -59,9 +59,9 @@ export function sampleRoomMap(empty: boolean): SampleRoomMapRow[] {
 
 export function sampleConfig(isNew: boolean): SampleConfig {
   if (isNew) {
-    return { propertyId: '', authKey: '', mode: SAMPLE_MODE.Test, sourceId: null, partnerId: null, paymentId: null, pushEnabled: false, pushMinutes: 5, pushDays: 365, pullEnabled: false, pullMinutes: 30, pullLookbackDays: 3 };
+    return { propertyId: '', authKey: '', mode: SAMPLE_MODE.Test, sourceId: null, partnerId: null, paymentId: null, pushEnabled: false, pushMinutes: 5, pushDays: 365, pullEnabled: false, pullMinutes: 1, pullLookbackDays: 3 };
   }
-  return { propertyId: '24587', authKey: 'khoa-gia-minh-hoa', mode: SAMPLE_MODE.Live, sourceId: 1, partnerId: 1, paymentId: 1, pushEnabled: true, pushMinutes: 5, pushDays: 365, pullEnabled: true, pullMinutes: 30, pullLookbackDays: 3 };
+  return { propertyId: '24587', authKey: 'khoa-gia-minh-hoa', mode: SAMPLE_MODE.Live, sourceId: 1, partnerId: 1, paymentId: 1, pushEnabled: true, pushMinutes: 5, pushDays: 365, pullEnabled: true, pullMinutes: 1, pullLookbackDays: 3 };
 }
 
 /** Lần chạy gần nhất của hai job (ngày hệ thống minh hoạ 16/12/2026). */

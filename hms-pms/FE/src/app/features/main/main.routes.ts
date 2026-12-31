@@ -395,6 +395,32 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 33 ──
 
+  // ── module 49 ChannelConfig ──
+  {
+    path: 'channel-config',   // = RouterLink của adm.RoleController ChannelConfig
+    loadComponent: () => import('./channel-config/channel-config.component').then(c => c.ChannelConfigComponent),
+    canDeactivate: [unsavedChangesGuard],   // rời trang khi còn sửa dở ⇒ hỏi bỏ thay đổi (guard của lõi)
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 49 ──
+
+  // ── module 50 ChannelOrder ──
+  {
+    path: 'channel-order',   // = RouterLink của adm.RoleController ChannelOrder — màn «Đơn từ Hotel Link», quyền Index
+    loadComponent: () => import('./channel-order/channel-order.component').then(c => c.ChannelOrderComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 50 ──
+
+  // ── module 51 ChannelSync ──
+  {
+    path: 'channel-sync',   // = RouterLink của adm.RoleController ChannelSync — màn «Đồng bộ phòng trống», quyền Index
+    loadComponent: () => import('./channel-sync/channel-sync.component').then(c => c.ChannelSyncComponent),
+    canDeactivate: [unsavedChangesGuard],   // còn số sửa chưa đẩy ⇒ hỏi (guard của lõi)
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 51 ──
+
   // ── module 44 NotificationSetting ──
   {
     path: 'notification-setting',   // = RouterLink của adm.RoleController NotificationSetting (script sso-092) — KHÔNG đổi

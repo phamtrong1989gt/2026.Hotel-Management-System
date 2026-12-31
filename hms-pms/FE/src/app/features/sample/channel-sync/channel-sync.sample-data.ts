@@ -4,8 +4,8 @@ import { HOLD_BLOCKED } from '../../main/channel-sync/parts/channel-sync-holds.c
 import type { ChannelSyncHold } from '../../main/channel-sync/parts/channel-sync-holds.component';
 import { RESERVATION_STATUS } from '../../main/reservation/reservation.model';
 
-export type SampleCase = 'default' | 'read' | 'synced' | 'auto-late' | 'auto-error' | 'push-error' | 'test' | 'off' | 'nomap' | 'loading' | 'error' | 'viewer';
-export const SAMPLE_CASES: SampleCase[] = ['default', 'read', 'synced', 'auto-late', 'auto-error', 'push-error', 'test', 'off', 'nomap', 'loading', 'error', 'viewer'];
+export type SampleCase = 'default' | 'read' | 'synced' | 'auto-late' | 'auto-error' | 'push-error' | 'test' | 'auto-off' | 'off' | 'nomap' | 'loading' | 'error' | 'viewer';
+export const SAMPLE_CASES: SampleCase[] = ['default', 'read', 'synced', 'auto-late', 'auto-error', 'push-error', 'test', 'auto-off', 'off', 'nomap', 'loading', 'error', 'viewer'];
 export const caseOf = (value: string | null): SampleCase => SAMPLE_CASES.find((c) => c === value) ?? 'default';
 
 export const SAMPLE_SYSTEM_DATE = '2026-12-16';
@@ -13,6 +13,8 @@ export const SAMPLE_SYSTEM_DATE = '2026-12-16';
 export const SAMPLE_NOW = '2026-12-16T10:45:00';
 /** Chu kỳ hai job tự động (phút) — khớp màn Cấu hình. */
 export const SAMPLE_JOB_MINUTES = 5;
+/** Ca «Đẩy tự động tắt» minh hoạ luôn «Số ngày đẩy trước» ngắn: đêm sau mốc này bị khoá. */
+export const SAMPLE_PUSH_UNTIL = '2026-12-25';
 /** Lượt kéo đơn tự động gần nhất. */
 export const SAMPLE_PULL = { at: '2026-12-16T10:43:00', orders: 2 };
 
@@ -57,8 +59,11 @@ export function holdsOf(roomTypeId: number, date: string): ChannelSyncHold[] {
     const leave = offset + 1 + ((i + offset) % 3);
     const status = blocked ? HOLD_BLOCKED : arrive < 0 || (arrive === 0 && i % 2 === 0) ? RESERVATION_STATUS.Checkin : RESERVATION_STATUS.Booked;
     const unassigned = status === RESERVATION_STATUS.Booked && i % 3 === 0;
+    // Một số đêm có đơn kênh chưa vào đặt phòng (đếm riêng ở khung giải thích).
+    const channelOrder = unassigned && (offset + roomTypeId) % 3 === 0;
     return {
       id: i + 1,
+      channelOrder,
       room: unassigned ? '' : String(roomTypeId * 100 + i + 1),
       code: blocked ? '' : `BK-2026-${String(roomTypeId * 1000 + (arrive + 5) * 10 + i).padStart(5, '0')}`,
       guest: blocked ? 'Sửa điều hoà' : GUESTS[(offset + roomTypeId * 3 + i) % GUESTS.length],

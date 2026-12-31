@@ -12,6 +12,7 @@ const WIDTH_EXCEPTIONS = {
   'shift/list/shift-list': [1374, 'hộp tra cứu rộng — cột cuối co theo hộp (lookupFlexWidth)'],
   'shift/close-request/shift-close-request': [1232, 'hộp tra cứu rộng — cột «Lý do» co theo hộp (lookupFlexWidth)'],
   'declaration/declaration': [1229, 'màn Khai báo lưu trú do phiên khác đang sửa — ngoài lượt này'],
+  'channel-sync/history/channel-sync-log': [1240, 'hộp dialog-2xl chỉ đọc: ba ô lọc chọn (việc, người chạy, kết quả) phải đọc được chữ đang chọn'],
   'declaration/parts/declaration-police-box': [1600, 'hộp xem trước tệp nộp công an: đúng đủ cột của tệp'],
   'stock/movement/stock-movement': [1288, 'dev chốt mỗi bản ghi một dòng + cuộn ngang (stock decisions #36); ô «Người ghi» là chỗ duy nhất thấy giờ ghi'],
   'customer/customer': [1096, 'cột nút thật 82px (ước 100) + họ tên / email nhận phần dư — xem customer.wiring'],

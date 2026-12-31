@@ -126,7 +126,7 @@ test('NỐI DÂY A-251: cờ lấy từ DTO máy chủ, vắng cờ ⇒ coi như
   const app = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application');
   if (existsSync(app)) {
     assert.match(raw(app, 'DTO', 'HotelDTO.cs'), /public bool ChannelSyncAvailable \{ get; set; \}/);
-    assert.match(raw(app, 'HotelService.Edit.cs'), /if \(enabled && !_channelAvailable\)\s*return [^\n]*HotelRules\.ChannelSyncUnavailableMessage/);
+    assert.match(raw(app, 'HotelService.ChannelSwitch.cs'), /if \(enabled && !_channelAvailable\)\s*return [^\n]*HotelRules\.ChannelSyncUnavailableMessage/);
   }
   for (const lang of ['vi', 'en']) assert.equal(typeof JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).hotel.note.channelUnavailable, 'string', lang);
 });

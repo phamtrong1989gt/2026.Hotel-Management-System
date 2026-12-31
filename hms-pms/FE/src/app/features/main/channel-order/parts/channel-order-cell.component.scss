@@ -1,0 +1,5 @@
+:host { display: block; min-inline-size: 0; }
+.coc__block { display: block; }
+/* Trạng thái và lý do trên MỘT dòng: nhãn giữ nguyên bề rộng, lý do lấy phần còn lại. */
+.coc__status { display: flex; align-items: center; gap: var(--g-space-2); min-inline-size: 0; }
+.coc__status > g-cell { flex: 0 0 auto; }

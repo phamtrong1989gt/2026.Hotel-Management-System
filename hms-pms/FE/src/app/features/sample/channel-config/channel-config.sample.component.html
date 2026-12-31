@@ -33,7 +33,7 @@
                 </h3>
                 <form [formGroup]="connectForm" class="g-form ccs__form" (ngSubmit)="saveConnect()">
                   <div class="g-form-row">
-                    <ct-field [options]="connectOptions['propertyId']" />
+                    <ct-field [options]="connectOptions['propertyCode']" />
                     <ct-field type="select" [options]="connectOptions['mode']" [dataSource]="modes" valueField="id" nameField="name" [isNumber]="true" [note]="isTest ? ('channel-config.testModeShort' | translate) : ''" />
                     <ct-field class="g-col-full" type="password" [options]="connectOptions['authKey']" [note]="keySaved ? ('channel-config.keySaved' | translate) : ''" />
                   </div>
@@ -67,7 +67,7 @@
                 <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>tune</mat-icon></span><span>{{ 'channel-config.groupDefaults' | translate }}</span></h3>
                 <form [formGroup]="defaultsForm" class="g-form ccs__form" (ngSubmit)="saveDefaults()">
                   <div class="g-form-row g-form-row--1">
-                    <ct-field type="select" [options]="defaultOptions['sourceId']" [dataSource]="sources" valueField="id" nameField="name" [isNumber]="true" />
+                    <ct-field type="select" [options]="defaultOptions['bookingStatusId']" [dataSource]="sources" valueField="id" nameField="name" [isNumber]="true" />
                     <ct-field type="select" [options]="defaultOptions['partnerId']" [dataSource]="partners" valueField="id" nameField="name" [isNumber]="true" />
                     <ct-field type="select" [options]="defaultOptions['paymentId']" [dataSource]="payments" valueField="id" nameField="name" [isNumber]="true" />
                   </div>
@@ -97,7 +97,7 @@
                     </div>
                     <div class="g-form-row ccs__job">
                       <div class="ct-toggle-field"><ct-field type="toggle" [options]="jobOptions['pushEnabled']" /></div>
-                      <ct-field type="number" [options]="jobOptions['pushMinutes']" />
+                      <ct-field type="number" [options]="jobOptions['pushIntervalMinutes']" />
                       <ct-field type="number" [options]="jobOptions['pushDays']" />
                     </div>
                   </div>
@@ -121,7 +121,7 @@
                     }
                     <div class="g-form-row ccs__job ccs__job--after-url">
                       <div class="ct-toggle-field"><ct-field type="toggle" [options]="jobOptions['pullEnabled']" /></div>
-                      <ct-field type="number" [options]="jobOptions['pullMinutes']" />
+                      <ct-field type="number" [options]="jobOptions['pullIntervalMinutes']" />
                       <ct-field type="number" [options]="jobOptions['pullLookbackDays']" />
                     </div>
                   </div>

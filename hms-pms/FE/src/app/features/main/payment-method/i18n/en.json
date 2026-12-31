@@ -31,6 +31,7 @@
     "bulkDeleteTitle": "Delete the selected payment methods",
     "bulkDeleteMessage": "Delete the selected payment methods? Methods used by reservations are kept and reported as errors in the per-row result table. This action cannot be undone.",
     "refTable": {
+      "ChannelConnection": "Channel booking defaults",
       "Reservation": "Reservations"
     },
     "confirm": {

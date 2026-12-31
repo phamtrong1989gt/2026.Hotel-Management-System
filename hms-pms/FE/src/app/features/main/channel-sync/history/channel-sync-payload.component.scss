@@ -1,0 +1,2 @@
+// history/channel-sync-payload.component.scss — khung hai đoạn dữ liệu gửi / nhận: xuống dòng trong khung, không cuộn ngang.
+.csp__data { margin: 0; padding: var(--g-space-2); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-sm); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }

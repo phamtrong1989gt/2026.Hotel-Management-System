@@ -46,9 +46,9 @@ export class ChannelSyncHistoryDialogSampleComponent {
   readonly columnConfigs = [
     colStt(),
     col('at', { label: 'channel-sync.logAt', width: '150px', sortable: false, cell: cellDateTime(), find: { ...findDateRange({ compact: true }), param: 'at' } }),
-    col('opText', { label: 'channel-sync.logOp', width: '150px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.opItems, isNumber: true, param: 'op' } }),
-    col('user', { label: 'channel-sync.logUser', width: '140px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.userItems, param: 'user' } }),
-    col('range', { label: 'channel-sync.logRange', width: '160px', sortable: false, cell: cellText() }),
+    col('opText', { label: 'channel-sync.logOp', width: '185px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.opItems, isNumber: true, param: 'op' } }),
+    col('user', { label: 'channel-sync.logUser', width: '170px', sortable: false, cell: cellText(), find: { type: 'select', items: () => this.userItems, param: 'user' } }),
+    col('range', { label: 'channel-sync.logRange', width: '170px', sortable: false, cell: cellText(), find: { ...findText({ maxLength: 100 }), param: 'range' } }),
     col('cells', { label: 'channel-sync.logCells', width: '80px', sortable: false, cell: cellNumber({ decimals: 0 }) }),
     col('result', { label: 'channel-sync.logResult', sortable: false, cell: cellPill(SYNC_RESULT_PILL), find: { type: 'select', items: () => this.resultItems, isNumber: true, param: 'result' } }),
     col('message', { label: 'channel-sync.logMessage', width: '150px', sortable: false, cell: cellText(), find: { ...findText({ maxLength: 200 }), param: 'message' } }),
@@ -83,8 +83,10 @@ export class ChannelSyncHistoryDialogSampleComponent {
     const result = Number(this.params['result'] ?? 0);
     const op = Number(this.params['op'] ?? 0);
     const message = String(this.params['message'] ?? '').trim().toLocaleLowerCase('vi');
+    const range = String(this.params['range'] ?? '').trim().toLocaleLowerCase('vi');
     const hits = this.data.log.filter((r) => (!from || day(r.at) >= from) && (!to || day(r.at) <= to) && (!user || (r.user || AUTO) === user) && (!op || r.op === op)
-      && (!result || r.result === result) && (!message || r.message.toLocaleLowerCase('vi').includes(message)));
+      && (!result || r.result === result) && (!message || r.message.toLocaleLowerCase('vi').includes(message))
+      && (!range || r.range.toLocaleLowerCase('vi').includes(range)));
     this.total = hits.length;
     const size = Number(this.params['pageSize']);
     const start = (Number(this.params['pageIndex']) - 1) * size;
