@@ -6,14 +6,14 @@
 //   dotnet publish BE/App.Api.PMS -c Debug -o .local/run-e2e
 //   node scripts/e2e/e2e.mjs --dll .local/run-e2e/App.Api.PMS.dll
 // Cờ: --dll <tệp> (bắt buộc) · --base https://localhost:4900 · --fe-port 4910 (máy chủ giao diện chạy https ở cổng khác, địa chỉ trang giữ nguyên) · --prefix /manage/QUAN_TRI-2038 · --core <thư mục lõi> (mặc định ../../0.Core) · --story channel (kênh bán Hotel Link với máy chủ giả lập trên máy này, thay cho luồng chính) · --keep (giữ CSDL thử lại để xem; lần chạy sau tự xoá)
-// Ra: từng dòng ĐẠT / LỖI, ảnh và report.json ở .local/e2e/<giờ chạy>. Mã thoát 0 = mọi bước đạt, 1 = có lỗi, 2 = sai đối số.
+// Ra: từng dòng ĐẠT / LỖI, ảnh và report.json ở .local/e2e/<giờ chạy>. Mã thoát 0 = mọi bước đạt, 1 = có lỗi, 2 = chưa chạy gì (sai đối số, hoặc một lượt kiểm khác đang chạy: mỗi lúc chỉ một lượt vì dùng chung `HMS.E2E`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { openClient } from './client.mjs';
 import { isE2eHotels } from './rules.mjs';
-import { API_PORT, assertPortFree, createDb, dropDb, holdLock, readRows, startApi, waitForSync } from './setup.mjs';
+import { API_PORT, claimRun, createDb, dropDb, holdLock, readRows, startApi, waitForSync } from './setup.mjs';
 import { runStory } from './story.mjs';
 import { runChannelStory } from './channel-story.mjs';
 import { createSim } from '../hotellink-sim/server.mjs';
@@ -24,6 +24,7 @@ try {
   opts = parseArgs({ options: { dll: { type: 'string' }, base: { type: 'string', default: 'https://localhost:4900' }, 'fe-port': { type: 'string' }, prefix: { type: 'string', default: '/manage/QUAN_TRI-2038' }, core: { type: 'string', default: path.resolve(app, '../../0.Core') }, keep: { type: 'boolean', default: false }, story: { type: 'string', default: 'main' } } }).values;
   if (!['main', 'channel'].includes(opts.story)) throw new Error('--story là main hoặc channel.');
   if (!opts.dll || !fs.existsSync(opts.dll)) throw new Error('Thiếu --dll <đường dẫn App.Api.PMS.dll> hoặc tệp không có.');
+  await claimRun();   // chưa giành được thì dừng ở đây: từ dưới trở đi, kể cả bước dọn, lượt này được xoá HMS.E2E
 } catch (e) { console.error(e.message); process.exit(2); }
 
 const out = path.join(app, '.local/e2e', new Date().toLocaleString('sv-SE').replace(/[-:]/g, '').replace(' ', '-'));
@@ -42,7 +43,6 @@ const serverLogs = () => [path.join(out, 'api.log'), ...(fs.existsSync(path.join
 let api, client, sim;
 try {
   scenario('Cài CSDL trống HMS.E2E');
-  await assertPortFree();   // trước khi xoá CSDL cũ: lượt khác đang chạy thì đừng xoá CSDL của nó
   createDb(app, path.resolve(opts.core), log);
   check('chạy sạch mọi bước cài mới của install-order.json', true);
   if (opts.story === 'channel') {

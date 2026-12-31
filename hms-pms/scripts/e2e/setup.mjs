@@ -9,6 +9,9 @@ import { E2E_DB, maskSecret, prepareScript, toE2eConnection } from './rules.mjs'
 /** Cổng của API thử, khác cổng 5701 của API dev để hai bên chạy cùng lúc. */
 export const API_PORT = 5711;
 
+/** Cổng giữ chỗ: lượt kiểm đang chạy nghe ở đây để lượt khác biết mà dừng. Không ai gửi gì vào cổng này. */
+export const LOCK_PORT = 5712;
+
 const MAIN = 'ConnectionStrings__OperationalConnection';
 
 /** Đọc MỌI chuỗi kết nối của máy dev trong `BE/App.Api.PMS/.env` và đổi sang CSDL thử. Mật khẩu chỉ nằm trong bộ nhớ và biến môi trường của tiến trình con. */
@@ -83,15 +86,32 @@ export async function holdLock(app, lockSql, seconds) {
   throw new Error('Không giữ được khoá để thử hai người cùng lúc.');
 }
 
-const portOpen = () => new Promise((resolve) => {
-  const s = net.connect(API_PORT, '127.0.0.1');
+const portOpen = (port) => new Promise((resolve) => {
+  const s = net.connect(port, '127.0.0.1');
   s.once('connect', () => { s.destroy(); resolve(true); });
   s.once('error', () => resolve(false));
 });
 
 /** Cổng của API thử phải trống: đang bận nghĩa là một lượt kiểm khác còn chạy. */
-export async function assertPortFree() {
-  if (await portOpen()) throw new Error(`Cổng ${API_PORT} đang bận: một lượt kiểm khác còn chạy, hoặc lượt trước chưa tắt hẳn.`);
+async function assertPortFree(port = API_PORT) {
+  if (await portOpen(port)) throw new Error(`Cổng ${port} đang bận: một lượt kiểm khác còn chạy, hoặc lượt trước chưa tắt hẳn.`);
+}
+
+/**
+ * Giành `HMS.E2E` cho lượt này; phải gọi TRƯỚC mọi thao tác với CSDL thử, kể cả bước dọn. CSDL thử là một cho cả máy, nên lượt đến sau phải dừng.
+ * Giữ bằng một cổng nghe vì chỉ một tiến trình mở được, và hệ điều hành tự nhả khi tiến trình dừng, kể cả bị tắt ngang.
+ * API của lượt bị tắt ngang có thể vẫn nối vào CSDL ⇒ cổng API bận cũng dừng. Trả về hàm nhả chỗ.
+ */
+export async function claimRun({ lockPort = LOCK_PORT, apiPort = API_PORT } = {}) {
+  const holder = net.createServer((s) => s.destroy());
+  await new Promise((resolve, reject) => {
+    holder.once('error', (e) => reject(e.code === 'EADDRINUSE' ? new Error(`Một lượt kiểm khác đang chạy (cổng giữ chỗ ${lockPort} đang bận). Chờ lượt đó xong rồi chạy lại.`) : e));
+    holder.listen(lockPort, '127.0.0.1', resolve);
+  });
+  holder.unref();
+  const release = () => new Promise((resolve) => holder.close(resolve));
+  try { await assertPortFree(apiPort); } catch (e) { await release(); throw e; }
+  return release;
 }
 
 /** Bật API (bản dựng ở `dll`) nối vào CSDL thử. Cổng 5701 đang bận ⇒ dừng, không tắt tiến trình của ai. Trả về tiến trình con. */
@@ -105,7 +125,7 @@ export async function startApi(app, dll, logFile) {
   });
   for (let i = 0; i < 180; i++) {
     if (child.exitCode !== null) throw new Error(`API dừng ngay lúc khởi động (mã ${child.exitCode}), xem ${logFile}`);
-    if (await portOpen()) return child;
+    if (await portOpen(API_PORT)) return child;
     await new Promise((r) => setTimeout(r, 1000));
   }
   child.kill();
