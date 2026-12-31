@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `6e86080896096e49`
+- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `f75ed003eb3a9e4c`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #115, #116): đơn từ 5 Folio trở xuống không hiện ô tìm / bộ lọc; Folio đã đóng sổ khoá đủ nút ghi, đơn còn phòng mở thì menu vẫn cho việc cấp đơn. Chỉ giao diện. Đã commit 31/12/2026; ba hộp của Khai báo lưu trú chưa theo chân hộp chung (ngoại lệ `LATER` trong test `basic-screens-uniform`), làm khi module đó rảnh.
 - 2026-12-31 (dev «sửa luôn mẫu phiếu thanh toán cho gọn một trang đi», decisions #111): phiếu thanh toán gộp «Nhận phòng – Trả phòng» một ô, «In lúc» lên dòng phụ; phiếu của BK-2026-00003 phòng 503 từ hai trang còn một. API dev phải dựng lại thì nút «In phiếu» mới ra mẫu mới. Bill có thông tin công ty vẫn dễ sang trang hai (backlog).
 - 2026-12-30 (dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», decisions #110, A-256): nhãn «Hôm nay» ở Màn Folio có việc «Phòng phải trả, tiền thu chưa khớp», nút «Xem Folio» tới nơi chứa phần lệch. API dev phải dựng lại. Đã commit 2026-12-31.
 - 2026-12-29 (dev «đổi mặc định hoàn tiền sang «Không gắn phòng» luôn đi», decisions #109, A-254): hộp Hoàn tiền ở sổ quỹ chung chọn sẵn «Không gắn phòng», trừ khi đúng một phòng thu thừa hoặc chính cọc của phòng duy nhất đang nằm ở đó. API dev phải dựng lại thì nhãn «Hôm nay» mới mời hoàn theo. Đã commit 2026-12-31.

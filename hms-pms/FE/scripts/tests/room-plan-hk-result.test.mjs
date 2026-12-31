@@ -268,7 +268,7 @@ test('HKR-D2 còn việc thì «Thử lại» là nút chính, «Đóng» phụ,
   const { w, box } = mixed();
   let els = screen(w, box);
   const footer = () => els.filter((e) => e.name === 'g-button' && e.attrs.size !== 'sm').map((e) => [e.text[0], 'raised' in e.attrs, e.attrs.type ?? 'filled']);
-  assert.deepEqual(footer(), [[R('copy'), false, 'text'], ['room-plan.close', false, 'text'], [R('retry'), true, 'filled']]);
+  assert.deepEqual(footer(), [['room-plan.close', false, 'text'], [R('copy'), false, 'text'], [R('retry'), true, 'filled']]);
   press(w, box, R('retry'));
   els = screen(w, box);
   assert.deepEqual(footer(), [['room-plan.close', true, 'filled']]);

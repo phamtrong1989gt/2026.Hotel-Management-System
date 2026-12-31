@@ -2,7 +2,7 @@
 // kết cục lệnh ghi, dừng sau await (lessons #25), điều kiện nút theo Folio / dòng chọn (R-08-01-18), số dư trước / sau khi ghi, gộp bản đọc lại tham số (lessons #20).
 // KHÔNG Angular, KHÔNG gọi API. KHÔNG tính thuế phí ở FE: công thức là MỘT hàm duy nhất ở máy chủ (FolioMath.Compute — DEV CHỐT 5); FE chỉ hiện kết quả máy chủ trả.
 import {
-  CancelTransactionPayload, ClearPageInfoPayload, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
+  CancelTransactionPayload, ClearPageInfoPayload, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_LIST_PLAIN_MAX, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
   FOLIO_PERCENT_REASON_MAX, FOLIO_REFRESH, FOLIO_TEXT_MAX, FolioBillDTO, FolioCardDTO, FolioPageInfoDTO, FolioPageTabDTO, FolioPaymentKind, FolioProductLinePayload,
   FolioOverviewDTO, FolioServiceOptionDTO, FolioServiceType, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
 } from './folio.model';
@@ -272,6 +272,14 @@ export function writeAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefi
   if (!hasRole) return locked('folio.lock.noRole');
   if (!card) return locked('folio.lock.noFolio');
   return card.isClosed ? locked('folio.lock.closed') : ENABLED;
+}
+
+/**
+ * Nút MỞ MENU «Ghi khác ▾» / «Thu chi khác ▾» (R-08-01-18 a, A-259): khoá khi mọi mục bên trong đều khoá. Folio đang xem đã đóng sổ mà đơn còn Folio mở thì việc CẤP ĐƠN trong menu
+ * («Ghi theo số phòng», «Thanh toán các bill») vẫn làm được ⇒ menu mở, từng mục theo Folio tự khoá kèm lý do. `orderWork` = có quyền một việc cấp đơn như vậy VÀ đơn còn Folio chưa đóng.
+ */
+export function menuAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefined, orderWork: boolean): ActionState {
+  return card?.isClosed && orderWork ? ENABLED : writeAction(card, true);
 }
 
 /** Nút GHI vào bill đang xem (vòng 4 R4-1, ui-design v2.3 #6): bill Đã huỷ (trang 100) chỉ để xem ⇒ khoá kèm lý do; trang khác giữ NGUYÊN trạng thái của `writeAction`. */
@@ -798,6 +806,16 @@ export function roomStatusTone(status: number | null | undefined): string {
     case 2: return 'g-status--error';
     default: return '';
   }
+}
+
+/**
+ * Ô tìm · ô trạng thái · chip dư nợ của cột Folio có cần hiện không (A-259): đơn có nhiều Folio hơn số nhìn thấy ngay một lượt; hoặc đang lọc dở — ẩn lúc đó thì người dùng không còn chỗ bỏ lọc.
+ * `total` = số Folio của cả đơn (bộ đếm của chip, không phụ thuộc bộ lọc).
+ */
+export function listToolsNeeded(total: number, raw: { search?: unknown; roomStatus?: unknown; showZero?: unknown; showNegative?: unknown; showPositive?: unknown }, allValue: number): boolean {
+  const statusSet = raw.roomStatus !== null && raw.roomStatus !== undefined && raw.roomStatus !== '' && raw.roomStatus !== allValue;
+  const chip = balanceChipOf({ showZero: raw.showZero, showNegative: raw.showNegative, showPositive: raw.showPositive });
+  return total > FOLIO_LIST_PLAIN_MAX || cleanText(raw.search) !== null || statusSet || chip !== 'all';
 }
 
 /** Bảng giao dịch đang lọc (ít nhất một trong bốn ô khác «Tất cả» / trống) — quyết định «Xoá lọc» và câu rỗng (v2.3 #7, #8). */

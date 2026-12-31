@@ -47,7 +47,7 @@
             <div table-top class="rp-toolbar">
               <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['view']" [dataSource]="viewOptions" [isNumber]="false" [stretch]="false"
                         [hideLabel]="true" [ariaLabel]="'room-plan.filter.view' | translate" />
-              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
+              <ct-field type="multi-select" size="sm" placeholder="base.all" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
               <ng-container [ngTemplateOutlet]="searchTpl" />
               <div class="g-cluster g-cluster--end g-flex-1 rp-toolbar__opts">
                 <!-- Thang thời gian: Ngày = chọn ngày tạo đơn · Giờ = thanh theo giờ thật, quét chọn đoạn giờ tạo đơn. Không có nhãn chữ (hết chỗ ở 1366): tên ở aria + tooltip. -->
@@ -88,9 +88,9 @@
             <div table-top class="rp-toolbar">
               <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['view']" [dataSource]="viewOptions" [isNumber]="false" [stretch]="false"
                         [hideLabel]="true" [ariaLabel]="'room-plan.filter.view' | translate" />
-              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-zone" [options]="filterOptions['zoneIds']" [dataSource]="st.context?.zones ?? []" optionFormat="{code} - {name}" />
-              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-floor" [options]="filterOptions['floorIds']" [dataSource]="st.floorChoices" />
-              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
+              <ct-field type="multi-select" size="sm" placeholder="base.all" class="mb-0 rp-w-zone" [options]="filterOptions['zoneIds']" [dataSource]="st.context?.zones ?? []" optionFormat="{code} - {name}" />
+              <ct-field type="multi-select" size="sm" placeholder="base.all" class="mb-0 rp-w-floor" [options]="filterOptions['floorIds']" [dataSource]="st.floorChoices" />
+              <ct-field type="multi-select" size="sm" placeholder="base.all" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
               <ct-field size="sm" class="mb-0 rp-w-booking" [options]="filterOptions['bookingReference']" [note]="st.bookingNote" noteMode="float" autocomplete="off" spellcheck="false"
                         (keydown.enter)="loader.applyBookingRef()" />
               <!-- Màn RỘNG (≥ 1600px): «Chọn tất cả · Chế độ gọn · Chú giải» lên HÀNG A cho hàng B đủ chỗ cho chip (ui-review R-22); khung hẹp: ở hàng B. -->

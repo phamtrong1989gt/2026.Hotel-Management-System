@@ -22,12 +22,12 @@
   @if (data.isEdit) {
     <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.back' | translate }}</g-button>
     @if (!blocked) {
-      <g-button type="filled" color="primary" shape="pill" icon="save" (click)="confirm()">{{ 'customer.duplicate.saveAnyway' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="save" (click)="confirm()">{{ 'customer.duplicate.saveAnyway' | translate }}</g-button>
     }
   } @else {
     <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.backToForm' | translate }}</g-button>
     @if (!blocked) {
-      <g-button type="filled" color="primary" shape="pill" icon="add" (click)="confirm()">{{ 'customer.duplicate.createAnyway' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="add" (click)="confirm()">{{ 'customer.duplicate.createAnyway' | translate }}</g-button>
     }
   }
 </mat-dialog-actions>

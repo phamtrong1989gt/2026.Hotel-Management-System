@@ -271,7 +271,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "refresh": "Refresh",
+      "refresh": "Reload",
       "date": "View date",
       "empty": "Choose a hotel to see the dashboard",
       "roomRevenueMissing": "Room charges of the day are not posted yet",
@@ -285,7 +285,7 @@
       "tomorrowTitle": "Rooms free tomorrow by room type",
       "overbooked": "Overbooked by {{n}}",
       "blockFailed": "This block could not be loaded",
-      "refreshing": "Refreshing figures",
+      "refreshing": "Reloading figures",
       "monthLine": "Month to date {{value}}",
       "monthUntilPreviousLine": "Month to previous day {{value}}",
       "monthLineProvisional": "Month to date (provisional) {{value}}",

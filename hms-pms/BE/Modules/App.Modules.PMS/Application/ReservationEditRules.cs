@@ -35,7 +35,7 @@ public static class ReservationEditRules
     /// <summary>VW-22 từ chối khi đọc bill ⇒ hộp Check-out / Huỷ chặn, không coi như «không còn bill» (review #28 đợt 2).</summary>
     public const string CodeBillsUnavailable = "BILLS_UNAVAILABLE";
     /// <summary>Câu dự phòng khi Folio từ chối đọc bill mà không kèm thông điệp.</summary>
-    public const string MsgBillsUnavailable = "Chưa đọc được bill của Folio. Bấm Làm mới để thử lại.";
+    public const string MsgBillsUnavailable = "Chưa đọc được bill của Folio. Bấm Tải lại để thử lại.";
 
     public const string KindDates = "DOI_NGAY";
     public const string KindAddRoom = "THEM_PHONG";

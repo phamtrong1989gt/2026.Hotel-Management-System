@@ -271,7 +271,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "refresh": "Làm mới",
+      "refresh": "Tải lại",
       "date": "Ngày xem",
       "empty": "Chọn khách sạn để xem Dashboard",
       "roomRevenueMissing": "Chưa ghi tiền phòng của ngày",
@@ -285,7 +285,7 @@
       "tomorrowTitle": "Phòng trống đêm mai theo loại phòng",
       "overbooked": "Vượt {{n}} phòng",
       "blockFailed": "Không tải được khối này",
-      "refreshing": "Đang làm mới số liệu",
+      "refreshing": "Đang tải lại số liệu",
       "monthLine": "Lũy kế tháng {{value}}",
       "monthUntilPreviousLine": "Lũy kế tới ngày liền trước {{value}}",
       "monthLineProvisional": "Lũy kế tháng (tạm tính) {{value}}",

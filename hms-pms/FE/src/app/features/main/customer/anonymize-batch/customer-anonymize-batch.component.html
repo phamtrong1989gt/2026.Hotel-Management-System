@@ -127,19 +127,19 @@
   @switch (step) {
     @case ('list') {
       <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
-      <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="saving" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="arrow_forward" [disabled]="saving" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
     }
     @case ('confirm') {
       <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
       <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="saving" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
-      <g-button type="filled" color="danger" shape="pill" icon="group_remove" [loading]="saving" [disabled]="!canConfirm || saving" (click)="confirm()">{{ 'customer.batch.confirm' | translate }}</g-button>
+      <g-button type="filled" color="danger" raised shape="pill" icon="group_remove" [loading]="saving" [disabled]="!canConfirm || saving" (click)="confirm()">{{ 'customer.batch.confirm' | translate }}</g-button>
     }
     @case ('result') {
       <g-button type="text" color="neutral" shape="pill" icon="content_copy" [disabled]="counts.error === 0" (click)="copyErrors()">{{ 'customer.batch.copyErrors' | translate }}</g-button>
       @if (counts.error > 0) {
         <g-button type="outlined" color="neutral" shape="pill" icon="replay" [loading]="saving" [disabled]="!canRetry" (click)="retry()">{{ 'customer.batch.retry' | translate: { n: num(counts.error) } }}</g-button>
       }
-      <g-button type="filled" color="primary" shape="pill" icon="check" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="check" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
     }
   }
 </mat-dialog-actions>

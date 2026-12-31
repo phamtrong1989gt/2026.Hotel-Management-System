@@ -74,7 +74,7 @@ root:
       → dòng đã dùng mà bỏ giá trị đang có, thiếu ConfirmRemoveValues ⇒ REMOVE_VALUE_CONFIRM_REQUIRED (R-09-04-10; không lưu) → ghi cấu hình + khoá + nhật ký + CommandRequest(OK).
       Nạp dòng / khoá riêng gặp khoá mã hoá hệ thống sai / thiếu ⇒ SECRET_UNREADABLE (câu như lệnh Thêm; không ghi) [AI-PROPOSED]. Từ chối trong giao dịch ⇒ tra RequestId lần nữa.
       Khoá: null / chỉ khoảng trắng = giữ · "" = xoá · khác = thay (đã bỏ khoảng trắng). Đổi ProviderCode: giá trị khoá cũ không còn tính, khoá không nhập lại bị xoá (ValueEnc NULL) (R-09-04-9).
-      A-145: ERR-STATE MỚI của lệnh Sửa gắn field ExpectedUpdatedDate (CatalogEditStamp.Field — hộp vẫn đi nhánh ERR-STATE, dải «Nạp lại»; phát lại ERR-STATE đã lưu theo RequestId thì không có field). UpdatedDate là concurrency token: ghi chen giữa nạp và lưu ⇒ đọc lại: còn ⇒ ERR-STATE (field), mất ⇒ NOT_FOUND. Xung đột ghi (vỡ duy nhất / deadlock 1205) nhận bằng helper lõi IsUniqueViolation + SqlConcurrencyErrors.IsDeadlock (EInvoiceProviderRules.IsWriteConflict).
+      A-145: ERR-STATE MỚI của lệnh Sửa gắn field ExpectedUpdatedDate (CatalogEditStamp.Field — hộp vẫn đi nhánh ERR-STATE, dải «Tải lại»; phát lại ERR-STATE đã lưu theo RequestId thì không có field). UpdatedDate là concurrency token: ghi chen giữa nạp và lưu ⇒ đọc lại: còn ⇒ ERR-STATE (field), mất ⇒ NOT_FOUND. Xung đột ghi (vỡ duy nhất / deadlock 1205) nhận bằng helper lõi IsUniqueViolation + SqlConcurrencyErrors.IsDeadlock (EInvoiceProviderRules.IsWriteConflict).
 
   - action: EditSetting
     method: PUT

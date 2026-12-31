@@ -117,7 +117,7 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   @if (!dto?.readOnly) {
-    <g-button type="outlined" icon="save" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
-    <g-button icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>
+    <g-button type="outlined" shape="pill" icon="save" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
+    <g-button shape="pill" raised icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>
   }
 </mat-dialog-actions>

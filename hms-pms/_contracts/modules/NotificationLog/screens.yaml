@@ -41,7 +41,7 @@ screens:
     rowActions: [view]
     bulkActions: []
 
-  # ─── M5: Tác vụ theo lịch và nhắc (ops-config-page) — dải trạng thái: ngày hệ thống + giờ hiện tại (hoặc «Khách sạn chưa có ngày hệ thống»), nút Làm mới · Chạy ngay (M6);
+  # ─── M5: Tác vụ theo lịch và nhắc (ops-config-page) — dải trạng thái: ngày hệ thống + giờ hiện tại (hoặc «Khách sạn chưa có ngày hệ thống»), nút Tải lại · Chạy ngay (M6);
   #     MỘT thẻ mỗi loại mốc (bốn thẻ, BE-driven theo Rows của GetSchedule): số quy tắc hoạt động, lần quét gần nhất, số ứng viên, số EV-17, lỗi gần nhất, «chưa đóng ngày từ».
   - name: NotificationSchedulePage
     type: ops-config-page

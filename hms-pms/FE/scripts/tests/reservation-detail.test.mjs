@@ -242,7 +242,7 @@ test('Hộp «Lưu giá theo đêm»: kế thừa ReservationWriteBase, MỘT ý
   assert.match(ts, /if \(field && placeServerFieldError\(this\.form, field, this\.lastOutcome\?\.message\)\)/, 'lỗi máy chủ gắn ô ⇒ dưới đúng ô');
   assert.match(ts, /if \(sent\.kind === 'state' \|\| sent\.kind === 'day'\) \{\s*this\.dialogRef\?\.close\(\{ kind: 'stale'/, 'ERR-STATE / ERR-DAY ⇒ đóng để nạp lại lưới (RequestId mới do intent)');
   assert.match(ts, /this\.service\.previewRoomPrices\(this\.payload\(null\)\)/, 'xem trước không mang RequestId');
-  assert.match(html, /<g-button icon="save" \[disabled\]="hotelChanged \|\| block !== null" \(click\)="save\(\)">/);
+  assert.match(html, /<g-button shape="pill" raised icon="save" \[disabled\]="hotelChanged \|\| block !== null" \(click\)="save\(\)">/);
   const base = code(raw(DIR, 'reservation.write-base.ts'));
   assert.match(base, /this\.lastOutcome = sent\.outcome;\s*const kind = outcomeKind\(/, 'write giữ kết cục (mã / ô) cho hộp đặt lỗi đúng ô');
 });

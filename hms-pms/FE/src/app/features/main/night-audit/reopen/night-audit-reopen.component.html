@@ -65,10 +65,10 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" buttonType="button" (click)="close()">{{ 'night-audit.close' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" buttonType="button" (click)="close()">{{ 'night-audit.close' | translate }}</g-button>
   @if (hasRole(roleKey.ReopenDay)) {
     <span [matTooltip]="lockReason ? (lockReason | translate) : ''">
-      <g-button color="primary" [raised]="true" icon="event_repeat" buttonType="button" [disabled]="lockReason !== null" (click)="openConfirm()">{{ reopenLabel }}</g-button>
+      <g-button color="primary" shape="pill" [raised]="true" icon="event_repeat" buttonType="button" [disabled]="lockReason !== null" (click)="openConfirm()">{{ reopenLabel }}</g-button>
     </span>
   }
 </mat-dialog-actions>

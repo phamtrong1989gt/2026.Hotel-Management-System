@@ -26,7 +26,7 @@ public sealed class NotificationTemplateWriteTests : IDisposable
 
         refused.Status.Should().BeFalse();
         refused.Field.Should().Be("RowVersion");
-        refused.Message.Should().Be("Mẫu đã bị người khác sửa, hãy nạp lại");
+        refused.Message.Should().Be("Mẫu đã bị người khác sửa, hãy tải lại");
         _rig.Rows($"SELECT Name FROM \"NotificationTemplate\" WHERE Id = {id}").Should().Equal("Người khác");
 
         var logsBefore = _rig.Count("SELECT COUNT(*) FROM \"Log\"");

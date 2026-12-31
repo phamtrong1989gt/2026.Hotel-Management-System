@@ -6,7 +6,7 @@
     "back": "Quay lại",
     "yes": "Có",
     "no": "Không",
-    "refresh": "Làm mới",
+    "refresh": "Tải lại",
     "empty": "Chưa có đơn đặt phòng nào",
     "emptyFiltered": "Không có đơn nào khớp bộ lọc",
     "emptyClear": "Xoá bộ lọc",
@@ -303,7 +303,7 @@
       "saved": "Đã lưu thông tin khách của bill",
       "deleted": "Đã xoá thông tin khách của bill",
       "unchanged": "Thông tin khách không đổi",
-      "reload": "Nạp lại"
+      "reload": "Tải lại"
     },
     "clear": {
       "title": "Xoá thông tin khách của đơn {{ref}}?",

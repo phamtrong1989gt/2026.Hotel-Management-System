@@ -87,7 +87,7 @@
     "outOfSetHint": "Rooms no longer in use or in a non-rentable zone that still have open bookings — they need reassigning.",
     "noRoomMatch": "No room matches the filters",
     "addReservation": "Add new",
-    "refresh": "Refresh",
+    "refresh": "Reload",
     "noReservationRole": "You are not allowed to create bookings",
     "noReservationRead": "Booking view permission is required to create a booking",
     "err": {
@@ -286,7 +286,7 @@
     "daysShort": "{{n}}",
     "load": {
       "updatedAt": "Updated at {{time}}",
-      "failStale": "Could not refresh",
+      "failStale": "Could not reload",
       "failFirst": "Could not load the room plan",
       "retry": "Retry",
       "moreBusy": "Loading more rooms",

@@ -622,7 +622,7 @@ for (const [key, file] of [['sensitive', 'sensitive/reservation-sensitive-form.c
 
 test('D2 Mẫu: MỌI nút ghi khoá khi nạp lại (`reloading`) — Đổi đối tác / loại phòng một nút; Thêm / sửa phòng hai nút', () => {
   const sensitive = html('sensitive');
-  const save = /<g-button icon="check" \[disabled\]="([^"]*)" \(click\)="save\(\)"/.exec(sensitive);
+  const save = /<g-button shape="pill" raised icon="check" \[disabled\]="([^"]*)" \(click\)="save\(\)"/.exec(sensitive);
   assert.ok(save, 'nút Đổi');
   assert.match(save[1], /\breloading\b/);
   const room = html('room');

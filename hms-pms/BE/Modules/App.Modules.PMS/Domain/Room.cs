@@ -74,12 +74,12 @@ public enum EHousekeepingStatus : byte
     [Display(Name = "Đang dọn")]
     Cleaning = 1,
 
-    /// <summary>Đã dọn.</summary>
-    [Display(Name = "Đã dọn")]
+    /// <summary>Sạch (đã dọn xong).</summary>
+    [Display(Name = "Sạch")]
     Clean = 2,
 
-    /// <summary>Đã kiểm tra.</summary>
-    [Display(Name = "Đã kiểm tra")]
+    /// <summary>Đã kiểm (dọn xong và đã được kiểm).</summary>
+    [Display(Name = "Đã kiểm")]
     Inspected = 3,
 
     /// <summary>Không làm phiền.</summary>

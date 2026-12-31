@@ -368,7 +368,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.match(ts, /private resetInteraction\(\): void \{\s*this\.form\.markAsUntouched\(\);\s*this\.form\.markAsPristine\(\);[\s\S]*?this\.needRoomNote = false;/, 'không lỗi đỏ khi vừa mở hộp');
   assert.equal((ts.match(/markAllAsTouched\(\)/g) ?? []).length, 0, '#117: hộp không tự đánh dấu đã chạm — chỉ revealFieldErrors → revealInvalidFields (write-base) chạm toàn bộ (form + từng dòng) khi bấm Đặt phòng còn lỗi');
   assert.equal((ts.match(/revealInvalidFields\(/g) ?? []).length, 1, 'MỘT chỗ gọi hàm chung');
-  assert.match(tableHtml, /<g-button type="outlined" icon="open_in_new"[^>]*\(click\)="save\(true\)"[^>]*>[\s\S]*?<\/g-button>\s*<g-button icon="check"[^>]*\(click\)="save\(false\)"/, '«Đặt phòng & cập nhật» viền, «Đặt phòng & đóng» tô đặc CUỐI cụm');
+  assert.match(tableHtml, /<g-button type="outlined" shape="pill" icon="open_in_new"[^>]*\(click\)="save\(true\)"[^>]*>[\s\S]*?<\/g-button>\s*<g-button shape="pill" raised icon="check"[^>]*\(click\)="save\(false\)"/, '«Đặt phòng & cập nhật» viền, «Đặt phòng & đóng» tô đặc CUỐI cụm');
   assert.match(tableHtml, /<g-error-state compact [^>]*\(retry\)="loadContext\(\)"/, 'lỗi nạp ⇒ g-error-state + Thử lại (E10)');
   const noteTail = tableHtml.slice(noteStart, tableHtml.indexOf('</section>', noteStart));   // CHỈ thẻ Ghi chú (cuối cột trái)
   assert.ok(/data-field="note"/.test(noteTail) && !/bookingStatusId|onlineCode|paymentId|partnerGroupId|ordererFullName/.test(noteTail), 'thẻ Ghi chú chỉ ô KHÔNG bắt buộc');
@@ -404,7 +404,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   const dlgTs = code(raw(DIR, 'create', 'reservation-manual-price-dialog.component.ts'));
   assert.match(dlg, /<g-dialog-header [^>]*icon="price_change"/);
   assert.match(dlg, /@if \(data\.hasManual\) \{\s*<g-button type="outlined"[^>]*\(click\)="remove\(\)"/, '«Bỏ giá tay» chỉ khi dòng đang có giá tay');
-  assert.match(dlg, /<g-button icon="check" \(click\)="applyPrice\(\)">/, 'Áp dụng là nút chính cuối cụm');
+  assert.match(dlg, /<g-button shape="pill" raised icon="check" \(click\)="applyPrice\(\)">/, 'Áp dụng là nút chính cuối cụm');
   assert.match(dlgTs, /applyPrice\(\): void \{\s*if \(this\.form\.invalid\) \{\s*this\.form\.markAllAsTouched\(\);\s*return;/, 'vòng 9: lỗi = validator trên ô, không đóng khi sai');
   assert.match(dlgTs, /manualPrice: \[data\.manualPrice \?\? null, \[Validators\.required, \(ctl: AbstractControl\) => \(manualPriceError\(ctl\.value, 'x'\) === 'manualPrice' \? createFieldError\('manualPrice'\) : null\)\]\]/);
   // Dòng 24: nhịp hàng ô theo khuôn form chuẩn lõi — MỘT form.body-modal + section.g-fg; mọi ct-* nằm trong .g-fg (không đứng trần ⇒ không cộng đôi margin 12 + gap).

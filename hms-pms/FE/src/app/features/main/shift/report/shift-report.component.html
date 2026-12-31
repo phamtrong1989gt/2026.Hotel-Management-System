@@ -81,14 +81,14 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
   @if (mayForceClose) {
-    <g-button type="outlined" color="danger" icon="gavel" [disabled]="printing" (click)="openForceClose()">{{ 'shift.force.open' | translate }}</g-button>
+    <g-button type="outlined" color="danger" shape="pill" icon="gavel" [disabled]="printing" (click)="openForceClose()">{{ 'shift.force.open' | translate }}</g-button>
   }
   @if (report && appendixAllowed) {
-    <g-button type="text" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="printing" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
+    <g-button type="text" shape="pill" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="printing" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
   }
   @if (report) {
-    <g-button icon="print" [disabled]="printing" (click)="print()">{{ 'shift.report.print' | translate }}</g-button>
+    <g-button shape="pill" raised icon="print" [disabled]="printing" (click)="print()">{{ 'shift.report.print' | translate }}</g-button>
   }
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
 </mat-dialog-actions>

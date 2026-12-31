@@ -44,7 +44,7 @@ public partial class NotificationTemplateService : INotificationTemplateService
     private const string MSG_IMMUTABLE = "Không đổi được Loại thông báo và Kênh của mẫu đã tạo";
 
     /// <summary>Câu báo sửa đồng thời (R-14-01-17).</summary>
-    private const string MSG_CONCURRENT = "Mẫu đã bị người khác sửa, hãy nạp lại";
+    private const string MSG_CONCURRENT = "Mẫu đã bị người khác sửa, hãy tải lại";
 
     /// <summary>Câu chặn xoá mẫu đang hoạt động (R-14-01-14).</summary>
     private const string MSG_TEMPLATE_ACTIVE = "Mẫu đang hoạt động. Ngừng hoạt động trước khi xoá.";

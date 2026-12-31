@@ -7,9 +7,8 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   @if (counts.error + counts.pending > 0) {
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
     <g-button type="text" color="neutral" shape="pill" icon="content_copy" (click)="copy()">{{ 'room-plan.hk.result.copy' | translate }}</g-button>
-    <span class="g-flex-1"></span>
-    <g-button type="text" color="neutral" shape="pill" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
   } @else {
     <g-button shape="pill" raised color="primary" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
   }

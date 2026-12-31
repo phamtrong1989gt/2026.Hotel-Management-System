@@ -188,7 +188,7 @@
     },
     "assign": {
       "connected": "connected",
-      "refresh": "Refresh free rooms",
+      "refresh": "Reload free rooms",
       "confirm": "Assign room",
       "noRooms": "No free room of the right type for these dates",
       "failed": "Could not assign the room",
@@ -297,7 +297,7 @@
       "noSystemDate": "The hotel has no system date",
       "noBinding": "The hotel has no daily room-rate service configured (you can still create the reservation; only check-in is blocked).",
       "phoneWarn": "The phone number has {{n}} digits after normalisation, outside 9 to 15; SMS is sent only when the hotel enables SMS and the number is in this range",
-      "refreshStock": "Refresh availability",
+      "refreshStock": "Reload availability",
       "stock": "Available {{n}} / {{total}} rooms",
       "overbook": "Over by {{n}} rooms",
       "priceMissing": "No price for this room type. Update the price list or enter a manual price.",
@@ -353,7 +353,7 @@
       "checkOutAt": "Check-out at {{t}}",
       "hourLocked": "Hourly rental is not available: the hotel has no hourly room-rate service configured.",
       "hourLockedOption": "Hourly rental (not configured)",
-      "stockFailed": "Could not load availability. The table shows the previous result — press «Refresh availability» to retry.",
+      "stockFailed": "Could not load availability. The table shows the previous result — press «Reload availability» to retry.",
       "noTypes": "No room type has a usable room for these dates.",
       "col": {
         "roomType": "Room type",
@@ -1084,7 +1084,7 @@
         "dayStopped": "Not processed (ERR-DAY)"
       },
       "totals": "Processed {{processed}} · Skipped {{skipped}} · On hold {{held}} · Errors {{errors}} · Not processed {{pending}}",
-      "elsewhere": "Another session is running this batch — click Refresh to see the latest result.",
+      "elsewhere": "Another session is running this batch — click Reload to see the latest result.",
       "dayStopped": "The system date changed from {{from}} to {{to}}. Click Continue to run the remaining rows on the new date.",
       "resumeTitle": "Continue batch",
       "resumeConfirm": "The system date changed from {{from}} to {{to}}. Continue the remaining rows on {{to}}?",
@@ -1584,7 +1584,7 @@
         "guest": "Guest",
         "systemDate": "System date"
       },
-      "refresh": "Refresh",
+      "refresh": "Reload",
       "reasonTip": "Do not enter guest ID or phone numbers.",
       "attention": "Please note ({{n}})",
       "blocked": "Blocking ({{n}})",

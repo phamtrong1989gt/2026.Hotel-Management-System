@@ -34,7 +34,7 @@ import { FolioService } from '../folio.service';
 import {
   ActionState, FOLIO_TYPE_BUTTONS_MAX, FolioBalanceChip, TabVm, balanceChipFlags, balanceChipOf, balanceState, balanceTone, balanceWords, billRowOf, billWriteAction, cancelAction, buildClearPayload, buildTabs, cardOfSelected, cleanText, defaultPage,
   delayVisible, folioDate, folioMainTitle, folioMoney, folioRoomName, folioSegments, txRoomText,
-  keepSelection, listDue, mustStop, numOrNull, postBoxModeOf, postBoxPanelOf, railCards, rangeIssue, refreshPlan, refundAction, rowSelectable, selectedRows, selectionAction, serviceTypesOf, splitRoomType, splitTypeButtons, tabKeyTarget, toDateParam, toggleAllSelected,
+  keepSelection, listDue, listToolsNeeded, menuAction, mustStop, numOrNull, postBoxModeOf, postBoxPanelOf, railCards, rangeIssue, refreshPlan, refundAction, rowSelectable, selectedRows, selectionAction, serviceTypesOf, splitRoomType, splitTypeButtons, tabKeyTarget, toDateParam, toggleAllSelected,
   toggleSelected, txFilterActive, writeAction,
   orderCharges, txRate, txRateText, txServiceFooter,
 } from '../folio.util';
@@ -437,6 +437,12 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   /** Phân trang bảng chỉ khi nhiều hơn một trang (v2.3 #9). */
   get rowPaged(): boolean { return (this.txPage?.total ?? 0) > this.rowPageSize; }
 
+  /** Đầu cột Folio có ô tìm / lọc hay chỉ còn tiêu đề (A-259, {@link listToolsNeeded}). */
+  get listToolsShown(): boolean {
+    const c = this.counts;
+    return listToolsNeeded(c.zero + c.negative + c.positive, this.form.getRawValue(), ALL);
+  }
+
   /** Phân trang danh sách thẻ chỉ khi nhiều hơn một trang (v2.3 #4). */
   get cardPaged(): boolean { return (this.overview?.folioTotal ?? 0) > this.cardPageSize; }
 
@@ -444,6 +450,18 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
 
   /** Trạng thái một nút ghi theo quyền + Folio đang chọn. */
   writeState(role: string): ActionState { return writeAction(this.card, this.hasRole(role)); }
+
+  /** Đơn còn ít nhất một Folio chưa đóng sổ (phòng khác đang ở, sổ quỹ chung…) — việc cấp đơn còn chỗ để ghi. */
+  private get orderOpen(): boolean { return this.receiptCards().some((c) => !c.isClosed); }
+
+  /** Nút mở menu «Ghi khác ▾»: việc cấp đơn bên trong là «Ghi theo số phòng» ({@link menuAction}). */
+  get moreWriteState(): ActionState { return menuAction(this.card, this.orderOpen && this.hasRole(this.data.roleKey.PostService)); }
+
+  /** Nút mở menu «Thu chi khác ▾»: việc cấp đơn bên trong là «Thanh toán các bill còn số dư» ({@link menuAction}). */
+  get morePayState(): ActionState { return menuAction(this.card, this.orderOpen && this.hasRole(this.data.roleKey.PostPaymentAllBills)); }
+
+  /** «Ghi khác» chỉ còn Điều chỉnh sau Check-out làm được ⇒ hiện thẳng một nút thay cho menu toàn mục khoá (A-259). */
+  get adjustOnly(): boolean { return !!this.card?.isClosed && this.hasRole(this.data.roleKey.Adjust) && !this.moreWriteState.enabled; }
 
   /** Nút ghi vào BILL ĐANG XEM (hàng B, mục «Thu chi khác ▾» / «Ghi khác ▾»): như `writeState`, thêm khoá bill Đã huỷ kèm lý do (vòng 4 R4-1, ui-design v2.3 #6). */
   postState(role: string): ActionState { return billWriteAction(this.writeState(role), this.page); }
@@ -1093,7 +1111,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   }
 
   /**
-   * Nút «Tiền phòng»: nạp mọi khoản tiền phòng còn thiếu của đơn TRƯỚC (nút báo đang chờ) rồi mở hộp với danh sách đã có — hộp không nhảy. Nạp lỗi vẫn mở hộp: hộp dùng chính lỗi đó để hiện lỗi + Thử lại.
+   * Nút «Tiền phòng» (nút khoá theo Folio đang xem như các nút ghi khác; nhãn «Hôm nay: n việc» gọi thẳng hàm này vì hộp tính cho cả đơn): nạp mọi khoản tiền phòng còn thiếu của đơn TRƯỚC (nút báo đang chờ) rồi mở hộp với danh sách đã có — hộp không nhảy. Nạp lỗi vẫn mở hộp: hộp dùng chính lỗi đó để hiện lỗi + Thử lại.
    */
   openRoomDue(): void {
     if (!this.hasRole(this.data.roleKey.PostRoomCharge) || this.cancelOpening || this.billPending()) return;
@@ -1297,7 +1315,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     });
   }
 
-  /** Các thẻ Folio màn đang biết cho hộp «In phiếu»: danh sách phòng của đơn (ngữ cảnh) rồi danh sách đang hiện; trùng khoá lấy thẻ đầu. */
+  /** Các thẻ Folio màn đang biết (hộp «In phiếu», xét đơn còn Folio mở): danh sách phòng của đơn (ngữ cảnh) rồi danh sách đang hiện; trùng khoá lấy thẻ đầu. */
   private receiptCards(): FolioCardDTO[] {
     return [...this.knownCards, ...(this.overview?.folios ?? [])];
   }

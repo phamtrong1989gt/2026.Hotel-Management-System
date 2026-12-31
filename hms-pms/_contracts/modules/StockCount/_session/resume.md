@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-28 (VIBE) · `fp` = `0d91cffb8955bb69`
+- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `0e800f962fcf977e`
 - Màn: M1 một danh sách (gộp duyệt) · M2 lập phiếu · M3 đếm (dialog-3xl, `parts/count-lines`) · M5 xem / duyệt (fullscreen, `parts/count-view-lines`) · M6 ngưỡng; `stock-count/approve` = chuyển hướng
 - Test: BE StockCount 86 ca (cả bộ PMS 4679/4679 trước lượt sửa giá trị lệch) · FE node `stock-count-{util,wiring,screens}`
 - Drift OPEN: 0

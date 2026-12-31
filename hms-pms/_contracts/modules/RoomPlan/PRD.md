@@ -28,7 +28,7 @@ Lễ tân, GM và nhân viên buồng phòng nhìn toàn bộ phòng của khác
 - Không quan hệ cha – con (R88): danh sách trong DTO là danh sách TÍNH TOÁN.
 
 ## 5. Chức năng / nút
-M1: chuyển ngày, khoảng xem, Loại phòng, Màu, Hiển thị, Tìm phòng, Thêm mới (form MOD-06), Làm mới, mở / thu gọn nhóm, bấm thanh đơn (hộp sửa đơn MOD-06), nhấp đúp tên phòng (hộp F-05-03), kéo chọn ô ⇒ M5. M2: ô đếm kiêm lọc, Khu vực / Tầng / Loại phòng, Mã đặt phòng, Tìm phòng, bấm ô ⇒ M3, chọn nhiều + «Đặt trạng thái buồng phòng» (hộp lô F-05-03), Chế độ gọn (M4, năm nút đổi nhanh của F-05-03). M3: Đổi trạng thái buồng phòng, Mở đơn, Đóng. M5: Lưu · Lưu và mở đơn · Đóng.
+M1: chuyển ngày, khoảng xem, Loại phòng, Màu, Hiển thị, Tìm phòng, Thêm mới (form MOD-06), Tải lại, mở / thu gọn nhóm, bấm thanh đơn (hộp sửa đơn MOD-06), nhấp đúp tên phòng (hộp F-05-03), kéo chọn ô ⇒ M5. M2: ô đếm kiêm lọc, Khu vực / Tầng / Loại phòng, Mã đặt phòng, Tìm phòng, bấm ô ⇒ M3, chọn nhiều + «Đặt trạng thái buồng phòng» (hộp lô F-05-03), Chế độ gọn (M4, năm nút đổi nhanh của F-05-03). M3: Đổi trạng thái buồng phòng, Mở đơn, Đóng. M5: Lưu · Lưu và mở đơn · Đóng.
 
 ## 6. Kiểm hợp lệ
 R-05-01-18 (khoảng 7 / 15 / 31, ngày đầu D ± 366), R-05-02-29 (Mã đặt phòng 2–20 ký tự, ≤ 100 đơn), R-05-04-4 / 7 (ô chọn đặt được, ≤ CF-10 phòng), R-05-04-12…19 (người đặt, liên hệ, RentalType, giờ, số khách 0–100, màu, giá thủ công), R-05-04-36 (phòng thuộc tập hiển thị). Phần còn lại do CMD-01 kiểm ở máy chủ (R-05-04-13, 21, 23, 25, 30).

@@ -84,7 +84,7 @@ Không (cờ `IsActive` không là vòng đời; F-14-02 R-14-02-30).
   - **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) của bản vừa đọc lại; máy chủ so theo tick TRONG giao dịch SERIALIZABLE; mọi lượt ghi (Sửa, Bật / Tắt hàng loạt) đặt mốc mới luôn tăng.
   - **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký. Thiếu mốc ⇒ «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại». Ô người dùng chưa chạm lấy giá trị mới khi đọc lại (bài học #20) — ô đã chạm thắng thay đổi của người khác ở cùng ô (ghi backlog).
   - **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»)
-- 9.9 Ghi chen giữa lúc nạp và lúc ghi (A-145): `UpdatedDate` là concurrency token ⇒ câu UPDATE / DELETE chạm 0 hàng. Sửa / Xoá ⇒ đọc lại: còn ⇒ ERR-STATE (Field = `ExpectedUpdatedDate`, hộp hiện dải «Nạp lại» như hộp Mẫu), mất ⇒ «Dữ liệu không tồn tại»; lô Bật / Tắt ⇒ dòng ERR-STATE, dòng khác vẫn ghi (Bật không cờ là atomic ⇒ rollback cả lượt). Bế tắc (1205) ⇒ «Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại» (lô: CONCURRENT_WRITE).
+- 9.9 Ghi chen giữa lúc nạp và lúc ghi (A-145): `UpdatedDate` là concurrency token ⇒ câu UPDATE / DELETE chạm 0 hàng. Sửa / Xoá ⇒ đọc lại: còn ⇒ ERR-STATE (Field = `ExpectedUpdatedDate`, hộp hiện dải «Tải lại» như hộp Mẫu), mất ⇒ «Dữ liệu không tồn tại»; lô Bật / Tắt ⇒ dòng ERR-STATE, dòng khác vẫn ghi (Bật không cờ là atomic ⇒ rollback cả lượt). Bế tắc (1205) ⇒ «Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại» (lô: CONCURRENT_WRITE).
 
 ## 10. Notes
 - Nhật ký: thêm / xoá một dòng; sửa một dòng mỗi trường đổi (`TemplateId`, `LeadOffset`, `SendAtTime`, `IsActive`) (R-14-02-28).

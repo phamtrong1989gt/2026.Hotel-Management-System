@@ -428,8 +428,8 @@ const resultButtons = (error, pending) => renderTemplate('parts/room-plan-hk-res
 }).filter((e) => e.name === 'g-button').map((e) => e.outputs.click);
 
 test('RP2-08 lô dừng giữa chừng (còn phòng chưa xử lý) ⇒ chỉ «Tiếp tục», không «Thử lại»', () => {
-  assert.deepEqual(resultButtons(1, 2), ['copy()', 'close()', 'resume()']);
-  assert.deepEqual(resultButtons(1, 0), ['copy()', 'close()', 'retry()']);
+  assert.deepEqual(resultButtons(1, 2), ['close()', 'copy()', 'resume()']);
+  assert.deepEqual(resultButtons(1, 0), ['close()', 'copy()', 'retry()']);
   assert.deepEqual(resultButtons(0, 0), ['close()']);
 });
 

@@ -5,6 +5,9 @@ import type { ApiResponseData } from '@core/models/app.model';
 /** Cỡ trang danh sách thẻ Folio (R-08-01-3): cố định 10, máy chủ không nhận giá trị khác. */
 export const FOLIO_CARD_PAGE_SIZE = 10;
 
+/** Đơn có tới ngần này Folio thì cột Folio không cần ô tìm / lọc: mọi thẻ nhìn thấy ngay không phải cuộn, kể cả ở 1366×633 (A-259). */
+export const FOLIO_LIST_PLAIN_MAX = 5;
+
 /** Cỡ trang bảng giao dịch (R-08-01-11): mặc định 50, tối đa 100. */
 export const FOLIO_ROW_PAGE_SIZE = 50;
 

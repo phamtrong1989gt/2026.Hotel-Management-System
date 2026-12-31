@@ -346,7 +346,7 @@
       "short": "Short {{amount}}",
       "over": "Over {{amount}}"
     },
-    "refresh": "Refresh",
+    "refresh": "Reload",
     "sendApproval": "Send for approval",
     "oneShift": "Showing only the shift of {{user}}, opened {{at}}",
     "oneShiftPlain": "Showing only one shift",

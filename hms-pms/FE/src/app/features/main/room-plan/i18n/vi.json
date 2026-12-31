@@ -87,7 +87,7 @@
     "outOfSetHint": "Phòng đã ngừng sử dụng hoặc thuộc khu vực không cho thuê nhưng còn đơn mở — cần xếp lại.",
     "noRoomMatch": "Không có phòng khớp bộ lọc",
     "addReservation": "Thêm mới",
-    "refresh": "Làm mới",
+    "refresh": "Tải lại",
     "noReservationRole": "Bạn không có quyền tạo đơn đặt phòng",
     "noReservationRead": "Cần quyền xem đơn đặt phòng để tạo đơn",
     "err": {
@@ -286,7 +286,7 @@
     "daysShort": "{{n}}",
     "load": {
       "updatedAt": "Cập nhật lúc {{time}}",
-      "failStale": "Không làm mới được",
+      "failStale": "Không tải lại được",
       "failFirst": "Không tải được sơ đồ phòng",
       "retry": "Thử lại",
       "moreBusy": "Đang nạp thêm phòng",
@@ -313,8 +313,8 @@
       "noteSaved": "Đã lưu ghi chú buồng phòng của phòng {{room}}",
       "failed": "Không cập nhật được buồng phòng của phòng {{room}} — đã khôi phục «{{status}}»",
       "err": {
-        "state": "Trạng thái phòng {{room}} vừa được người khác đổi — đã nạp lại",
-        "stateDialog": "Trạng thái phòng {{room}} vừa được người khác đổi — đã nạp lại, hãy chọn lại",
+        "state": "Trạng thái phòng {{room}} vừa được người khác đổi — đã tải lại",
+        "stateDialog": "Trạng thái phòng {{room}} vừa được người khác đổi — đã tải lại, hãy chọn lại",
         "busy": "Hệ thống đang đóng ngày, thử lại sau ít phút",
         "busyRoom": "Phòng {{room}}: hệ thống đang đóng ngày, thử lại sau ít phút",
         "inactive": "Phòng đã ngừng sử dụng, không cập nhật được",

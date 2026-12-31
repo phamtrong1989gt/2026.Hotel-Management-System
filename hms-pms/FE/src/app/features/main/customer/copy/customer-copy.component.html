@@ -67,16 +67,16 @@
   @switch (step) {
     @case ('select') {
       <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
-      <g-button type="filled" color="primary" shape="pill" icon="preview" [loading]="busy" [disabled]="!canPreview" (click)="runPreview()">{{ 'customer.copy.preview' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="preview" [loading]="busy" [disabled]="!canPreview" (click)="runPreview()">{{ 'customer.copy.preview' | translate }}</g-button>
     }
     @case ('preview') {
       <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
       <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="busy" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
-      <g-button type="filled" color="primary" shape="pill" icon="done" [loading]="busy" [disabled]="!canApply" (click)="apply()">{{ 'customer.copy.apply' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="done" [loading]="busy" [disabled]="!canApply" (click)="apply()">{{ 'customer.copy.apply' | translate }}</g-button>
     }
     @case ('result') {
       <g-button type="outlined" color="neutral" shape="pill" icon="visibility" (click)="viewMine()">{{ 'customer.copy.viewMine' | translate }}</g-button>
-      <g-button type="filled" color="primary" shape="pill" icon="check" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="filled" color="primary" raised shape="pill" icon="check" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
     }
   }
 </mat-dialog-actions>

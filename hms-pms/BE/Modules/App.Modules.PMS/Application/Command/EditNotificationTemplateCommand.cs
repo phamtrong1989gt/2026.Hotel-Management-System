@@ -50,7 +50,7 @@ public class EditNotificationTemplateCommand
     public bool? IsActive { get; set; }
 
     /// <summary>Phiên bản hàng đã nạp.</summary>
-    [Required(ErrorMessage = "Thiếu phiên bản của mẫu, hãy nạp lại")]
+    [Required(ErrorMessage = "Thiếu phiên bản của mẫu, hãy tải lại")]
     public byte[]? RowVersion { get; set; }
 
     /// <summary>Đã xác nhận cảnh báo thiếu <c>{{OptOutText}}</c> (R-14-01-12).</summary>

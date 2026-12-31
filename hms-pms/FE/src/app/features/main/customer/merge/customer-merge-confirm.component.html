@@ -30,5 +30,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="cancel()">{{ 'customer.merge.cancel' | translate }}</g-button>
-  <g-button type="filled" color="danger" shape="pill" icon="call_merge" [loading]="saving" [disabled]="saving" (click)="confirm()">{{ 'customer.merge.confirm' | translate }}</g-button>
+  <g-button type="filled" color="danger" raised shape="pill" icon="call_merge" [loading]="saving" [disabled]="saving" (click)="confirm()">{{ 'customer.merge.confirm' | translate }}</g-button>
 </mat-dialog-actions>

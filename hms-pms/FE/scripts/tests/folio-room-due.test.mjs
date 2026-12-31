@@ -323,7 +323,7 @@ test('Hộp: chỉ gọi xem trước theo đơn; giờ ra gửi kèm đúng ph�
 test('Thanh ghi: «Tiền phòng» là MỘT nút theo quyền PostRoomCharge, không menu; nạp xong mới mở hộp; dịch vụ ghi tay của loại tiền phòng nằm ở «Ghi khác ▾»', () => {
   const html = code(raw('main', 'folio-main.component.html'));
   const ts = code(raw('main', 'folio-main.component.ts'));
-  assert.match(html, /@if \(roomButtonShown\) \{\s*<g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" \[loading\]="roomOpening" \(click\)="openRoomDue\(\)">\{\{ 'folio\.btn\.room' \| translate \}\}<\/g-button>\s*\}/);
+  assert.match(html, /@if \(roomButtonShown\) \{\s*<span \[matTooltip\]="why\(postState\(data\.roleKey\.PostRoomCharge\)\)"><g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" \[loading\]="roomOpening" \[disabled\]="!postState\(data\.roleKey\.PostRoomCharge\)\.enabled" \(click\)="openRoomDue\(\)">\{\{ 'folio\.btn\.room' \| translate \}\}<\/g-button><\/span>\s*\}/);
   assert.match(ts, /get roomButtonShown\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\.PostRoomCharge\); \}/);
   const menu = /<mat-menu #moreWriteMenu="matMenu"[\s\S]*?<\/mat-menu>/.exec(html)[0];
   assert.match(menu, /@if \(canPostService\) \{\s*@for \(s of roomManual; track s\.id\)[\s\S]*?\[disabled\]="!postState\(data\.roleKey\.PostService\)\.enabled" \(click\)="openPostService\(s\.serviceTypeId, s\.id\)"/);

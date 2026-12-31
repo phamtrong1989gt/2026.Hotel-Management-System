@@ -132,7 +132,7 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   @if (mode === 'add') {
-    <g-button type="outlined" icon="playlist_add" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(true)">{{ 'reservation.roomForm.saveMore' | translate }}</g-button>
+    <g-button type="outlined" shape="pill" icon="playlist_add" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(true)">{{ 'reservation.roomForm.saveMore' | translate }}</g-button>
   }
-  <g-button icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(false)">{{ (mode === 'add' ? 'reservation.roomForm.saveClose' : 'reservation.roomForm.save') | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(false)">{{ (mode === 'add' ? 'reservation.roomForm.saveClose' : 'reservation.roomForm.save') | translate }}</g-button>
 </mat-dialog-actions>

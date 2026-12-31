@@ -25,11 +25,10 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'operations-report.close' | translate }}</g-button>
   @if (data.dto.link; as link) {
     <a class="g-link-bare g-text--sm g-text--primary" [routerLink]="link.commands" [queryParams]="link.query ?? null" (click)="close()">
       <mat-icon class="g-icon-baseline" aria-hidden="true">open_in_new</mat-icon> {{ 'operations-report.dashboard.detail.openReport' | translate }}
     </a>
-    <span class="g-flex-1"></span>
   }
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'operations-report.close' | translate }}</g-button>
 </mat-dialog-actions>

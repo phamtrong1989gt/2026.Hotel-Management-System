@@ -124,16 +124,16 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   @if (step === 'duplicate') {
-    <g-button type="outlined" icon="arrow_back" [disabled]="hotelChanged || busy" (click)="backToForm()">{{ 'reservation.guest.backToForm' | translate }}</g-button>
+    <g-button type="outlined" shape="pill" icon="arrow_back" [disabled]="hotelChanged || busy" (click)="backToForm()">{{ 'reservation.guest.backToForm' | translate }}</g-button>
     @if (outcome === 'Duplicate') {
-      <g-button type="outlined" icon="person_add" [disabled]="hotelChanged || busy" (click)="forceCreate()">{{ 'reservation.guest.forceCreate' | translate }}</g-button>
+      <g-button type="outlined" shape="pill" icon="person_add" [disabled]="hotelChanged || busy" (click)="forceCreate()">{{ 'reservation.guest.forceCreate' | translate }}</g-button>
     }
-    <g-button icon="how_to_reg" [disabled]="hotelChanged || busy" (click)="useCandidate()">{{ 'reservation.guest.useCandidate' | translate }}</g-button>
+    <g-button shape="pill" raised icon="how_to_reg" [disabled]="hotelChanged || busy" (click)="useCandidate()">{{ 'reservation.guest.useCandidate' | translate }}</g-button>
   } @else {
     @if (mode === 'pick') {
       <!-- G-6: tìm không thấy ⇒ «Khách mới» — đóng hộp với kết quả GUEST_OPEN_NEW, hộp đơn mở hộp Khách mới cho CÙNG phòng (khuôn CHECK_IN_OPEN_GUESTS) -->
-      <g-button type="outlined" icon="person_add" [disabled]="busy" (click)="switchToNew()">{{ 'reservation.guest.switchNew' | translate }}</g-button>
+      <g-button type="outlined" shape="pill" icon="person_add" [disabled]="busy" (click)="switchToNew()">{{ 'reservation.guest.switchNew' | translate }}</g-button>
     }
-    <g-button [color]="mode === 'remove' ? 'danger' : 'primary'" [icon]="mode === 'remove' ? 'person_remove' : 'check'" [disabled]="hotelChanged || busy" (click)="save()">{{ ('reservation.guest.save.' + mode) | translate }}</g-button>
+    <g-button shape="pill" raised [color]="mode === 'remove' ? 'danger' : 'primary'" [icon]="mode === 'remove' ? 'person_remove' : 'check'" [disabled]="hotelChanged || busy" (click)="save()">{{ ('reservation.guest.save.' + mode) | translate }}</g-button>
   }
 </mat-dialog-actions>

@@ -26,8 +26,8 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  @if (canCancel) {
-    <span class="g-flex-1 g-cluster"><g-button type="outlined" color="danger" shape="pill" icon="block" (click)="cancel()">{{ 'stock-receipt.cancel' | translate }}</g-button></span>
-  }
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeDialog()">{{ 'stock-receipt.close' | translate }}</g-button>
+  @if (canCancel) {
+    <g-button type="outlined" color="danger" shape="pill" icon="block" (click)="cancel()">{{ 'stock-receipt.cancel' | translate }}</g-button>
+  }
 </mat-dialog-actions>

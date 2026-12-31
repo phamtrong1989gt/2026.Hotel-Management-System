@@ -29,5 +29,5 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
-  <g-button icon="check" [disabled]="!canSave" (click)="save()">{{ 'complaint.confirm' | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" [disabled]="!canSave" (click)="save()">{{ 'complaint.confirm' | translate }}</g-button>
 </mat-dialog-actions>

@@ -226,6 +226,9 @@ mat-dialog-content.pms-lock-content { display: flex; flex-direction: column; gap
 // Màn thấp: không đòi cao hơn phần thân hộp còn chỗ (đỉnh hộp + đầu / chân hộp ≈ 202px) ⇒ ít loại phòng không phải cuộn qua khoảng trắng.
 .pms-create-body { min-block-size: min(43rem, calc(100vh - var(--g-dialog-top, 8vh) - 202px)); }
 
+// Chân hộp viết tay (`mat-dialog-actions`) cùng chỗ nút với `g-dialog-footer` của lõi: nút thoát (chữ, đứng đầu) ở góc trái, nút làm việc ở góc phải (A-259; test basic-screens-uniform-20261231).
+.mat-mdc-dialog-actions > g-button[type="text"][color="neutral"]:first-child { margin-inline-end: auto; }
+
 // Hộp thoại nạp xong mới hiện (features/shared/smooth-dialog.util.ts): đang chờ thì khung hộp trong suốt (nền mờ vẫn hiện, ô vẫn nhận tiêu điểm), có dữ liệu thì hiện dần.
 .cdk-overlay-pane.mat-mdc-dialog-panel { transition: opacity 120ms ease-out; }
 .cdk-overlay-pane.mat-mdc-dialog-panel.pms-dialog-settling { opacity: 0; transition: none; }

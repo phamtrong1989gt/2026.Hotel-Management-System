@@ -159,7 +159,7 @@
       "cancel": "Huỷ thay đổi",
       "saveOpen": "Lưu giá…",
       "discard": "Bỏ {{n}} thay đổi giá chưa lưu?",
-      "stale": "Dữ liệu phòng đã đổi — đã nạp lại lưới, nháp còn hợp lệ được giữ.",
+      "stale": "Dữ liệu phòng đã đổi — đã tải lại lưới, nháp còn hợp lệ được giữ.",
       "saveTitle": "Lưu giá theo đêm",
       "saveInfo": "Giá nhập tay luôn đã gồm thuế phí. Chỉ đêm từ ngày hệ thống {{date}} và chưa ghi tiền phòng được đổi. Mỗi đêm đổi ghi nhật ký kèm lý do.",
       "changesCaption": "Các đêm sẽ đổi giá",
@@ -188,7 +188,7 @@
     },
     "assign": {
       "connected": "thông nhau",
-      "refresh": "Làm mới phòng trống",
+      "refresh": "Tải lại phòng trống",
       "confirm": "Gán phòng",
       "noRooms": "Không còn phòng trống đúng loại và khoảng ngày",
       "failed": "Không gán được phòng",
@@ -297,7 +297,7 @@
       "noSystemDate": "Khách sạn chưa có ngày hệ thống",
       "noBinding": "Khách sạn chưa cấu hình dịch vụ Tiền phòng theo ngày (vẫn tạo được đơn, chỉ Check-in bị chặn).",
       "phoneWarn": "Số điện thoại có {{n}} chữ số sau chuẩn hoá, ngoài khoảng 9 đến 15; SMS chỉ gửi được khi khách sạn bật SMS và số nằm trong khoảng này",
-      "refreshStock": "Làm mới phòng trống",
+      "refreshStock": "Tải lại phòng trống",
       "stock": "Tồn {{n}} / {{total}} phòng",
       "overbook": "Vượt {{n}} phòng trống",
       "priceMissing": "Chưa có giá của loại phòng này. Cập nhật bảng giá hoặc nhập giá thủ công.",
@@ -353,7 +353,7 @@
       "checkOutAt": "Trả lúc {{t}}",
       "hourLocked": "Chưa thuê theo giờ được: khách sạn chưa cấu hình dịch vụ Tiền phòng theo giờ.",
       "hourLockedOption": "Thuê theo giờ (chưa cấu hình)",
-      "stockFailed": "Không tải được phòng trống. Bảng đang hiện kết quả lần trước — bấm «Làm mới phòng trống» để thử lại.",
+      "stockFailed": "Không tải được phòng trống. Bảng đang hiện kết quả lần trước — bấm «Tải lại phòng trống» để thử lại.",
       "noTypes": "Không có loại phòng nào có phòng dùng được trong khoảng này.",
       "col": {
         "roomType": "Loại phòng",
@@ -576,7 +576,7 @@
     "housekeeping": {
       "0": "Bẩn",
       "1": "Đang dọn",
-      "2": "Đã dọn",
+      "2": "Sạch",
       "3": "Đã kiểm",
       "4": "Không làm phiền"
     },
@@ -806,7 +806,7 @@
       },
       "loadError": "Không tải được danh sách phòng đổi được",
       "okRoom": "Đổi sang phòng {{room}}",
-      "roomTip": "Phòng đã dọn / đã kiểm xếp trước; phòng chưa sạch vẫn chọn được (có cảnh báo).",
+      "roomTip": "Phòng sạch / đã kiểm xếp trước; phòng chưa sạch vẫn chọn được (có cảnh báo).",
       "priceTip": "Chỉ hỏi khi phòng mới khác loại ({{type}}). Các đêm trước ngày hệ thống không đổi giá.",
       "confirmRecalc": "Giá các đêm từ ngày hệ thống tính lại theo loại {{type}}."
     },
@@ -1084,7 +1084,7 @@
         "dayStopped": "Chưa xử lý (ERR-DAY)"
       },
       "totals": "Đã xử lý {{processed}} · Bỏ qua {{skipped}} · Chờ quyết định {{held}} · Lỗi {{errors}} · Chưa xử lý {{pending}}",
-      "elsewhere": "Lô đang được một phiên khác chạy — bấm Làm mới để xem kết quả mới nhất.",
+      "elsewhere": "Lô đang được một phiên khác chạy — bấm Tải lại để xem kết quả mới nhất.",
       "dayStopped": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}. Bấm Tiếp tục để chạy các dòng chưa xử lý theo ngày mới.",
       "resumeTitle": "Tiếp tục lô",
       "resumeConfirm": "Ngày hệ thống đã đổi từ {{from}} sang {{to}}. Tiếp tục chạy các dòng chưa xử lý theo ngày {{to}}?",
@@ -1584,7 +1584,7 @@
         "guest": "Khách",
         "systemDate": "Ngày HT"
       },
-      "refresh": "Làm mới",
+      "refresh": "Tải lại",
       "reasonTip": "Không ghi số giấy tờ hay số điện thoại của khách.",
       "attention": "Cần lưu ý ({{n}})",
       "blocked": "Vướng ({{n}})",

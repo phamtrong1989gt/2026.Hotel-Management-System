@@ -65,13 +65,13 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeGuarded()">{{ 'stock-count.close' | translate }}</g-button>
   @if (loadState === 'ready' && total > 0) {
     <span class="g-flex-1 g-cluster g-gap-2" role="status">
       <mat-icon aria-hidden="true" [class.g-text--success]="missing === 0" [class.g-text--muted]="missing > 0">{{ missing === 0 ? 'task_alt' : 'pending' }}</mat-icon>
       <span>{{ (missing === 0 ? 'stock-count.form.allCounted' : 'stock-count.form.countedProgress') | translate: { done: total - missing, total: total, n: missing } }}</span>
     </span>
   }
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeGuarded()">{{ 'stock-count.close' | translate }}</g-button>
   @if (loadState === 'ready' && isDraft) {
     @if (hasRole(data.roleKey?.Edit)) {
       <g-button type="outlined" shape="pill" icon="save" [disabled]="!canSaveDraft" [matTooltip]="dirty ? '' : ('stock-count.form.nothingToSave' | translate)" (click)="saveDraft(false)">{{ 'stock-count.form.saveDraft' | translate }}</g-button>

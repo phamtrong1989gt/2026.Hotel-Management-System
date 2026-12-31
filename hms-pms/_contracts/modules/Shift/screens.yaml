@@ -1,6 +1,6 @@
 # SCREEN SPEC — Shift (Ca làm việc) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: F-10-01…06 mục «Giao diện» (dev duyệt 2026-11-21, A-67 / A-81) · prep-prompt.md «DEV CHỐT 2026-11-29» (A-104) · R-10-0n-*.
-# MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»; decisions Shift #53, thay ba tab của #32): nội dung trang = «Ca của tôi» (M1 / M2 / M4 / M5); đầu trang = icon + «Ca làm việc» + nút «Làm mới», «Tra cứu ca», «Chờ duyệt (n)», «Tham số ca» (M16).
+# MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»; decisions Shift #53, thay ba tab của #32): nội dung trang = «Ca của tôi» (M1 / M2 / M4 / M5); đầu trang = icon + «Ca làm việc» + nút «Tải lại», «Tra cứu ca», «Chờ duyệt (n)», «Tham số ca» (M16).
 # «Tra cứu ca» (M14, M12) và «Chờ duyệt» (M8) là HỘP dialog-3xl (một hộp chung, lookup/; decisions #55) chứa đúng danh sách; quyền nút = Index. Liên kết sâu ?view=list | ?view=requests | ?shiftId= (FixLink Đóng ngày; route cũ shift/close-requests chuyển về đây) mở đúng hộp, đóng hộp thì gỡ tham số khỏi địa chỉ.
 # FE: features/main/shift = shift.component (đầu trang + «Ca của tôi») · mine/ + parts/ · lookup/ (hộp danh sách) · list/ («Tra cứu ca») · close-request/ («Chờ duyệt»). Báo cáo M15 là hành động dòng, mở chồng lên hộp; Đóng cưỡng bức M13 là nút ở chân hộp báo cáo (decisions #54).
 # UI/UX các màn phức tạp (M2, M13, M15, M16) HOÃN (ui-debt.md) — bản cơ bản theo ux/kinds + control có sẵn, không CSS riêng.

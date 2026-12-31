@@ -78,9 +78,9 @@
   <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
   @if (step === 'reason') {
     <g-button type="outlined" color="neutral" shape="pill" icon="fact_check" [loading]="checking" [disabled]="!writable || checking" (click)="check()">{{ 'customer.ops.check' | translate }}</g-button>
-    <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="!writable || checking || saving" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+    <g-button type="filled" color="primary" raised shape="pill" icon="arrow_forward" [disabled]="!writable || checking || saving" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
   } @else {
     <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="saving" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
-    <g-button type="filled" color="danger" shape="pill" icon="person_off" [loading]="saving" [disabled]="!canConfirm" (click)="confirm()">{{ 'customer.anonymize.confirm' | translate }}</g-button>
+    <g-button type="filled" color="danger" raised shape="pill" icon="person_off" [loading]="saving" [disabled]="!canConfirm" (click)="confirm()">{{ 'customer.anonymize.confirm' | translate }}</g-button>
   }
 </mat-dialog-actions>

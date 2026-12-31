@@ -76,15 +76,18 @@
         <section class="g-card g-split__aside fo-aside fo-rail" [attr.aria-label]="'folio.list.aria' | translate">
           <div class="fo-ah">
             <h3 class="g-h6 g-m-0 g-cluster fo-nowrap"><mat-icon aria-hidden="true">folder_shared</mat-icon>{{ 'folio.list.title' | translate: { n: overview?.folioTotal ?? 0 } }}</h3>
-            <div class="fo-listhead">
-              <ct-field type="text" size="sm" class="mb-0" prefixIcon="search" [options]="controlOptions.search" (keydown.enter)="$event.preventDefault(); applySearch()" (focusout)="applySearch()" />
-              <ct-field type="select" size="sm" class="mb-0" label="folio.filter.roomStatus" [options]="controlOptions.roomStatus" [dataSource]="roomStatusOptions" valueField="id" nameField="name" [isNumber]="true" />
-            </div>
-            <div class="fo-chips" role="group" [attr.aria-label]="'folio.list.chipGroup' | translate">
-              @for (chip of balanceChips; track chip.key) {
-                <g-button data-fo="balanceChip" size="sm" shape="pill" color="neutral" toggle [type]="isBalanceChipActive(chip) ? 'tonal' : 'outlined'" [pressed]="isBalanceChipActive(chip)" (click)="selectBalanceChip(chip)">{{ chipText(chip) }} {{ chip.count }}</g-button>
-              }
-            </div>
+            <!-- Ít Folio thì thấy hết ngay: bỏ ô tìm / lọc, chỉ còn tiêu đề (A-259) -->
+            @if (listToolsShown) {
+              <div class="fo-listhead">
+                <ct-field type="text" size="sm" class="mb-0" prefixIcon="search" [options]="controlOptions.search" (keydown.enter)="$event.preventDefault(); applySearch()" (focusout)="applySearch()" />
+                <ct-field type="select" size="sm" class="mb-0" label="folio.filter.roomStatus" [options]="controlOptions.roomStatus" [dataSource]="roomStatusOptions" valueField="id" nameField="name" [isNumber]="true" />
+              </div>
+              <div class="fo-chips" role="group" [attr.aria-label]="'folio.list.chipGroup' | translate">
+                @for (chip of balanceChips; track chip.key) {
+                  <g-button data-fo="balanceChip" size="sm" shape="pill" color="neutral" toggle [type]="isBalanceChipActive(chip) ? 'tonal' : 'outlined'" [pressed]="isBalanceChipActive(chip)" (click)="selectBalanceChip(chip)">{{ chipText(chip) }} {{ chip.count }}</g-button>
+                }
+              </div>
+            }
           </div>
           <div class="fo-tabscroll" [class.is-loading]="listDim">
             @if (visibleCards.length > 0) {
@@ -178,7 +181,7 @@
               <div class="g-cluster fo-wsvc" role="group" [attr.aria-label]="'folio.btn.addService' | translate" [attr.aria-busy]="typesPhase === 'loading' ? 'true' : null">
                 <!-- Tiền phòng đứng ĐẦU (dev 2026-12-11), MỘT nút không menu (dev 2026-12-28): nạp khoản còn thiếu xong mới mở hộp; không còn nút loại «Tiền phòng» riêng -->
                 @if (roomButtonShown) {
-                  <g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" [loading]="roomOpening" (click)="openRoomDue()">{{ 'folio.btn.room' | translate }}</g-button>
+                  <span [matTooltip]="why(postState(data.roleKey.PostRoomCharge))"><g-button type="tonal" size="sm" icon="hotel" data-fo="svc-room" [loading]="roomOpening" [disabled]="!postState(data.roleKey.PostRoomCharge).enabled" (click)="openRoomDue()">{{ 'folio.btn.room' | translate }}</g-button></span>
                 }
                 @if (canPostService) {
                   @switch (typesPhase) {
@@ -210,7 +213,12 @@
                 }
                 @if (moreWriteShown) {
                   <span class="fo-sep" aria-hidden="true"></span>
-                  <g-button type="outlined" size="sm" icon="post_add" data-fo="moreWrite" [loading]="opening" [matMenuTriggerFor]="moreWriteMenu">{{ 'folio.btn.moreWrite' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
+                  @if (adjustOnly) {
+                    <!-- Chỉ còn Điều chỉnh sau Check-out ghi được ⇒ một nút thẳng, không menu toàn mục khoá (A-259) -->
+                    <g-button type="outlined" size="sm" icon="history_edu" data-fo="adjustAfter" [loading]="opening" (click)="openAdjustAfter()">{{ 'folio.btn.adjustAfter' | translate }}</g-button>
+                  } @else {
+                    <span [matTooltip]="why(moreWriteState)"><g-button type="outlined" size="sm" icon="post_add" data-fo="moreWrite" [loading]="opening" [disabled]="!moreWriteState.enabled" [matMenuTriggerFor]="moreWriteMenu">{{ 'folio.btn.moreWrite' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button></span>
+                  }
                   <mat-menu #moreWriteMenu="matMenu" class="g-action-menu">
                     @if (hasRole(data.roleKey.PostCompensation)) {
                       <span class="fo-menu-item" [matTooltip]="why(postState(data.roleKey.PostCompensation))" matTooltipPosition="right">
@@ -232,7 +240,7 @@
                     }
                     <!-- ĐỢT 3 (A-136): ghi theo số phòng (M7) · điều chỉnh sau Check-out (M21, đỏ, cuối) — hiện theo quyền. -->
                     @if (hasRole(data.roleKey.PostService)) {
-                      <button mat-menu-item type="button" (click)="openServiceByRoom()"><mat-icon>playlist_add</mat-icon><span>{{ 'folio.btn.byRoom' | translate }}</span></button>
+                      <button mat-menu-item type="button" data-fo="byRoom" (click)="openServiceByRoom()"><mat-icon>playlist_add</mat-icon><span>{{ 'folio.btn.byRoom' | translate }}</span></button>
                     }
                     @if (hasRole(data.roleKey.Adjust)) {
                       <mat-divider />
@@ -248,7 +256,7 @@
                 <span [matTooltip]="why(postState(data.roleKey.PostPayment))"><g-button type="outlined" icon="savings" size="sm" [disabled]="!postState(data.roleKey.PostPayment).enabled" (click)="openPayment(paymentKind.Deposit)">{{ 'folio.btn.deposit' | translate }}</g-button></span>
               }
               @if (morePayShown) {
-                <g-button type="outlined" size="sm" icon="currency_exchange" data-fo="morePay" [matMenuTriggerFor]="morePayMenu">{{ 'folio.btn.morePay' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button>
+                <span [matTooltip]="why(morePayState)"><g-button type="outlined" size="sm" icon="currency_exchange" data-fo="morePay" [disabled]="!morePayState.enabled" [matMenuTriggerFor]="morePayMenu">{{ 'folio.btn.morePay' | translate }}<mat-icon class="fo-menuic" aria-hidden="true">expand_more</mat-icon></g-button></span>
                 <mat-menu #morePayMenu="matMenu" class="g-action-menu">
                   @if (hasRole(data.roleKey.PostPayment)) {
                     <span class="fo-menu-item" [matTooltip]="why(refundState())" matTooltipPosition="right">
@@ -260,7 +268,7 @@
                     @if (payExtraShown) { <mat-divider /> }
                   }
                   @if (hasRole(data.roleKey.PostPaymentAllBills)) {
-                    <button mat-menu-item type="button" (click)="openPayAll()"><mat-icon>receipt_long</mat-icon><span>{{ 'folio.btn.payAll' | translate }}</span></button>
+                    <button mat-menu-item type="button" data-fo="payAll" (click)="openPayAll()"><mat-icon>receipt_long</mat-icon><span>{{ 'folio.btn.payAll' | translate }}</span></button>
                   }
                   @if (hasRole(data.roleKey.PostPaymentOnBehalf)) {
                     <span class="fo-menu-item" [matTooltip]="why(postState(data.roleKey.PostPaymentOnBehalf))" matTooltipPosition="right">

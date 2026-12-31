@@ -17,9 +17,9 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" icon="close" (click)="cancel()">{{ 'reservation.close' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="cancel()">{{ 'reservation.close' | translate }}</g-button>
   @if (data.hasManual) {
-    <g-button type="outlined" icon="price_check" (click)="remove()">{{ 'reservation.create.manualRemove' | translate }}</g-button>
+    <g-button type="outlined" shape="pill" icon="price_check" (click)="remove()">{{ 'reservation.create.manualRemove' | translate }}</g-button>
   }
-  <g-button icon="check" (click)="applyPrice()">{{ 'reservation.create.manualApply' | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" (click)="applyPrice()">{{ 'reservation.create.manualApply' | translate }}</g-button>
 </mat-dialog-actions>

@@ -43,6 +43,6 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'customer.close' | translate }}</g-button>
   @if (sheet && !sheet.isReadOnly && canEdit) {
-    <g-button type="filled" color="primary" shape="pill" icon="save" [loading]="saving" [disabled]="saving || changes.length === 0" (click)="save()">{{ 'customer.save' | translate }}</g-button>
+    <g-button type="filled" color="primary" raised shape="pill" icon="save" [loading]="saving" [disabled]="saving || changes.length === 0" (click)="save()">{{ 'customer.save' | translate }}</g-button>
   }
 </mat-dialog-actions>

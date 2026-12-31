@@ -93,7 +93,7 @@
     "removeOk": "Xoá giá trị",
     "saveSetting": "Lưu thiết lập",
     "settingSaved": "Đã lưu thiết lập hoá đơn điện tử",
-    "hotelChanged": "Khách sạn đang mở đã đổi nên chưa lưu thiết lập. Trang đã nạp lại theo khách sạn hiện tại — kiểm tra rồi nhập lại nếu cần",
+    "hotelChanged": "Khách sạn đang mở đã đổi nên chưa lưu thiết lập. Trang đã tải lại theo khách sạn hiện tại — kiểm tra rồi nhập lại nếu cần",
     "settingEffectNote": "Có hiệu lực cho lần lập, ký và phát hành sau; nháp đã có không đổi",
     "settingDefaults": "Chưa lưu thiết lập: đang dùng giá trị mặc định",
     "settingUpdated": "Cập nhật lần cuối: {{at}}",

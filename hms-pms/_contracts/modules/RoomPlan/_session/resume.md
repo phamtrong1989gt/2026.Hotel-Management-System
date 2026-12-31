@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `d8a5030160f12e96`
+- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `bad8747a31ef95c4`
 - Đã sinh: spec 6 tệp · BE 37 tệp mới (+3 dòng DI PmsModule; 2026-12-06 thêm `GetSummary.DisplayTotals`) · sso-107 · test BE RoomPlan 68 ca · FE `features/main/room-plan` đã chốt UI + chuyển sang màn thật (test FE room-plan 431 ca (2026-12-09); history dòng VIBE 2026-12-06)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 - VIBE 2026-12-04 (spec + FE, chưa ghi history — điều phối ghi): decisions #11 ĐỔI = đã chốt — giá tay M5 cần `Reservation/SetManualPrice` (máy chủ chặn MANUAL_PRICE_FORBIDDEN; FE ẩn ô khi thiếu quyền, lỗi về ⇒ câu i18n dưới công tắc); test room-plan util + wiring 25 ca.
 
 ## Việc kế tiếp
+- 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #45): ô lọc để trống ghi «Tất cả», «Tải lại», chân hộp một kiểu. Đã commit 31/12/2026.
 - **2026-12-24 (dev «sửa theo mặc định» sau review độc lập, decisions #41; CHƯA commit, CHƯA ghi history — điều phối ghi):** R12-B nút «Khoá phòng…» / «Mở khoá…» ở Chi tiết phòng giữ chỗ, khoá tới khi có dữ liệu · F-05-02 M2 + `ui-design.md` §11 khớp mã. Test `room-plan-ux-fix-20261224.test.mjs` 18 ca đạt, đột biến 3/3 đỏ.
 - **2026-12-24 (dev chốt review UX, decisions #39–#40; CHƯA commit, CHƯA ghi history — điều phối ghi):** hộp Chi tiết có nút «Khoá phòng…» / «Mở khoá…» (R-05-02-28 đổi) · nhãn thanh đơn · hộp Tạo đơn công tắc «Thuê theo giờ» · bỏ mã kỹ thuật ở hộp kết quả lô · số «1.000». Test cụm B 603 ca đạt; tsc 0 lỗi; ngc 0 lỗi; CÒN: dev xem màn thật (backlog) · rà độc lập · ghi history.
 - (2026-12-17) Dashboard (OperationsReport, lệnh GetOverview) đọc IRoomPlanService.GetSummary (Counts, gồm UrgentClean) của module này, chỉ đọc; đổi ý nghĩa / chữ ký thì chạy lại test OperationsReportOverview*.

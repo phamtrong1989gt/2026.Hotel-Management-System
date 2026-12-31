@@ -24,8 +24,8 @@ import type { SampleSyncLog } from './channel-sync.sample-data';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <g-button type="text" color="neutral" shape="pill" icon="content_copy" (click)="copy()">{{ 'channel-sync.payloadCopy' | translate }}</g-button>
       <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'channel-sync.close' | translate }}</g-button>
+      <g-button type="text" color="neutral" shape="pill" icon="content_copy" (click)="copy()">{{ 'channel-sync.payloadCopy' | translate }}</g-button>
     </mat-dialog-actions>
   `,
   styles: `.csp__data { margin: 0; padding: var(--g-space-2); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-sm); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }`,

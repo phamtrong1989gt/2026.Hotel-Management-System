@@ -18,13 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-31 (FIX) · `fp` = `3af16be988670c11`
+- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `029fa5521b295a51`
 - Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 22 endpoint (6 tệp RoomService) · test BE 51 ca (`Modules/Room`) · FE màn `room` (27 tệp: M1 · M2 + 2 khối con · M3 · hộp hàng loạt · i18n vi/en) + node test `room-wiring` 29 ca · `room.util` 28 ca · `room-note-options` 12 ca · `room-connection-pick` 3 ca
 - A-145 đã sửa: bỏ `Room/Detail` khỏi sso-073 (+ khối «Gỡ Detail thừa» chưa chạy trên CSDL SSO); test nhật ký so `Action` + `ObjectId`; ô Mã khoá lại khi nạp lại thấy `referenceCount` > 0; hai khối con kiểm lại sau `await` (decisions #34)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #44): nhãn «Sạch» / «Đã kiểm». Đã commit 31/12/2026; máy chủ phải chạy bản dựng mới thì danh sách Buồng phòng mới đổi chữ.
 - 2026-12-26 (dev «sửa ba gốc trước, bắt đầu từ tồn phòng», decisions #41, A-231; BE + spec, CHƯA commit): ngừng / đổi loại / xoá phòng kiểm tồn theo loại bằng hàm chung của Đặt phòng và lấy cùng khoá tồn. ĐÃ THỬ API THẬT 26/12 (KS01): đạt — chặn đúng câu, khoá phòng cảnh báo, tranh chấp gửi cùng lúc chỉ một bên ghi. CÒN LẠI: dev quyết hai điểm ở cuối [backlog.md](backlog.md) (gom ERR-BUSY, phòng ngoài khu vực Hotel bị chặn lây).
 
 - (2026-12-24, ĐỢT REVIEW UX cụm H — CHỈ FE, ĐÃ SỬA, CHỜ điều phối ghi history) Đợt review UX 2026-12-24 (cụm H): ô lọc nạp sẵn, hộp hàng loạt không xám nút, công tắc «Tôi đã đọc», pill trạng thái, trackBy, chặn xoá nêu bảng. Spec đã theo mã (screens.yaml / ui-design / ui-debt / decisions #mới). Ghi chú: CHỈ FE, không đổi nghiệp vụ / BE / API; module-session-check FAIL S5 là đúng tới khi điều phối ghi history.

@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `1489efb8bdbff69f`
+- Lần kiểm cuối: 2026-12-31 (VIBE) · `fp` = `6b4bf5a991e443b7`
 - Đã sinh (2026-11-29, gen-module #28 lượt 1): spec 7 tệp · BE ~75 tệp (service 8 partial, 21 endpoint) · test BE 60 ca · script SSO `sso-095` (chưa chạy) · FE CHƯA (lượt 2)
 - 2026-12-24 (review UX cụm Đặt phòng, CHỈ FE): S1 / S3 / S4 / S7 / S9 / S10 / S11 + D3 / D10 / D15 đã áp — decisions #167, backlog B99–B103, test `reservation-ux-1224`; history do điều phối ghi sau review (S5 FAIL là dự kiến).
 - 2026-12-24 (đợt sửa sau review độc lập, CHỈ FE + spec): R2 «Lưu và thêm mới» xong thì form về pristine (Đóng không hỏi); R12-A hộp Lưu giá chỉ ghép tên loại một lần (`priceRoomCell`); Q9 giới hạn số «Chưa xếp» theo trang đã nạp — decisions #168; backlog B101 (phần Excel) / B102 + UI-RV-2 / UI-RV-4 đã đóng; test `reservation-fix-1224b` (7 ca, đột biến 7 / 7 đỏ). History do điều phối ghi.
@@ -30,6 +30,7 @@
 
 ## Việc kế tiếp
 
+- 2026-12-31 (dev «ok làm tiếp đợt 3 đi», A-259, decisions #196): chân hộp một kiểu toàn dự án, «Tải lại», «Sạch». Đã commit 31/12/2026.
 - 2026-12-30 (dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», decisions #192, A-256): `GetTodayWork` thêm loại việc 11, hộp đơn có nút «Mở Folio» cho phòng lệch tiền. API dev phải dựng lại. Đã commit 2026-12-31.
 - 2026-12-29 (decisions #191, A-254): `refundable` theo mặc định mới của hộp Hoàn tiền (Folio #109). API dev phải dựng lại mới có. Đã commit 2026-12-31.
 - 2026-12-29 (decisions #190, A-253): việc trả phòng ở «Hôm nay» nêu cả tiền còn dư của khách (`amount` âm, `rooms[].due`, `refundable`). API dev phải dựng lại mới có. Đã commit 2026-12-31.

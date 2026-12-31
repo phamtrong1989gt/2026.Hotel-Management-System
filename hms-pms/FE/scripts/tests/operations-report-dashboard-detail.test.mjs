@@ -302,7 +302,7 @@ test('hộp chỉ xem: không lệnh ghi, không xuất / in, không ô nhập; 
   assert.match(ts, /case 'arrivals':\s*case 'departures':/);
   const foot = /<mat-dialog-actions[\s\S]*<\/mat-dialog-actions>/.exec(html)[0];
   assert.equal((foot.match(/<(a|g-button|button)\b/g) ?? []).length, 2);
-  assert.match(foot, /^<mat-dialog-actions align="end">\s*@if \(data\.dto\.link; as link\) \{\s*<a class="[^>]*\[routerLink\]="link\.commands" \[queryParams\]="link\.query \?\? null" \(click\)="close\(\)"[\s\S]*<\/a>\s*<span class="g-flex-1"><\/span>\s*\}\s*<g-button/, 'liên kết ở bên trái; bấm thì đóng hộp (hộp không tự đóng khi chuyển màn)');
+  assert.match(foot, /^<mat-dialog-actions align="end">\s*<g-button type="text" color="neutral"[^>]*>[^<]*<\/g-button>\s*@if \(data\.dto\.link; as link\) \{\s*<a class="[^>]*\[routerLink\]="link\.commands" \[queryParams\]="link\.query \?\? null" \(click\)="close\(\)"[\s\S]*<\/a>\s*\}\s*<\/mat-dialog-actions>/, '«Đóng» bên trái, liên kết bên phải (A-259); bấm thì đóng hộp (hộp không tự đóng khi chuyển màn)');
 });
 
 test('bảng dài cuộn trong khung của nó: tiêu đề cột và hàng Tổng luôn thấy; phân trang chỉ khi quá một trang và không đẩy bảng khi đang nạp; bảng nhiều cột dùng hộp rộng', () => {

@@ -14,17 +14,17 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'e-invoice.close' | translate }}</g-button>
   <span class="g-flex-1 g-cluster g-text--sm" role="status">
     @if (summary().n) {
       <span>{{ 'e-invoice.pick.summary' | translate: { n: summary().n, orders: summary().orders, total: summary().total } }}</span>
-      <g-button type="text" size="sm" icon="deselect" (click)="clear()">{{ 'e-invoice.pick.clear' | translate }}</g-button>
+      <g-button type="text" shape="pill" size="sm" icon="deselect" (click)="clear()">{{ 'e-invoice.pick.clear' | translate }}</g-button>
     } @else {
       <span class="g-text--muted">{{ 'e-invoice.pick.none' | translate }}</span>
     }
     @if (canPickAll) {
-      <g-button type="text" size="sm" icon="done_all" [loading]="selectingAll" (click)="pickAll()">{{ 'e-invoice.selectAllEligible' | translate }}</g-button>
+      <g-button type="text" shape="pill" size="sm" icon="done_all" [loading]="selectingAll" (click)="pickAll()">{{ 'e-invoice.selectAllEligible' | translate }}</g-button>
     }
   </span>
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'e-invoice.close' | translate }}</g-button>
-  <g-button type="filled" color="primary" shape="pill" icon="check" (click)="confirm()">{{ (pick.addTo ? 'e-invoice.pick.confirmAdd' : 'e-invoice.pick.confirm') | translate: { n: summary().n } }}</g-button>
+  <g-button type="filled" color="primary" raised shape="pill" icon="check" (click)="confirm()">{{ (pick.addTo ? 'e-invoice.pick.confirmAdd' : 'e-invoice.pick.confirm') | translate: { n: summary().n } }}</g-button>
 </mat-dialog-actions>

@@ -191,6 +191,7 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="requestClose()">{{ 'reservation.close' | translate }}</g-button>
   <!-- NOFIELD-OK: lỗi không thuộc ô nhập nào (nạp ngữ cảnh, phòng không còn đặt được, mất phản hồi, đơn trùng, lỗi máy chủ không `field` / field không có ô) -->
   @let note = footNote;
   @if (note) {
@@ -198,9 +199,8 @@
       <mat-icon>{{ note.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ note.text }}</span>
     </div>
   }
-  <g-button type="text" color="neutral" icon="close" [disabled]="busy" (click)="requestClose()">{{ 'reservation.cancel' | translate }}</g-button>
-  <g-button type="outlined" icon="open_in_new" [disabled]="busy || blockKey !== null" [loading]="saving === 'open'" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
-  <g-button icon="check" [disabled]="busy || blockKey !== null" [loading]="saving === 'close'" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
+  <g-button type="outlined" shape="pill" icon="open_in_new" [disabled]="busy || blockKey !== null" [loading]="saving === 'open'" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" [disabled]="busy || blockKey !== null" [loading]="saving === 'close'" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
 </mat-dialog-actions>
 
 <ng-template #roomError let-row>

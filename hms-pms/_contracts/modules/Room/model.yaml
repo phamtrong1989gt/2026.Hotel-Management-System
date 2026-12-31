@@ -28,8 +28,8 @@ root:
       values:
         - { name: Dirty,        value: 0, displayName: "Bẩn" }
         - { name: Cleaning,     value: 1, displayName: "Đang dọn" }
-        - { name: Clean,        value: 2, displayName: "Đã dọn" }
-        - { name: Inspected,    value: 3, displayName: "Đã kiểm tra" }
+        - { name: Clean,        value: 2, displayName: "Sạch" }
+        - { name: Inspected,    value: 3, displayName: "Đã kiểm" }
         - { name: DoNotDisturb, value: 4, displayName: "Không làm phiền" }
 
   lookupHydration:

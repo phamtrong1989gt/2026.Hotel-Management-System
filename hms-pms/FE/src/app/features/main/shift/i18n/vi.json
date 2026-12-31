@@ -346,7 +346,7 @@
       "short": "Thiếu {{amount}}",
       "over": "Thừa {{amount}}"
     },
-    "refresh": "Làm mới",
+    "refresh": "Tải lại",
     "sendApproval": "Gửi duyệt",
     "oneShift": "Đang xem riêng ca của {{user}}, mở {{at}}",
     "oneShiftPlain": "Đang xem riêng một ca",

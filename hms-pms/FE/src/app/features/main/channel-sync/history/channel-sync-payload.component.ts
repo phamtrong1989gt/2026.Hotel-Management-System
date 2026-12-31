@@ -35,8 +35,8 @@ import { prettyPayload } from '../channel-sync.util';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <g-button type="text" color="neutral" shape="pill" icon="content_copy" [disabled]="!request && !response" (click)="copy()">{{ 'channel-sync.payloadCopy' | translate }}</g-button>
       <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'channel-sync.close' | translate }}</g-button>
+      <g-button type="text" color="neutral" shape="pill" icon="content_copy" [disabled]="!request && !response" (click)="copy()">{{ 'channel-sync.payloadCopy' | translate }}</g-button>
     </mat-dialog-actions>
   `,
   styleUrl: './channel-sync-payload.component.scss',

@@ -17,9 +17,9 @@
 <mat-dialog-actions align="end">
   @if (data.isEdit) {
     <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="choose('back')">{{ 'partner.duplicate.back' | translate }}</g-button>
-    <g-button type="filled" color="primary" shape="pill" icon="save" (click)="choose('confirm')">{{ 'partner.duplicate.saveAnyway' | translate }}</g-button>
+    <g-button type="filled" color="primary" raised shape="pill" icon="save" (click)="choose('confirm')">{{ 'partner.duplicate.saveAnyway' | translate }}</g-button>
   } @else {
     <g-button type="outlined" color="neutral" shape="pill" icon="how_to_reg" (click)="choose('use-existing')">{{ 'partner.duplicate.useExisting' | translate }}</g-button>
-    <g-button type="filled" color="primary" shape="pill" icon="add" (click)="choose('confirm')">{{ 'partner.duplicate.createAnyway' | translate }}</g-button>
+    <g-button type="filled" color="primary" raised shape="pill" icon="add" (click)="choose('confirm')">{{ 'partner.duplicate.createAnyway' | translate }}</g-button>
   }
 </mat-dialog-actions>

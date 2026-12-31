@@ -139,7 +139,7 @@ test('A3 (G-5 · G-6 · G-7 · G-12): ô tìm ghi đúng tìm theo gì + ô đó
   assert.match(html, /placeholder="reservation\.guest\.choose" placeholderLabel="reservation\.guest\.hint\.searchPanel"/);
   assert.match(html, /\[selectedValue\]="form\.get\('customerId'\)\?\.value" \[errorText\]="customerError" \(valueChange\)="onCustomerPicked\(\$event\)"/);
   assert.ok(!/pickTime/.test(html + ts), 'bỏ ⓘ «giờ vào» treo ở ô Khách (G-7)');
-  assert.match(html, /@if \(mode === 'pick'\) \{\s*<g-button type="outlined" icon="person_add" \[disabled\]="busy" \(click\)="switchToNew\(\)">/);
+  assert.match(html, /@if \(mode === 'pick'\) \{\s*<g-button type="outlined" shape="pill" icon="person_add" \[disabled\]="busy" \(click\)="switchToNew\(\)">/);
   assert.match(ts, /export const GUEST_OPEN_NEW = 'openNewGuest';/);
   assert.match(ts, /switchToNew\(\): void \{\s*if \(this\.busy\) return;\s*this\.close\(GUEST_OPEN_NEW\);/);
   const detail = code(raw(DIR, 'detail', 'reservation-detail.component.ts'));

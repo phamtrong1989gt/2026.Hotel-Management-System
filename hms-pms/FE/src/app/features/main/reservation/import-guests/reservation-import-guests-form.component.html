@@ -78,12 +78,12 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   @if (step === 'result') {
-    @if (canResume) { <g-button color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
-    @if (canRetry) { <g-button icon="replay" [disabled]="hotelChanged || busy" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
+    @if (canResume) { <g-button color="accent" shape="pill" raised icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
+    @if (canRetry) { <g-button shape="pill" raised icon="replay" [disabled]="hotelChanged || busy" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
   } @else if (step === 'preview') {
-    <g-button type="outlined" icon="arrow_back" [disabled]="busy" (click)="backToUpload()">{{ 'reservation.importGuests.back' | translate }}</g-button>
-    <g-button icon="done_all" [disabled]="hotelChanged || busy || (applyBlock !== null && applyBlock !== 'policy')" (click)="apply()">{{ 'reservation.importGuests.applyN' | translate: { count: counts.apply } }}</g-button>
+    <g-button type="outlined" shape="pill" icon="arrow_back" [disabled]="busy" (click)="backToUpload()">{{ 'reservation.importGuests.back' | translate }}</g-button>
+    <g-button shape="pill" raised icon="done_all" [disabled]="hotelChanged || busy || (applyBlock !== null && applyBlock !== 'policy')" (click)="apply()">{{ 'reservation.importGuests.applyN' | translate: { count: counts.apply } }}</g-button>
   } @else if (preview) {
-    <g-button type="outlined" icon="arrow_forward" [disabled]="busy" (click)="step = 'preview'">{{ 'reservation.importGuests.toPreview' | translate }}</g-button>
+    <g-button type="outlined" shape="pill" icon="arrow_forward" [disabled]="busy" (click)="step = 'preview'">{{ 'reservation.importGuests.toPreview' | translate }}</g-button>
   }
 </mat-dialog-actions>

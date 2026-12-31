@@ -128,7 +128,7 @@
     "cancel": "Cancel",
     "yes": "Yes",
     "no": "No",
-    "reload": "Refresh",
+    "reload": "Reload",
     "runNow": "Run now",
     "runNowDialog": {
       "title": "Run the reminder scan now?",

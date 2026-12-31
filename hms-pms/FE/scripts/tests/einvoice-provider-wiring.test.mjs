@@ -307,7 +307,7 @@ test('hộp bảng khả năng (M5/M6): MỘT ct-info bảng viền một cặp 
   assert.match(capability, /this\.translate\.onLangChange\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.build\(\)\)/);
   assert.doesNotMatch(capabilityHtml, /<table|g-table/, 'không còn bảng hai cột vẽ tay');
   assert.equal((capabilityHtml.match(/<g-button/g) ?? []).length, 1, 'chân hộp chỉ một nút «Đóng»');
-  assert.match(capabilityHtml, /<g-button type="outlined" color="neutral" icon="close" \(click\)="close\(\)">/);
+  assert.match(capabilityHtml, /<g-button type="text" color="neutral" shape="pill" icon="close" \(click\)="close\(\)">/);
   assert.match(pageHtml + page, /panelClass: 'dialog-xl'/);
   assert.match(util, /export function capabilityOptions\(/);
   assert.doesNotMatch(util, /capabilityRows/);

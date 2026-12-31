@@ -309,15 +309,15 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <!-- Lỗi KHÔNG gắn ô (máy chủ, mất phản hồi, khách sạn đổi) ở CHÂN hộp bên trái nút — không đẩy khối của form (review #8). Lỗi thuộc ô hiện trên ô. -->
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
+  <!-- Lỗi KHÔNG gắn ô (máy chủ, mất phản hồi, khách sạn đổi) ở CHÂN hộp, giữa «Đóng» và hai nút đặt phòng — không đẩy khối của form (review #8). Lỗi thuộc ô hiện trên ô. -->
   @if (topNote) {
     <div class="g-note g-flex-1" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert" data-note="footer">
       <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
       <app-open-shift-button [code]="topNote.code" />
     </div>
   }
-  <!-- Huỷ (chữ) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->
-  <g-button type="text" color="neutral" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
-  <g-button type="outlined" icon="open_in_new" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'open'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
-  <g-button icon="check" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'close'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
+  <!-- Đóng (chữ, đầu chân hộp) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->
+  <g-button type="outlined" shape="pill" icon="open_in_new" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'open'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'close'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
 </mat-dialog-actions>

@@ -76,8 +76,8 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   @if (step === 'result') {
-    @if (!isIn && data.invoiceShown?.()) { <g-button type="text" icon="request_quote" (click)="data.onInvoice?.()">{{ 'pmsLink.invoice' | translate }}</g-button> }
-    <g-button type="text" icon="refresh" [disabled]="busy || resultLoading" (click)="refreshResult()">{{ 'reservation.dlg.refresh' | translate }}</g-button>
+    @if (!isIn && data.invoiceShown?.()) { <g-button type="text" shape="pill" icon="request_quote" (click)="data.onInvoice?.()">{{ 'pmsLink.invoice' | translate }}</g-button> }
+    <g-button type="text" shape="pill" icon="refresh" [disabled]="busy || resultLoading" (click)="refreshResult()">{{ 'reservation.dlg.refresh' | translate }}</g-button>
     @if (canResume) { <g-button shape="pill" raised color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
     @if (canRetry) { <g-button shape="pill" raised icon="replay" [disabled]="hotelChanged || busy || (retryNeedsAck && !retryAcknowledged)" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
   } @else {

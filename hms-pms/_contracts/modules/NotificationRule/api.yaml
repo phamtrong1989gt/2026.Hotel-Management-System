@@ -75,7 +75,7 @@ root:
     response: "NotificationRuleDTO"
     note: |
       Trong giao dịch SERIALIZABLE: NOT_FOUND (khách sạn khác ⇒ 403) → REGISTERED_READONLY → TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → ExpectedUpdatedDate thiếu ⇒ «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại»; lệch UpdatedDate ?? CreatedDate đang lưu (so theo tick) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», Field = ExpectedUpdatedDate (A-140 C2) → IsActive / TemplateId trống → LeadOffset / SendAtTime theo loại đang lưu → không trường nào đổi ⇒ trả bản hiện có, không ghi
-      → mẫu đổi: TEMPLATE_MISMATCH; mẫu giữ và quy tắc để hoạt động: TEMPLATE_INACTIVE (R-14-02-72) → cảnh báo chưa có ConfirmWarnings ⇒ Field = ConfirmWarnings. Nhật ký MỘT dòng mỗi trường đổi (R-14-02-28). Deadlock ⇒ báo tải lại. UpdatedDate là concurrency token: hàng đổi / bị xoá chen lúc ghi (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ ERR-STATE (Field = ExpectedUpdatedDate ⇒ hộp hiện dải «Nạp lại»), mất ⇒ NOT_FOUND (A-145).
+      → mẫu đổi: TEMPLATE_MISMATCH; mẫu giữ và quy tắc để hoạt động: TEMPLATE_INACTIVE (R-14-02-72) → cảnh báo chưa có ConfirmWarnings ⇒ Field = ConfirmWarnings. Nhật ký MỘT dòng mỗi trường đổi (R-14-02-28). Deadlock ⇒ báo tải lại. UpdatedDate là concurrency token: hàng đổi / bị xoá chen lúc ghi (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ ERR-STATE (Field = ExpectedUpdatedDate ⇒ hộp hiện dải «Tải lại»), mất ⇒ NOT_FOUND (A-145).
 
   - action: Delete
     method: DELETE

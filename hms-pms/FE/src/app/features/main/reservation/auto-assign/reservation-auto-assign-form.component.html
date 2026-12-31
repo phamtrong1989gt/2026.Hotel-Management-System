@@ -70,7 +70,7 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   @if (step === 'result') {
-    <g-button type="text" icon="refresh" [disabled]="hotelChanged || busy" (click)="backToSuggest()">{{ 'reservation.autoAssign.reSuggest' | translate }}</g-button>
+    <g-button type="text" shape="pill" icon="refresh" [disabled]="hotelChanged || busy" (click)="backToSuggest()">{{ 'reservation.autoAssign.reSuggest' | translate }}</g-button>
     @if (canResume) { <g-button shape="pill" raised color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
     @if (canRetry) { <g-button shape="pill" raised icon="replay" [disabled]="hotelChanged || busy" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
   } @else {

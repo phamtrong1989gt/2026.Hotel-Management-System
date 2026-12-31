@@ -178,8 +178,8 @@ Máy quét từ mã ngày 2026-12-27 (A-238). Các enum này phục vụ tham s�
 |---|---|---|
 | 0 | `Dirty` | Bẩn (mặc định khi tạo phòng) |
 | 1 | `Cleaning` | Đang dọn |
-| 2 | `Clean` | Đã dọn |
-| 3 | `Inspected` | Đã kiểm tra |
+| 2 | `Clean` | Sạch |
+| 3 | `Inspected` | Đã kiểm |
 | 4 | `DoNotDisturb` | Không làm phiền |
 
 ### `ETaxServiceChargeType` — loại mức thuế / phí (MOD-02, BR-M02-085; `tinyint`)

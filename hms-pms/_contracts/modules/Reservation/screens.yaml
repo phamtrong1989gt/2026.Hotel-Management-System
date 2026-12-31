@@ -483,7 +483,7 @@ screens:
     uses: [GetCancelPrecheck, ChargeCancelFee, Cancel, NoShow]
     # v3-Đ2 (2026-12-09): tiêu đề chỉ kèm mã phòng, nhãn giữ chỗ cạnh tiêu đề; dải «Phòng (mã đơn · người đặt) · Lưu trú · Cọc · Folio phòng (đỏ khi bill còn chặn)»; câu hệ quả › các bước ngang › thẻ tiền (bảng bill, «Cọc»)
     # › vướng › thẻ phí huỷ › lý do. Bỏ câu «số dư cần về 0» (đã nêu ở thẻ tiền / vướng).
-    # A-146 chốt 6: GIỮ luật bill chặn Huỷ; đã «Ghi phí huỷ» ⇒ câu hướng dẫn «thu tiền phí ở Folio rồi Làm mới mới Huỷ được»; đóng hộp (nút Huỷ bỏ / X) khi đã ghi phí ⇒ LUÔN hỏi M3,
+    # A-146 chốt 6: GIỮ luật bill chặn Huỷ; đã «Ghi phí huỷ» ⇒ câu hướng dẫn «thu tiền phí ở Folio rồi bấm Tải lại mới Huỷ được»; đóng hộp (nút Huỷ bỏ / X) khi đã ghi phí ⇒ LUÔN hỏi M3,
     # kể cả khi khách sạn đổi trong lúc hộp mở (hộp không tự đóng — chốt 1).
     # ĐỔI 2026-12-06 (#117 — decisions #117; review lần 7 W1 / W2; ui-design-detail.md «v2.19 — #117»; F-06-08 M2 «nút Ghi phí huỷ khoá khi số không hợp lệ»): hộp về THUẦN LÕI — Y2 / UI-06-08 «bấm Ghi phí huỷ với phí trống
     # ⇒ lỗi «Nhập phí huỷ»» THAY BẰNG «nút phụ KHOÁ tới khi Phí + Trang đủ và hợp lệ» (`cancelFeePostable`); validator ô Phí / Trang CHỈ kiểm định dạng (số nguyên đồng > 0 ≤ 9.999.999.999.999 · Trang số nguyên ≥ 1 —

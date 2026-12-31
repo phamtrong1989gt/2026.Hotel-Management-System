@@ -224,7 +224,7 @@ Bảng của module khác đã có ở `sql-table/` và được khai ở `table
  [Thêm mới] [Tạo theo dải] [Nhập từ file] [Lịch sử]   Tất cả | Sử dụng | Ngừng
  [Hành động (3) v]  [Chọn tất cả 214 phòng khớp bộ lọc]  [Bỏ chọn]
  [] STT Khu vực Tầng   Loại   Mã   Thứ tự Buồng phòng  Trạng thái
- [x] 1  Toà A   Tầng 2 Deluxe 201  1      Đã dọn       Sử dụng
+ [x] 1  Toà A   Tầng 2 Deluxe 201  1      Sạch         Sử dụng
  [x] 2  Toà A   Tầng 2 Deluxe 202  2      Bẩn          Sử dụng
  ...
  M4 — Ngừng sử dụng 14 phòng (xl)
