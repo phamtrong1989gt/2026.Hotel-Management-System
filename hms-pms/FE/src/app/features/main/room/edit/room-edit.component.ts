@@ -508,7 +508,7 @@ export class RoomEditComponent
     const more = (n: number) => this.translate.instant('room.confirm.more', { n });
     const warnings = summarizeGate(gate).warningItems;
     const lines: string[] = [];
-    if (warnings.length) lines.push(this.translate.instant('room.confirm.save.warnSummary', { n: warnings.length }), ...gateLines(warnings, 5, more), this.translate.instant('room.confirm.save.warnFooter'));
+    if (warnings.length) lines.push(this.translate.instant('room.confirm.save.warnSummary'), ...gateLines(warnings, 5, more), this.translate.instant('room.confirm.save.warnFooter'));
     if (refs.length) lines.push(this.translate.instant('room.confirm.save.refSummary', { n: referenceTotal(refs) }), ...refs.map((r) => this.translate.instant('room.confirm.save.refLine', { table: this.referenceTableLabel(r.tableName), n: r.count })));
     return (await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {
       ...countConfirmDialogConfig(),

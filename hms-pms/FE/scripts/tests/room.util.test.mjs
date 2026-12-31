@@ -216,6 +216,18 @@ test('gateLines: «Mã: thông điệp», tối đa N dòng rồi gom «… và 
   assert.deepEqual(util.gateLines(items, 5, (n) => `+${n}`), ['P1: a', 'P2', 'P3: c']);
 });
 
+test('gateLines: câu máy chủ đã mở đầu bằng «Phòng ‹mã›» ⇒ in nguyên câu, KHÔNG lặp mã; câu của loại phòng hoặc của phòng khác trùng phần đầu mã ⇒ vẫn kèm mã', () => {
+  const row = (code, message) => ({ roomId: 1, code, verdict: 1, message });
+  const booked = 'Phòng 102 có đơn BK-2026-00024 từ 02/01/2027 đến 03/01/2027';
+  const shortage = 'Loại phòng Deluxe không còn đủ phòng cho các đơn đã đặt: thiếu 1 phòng từ ngày 02/01/2027';
+  assert.deepEqual(util.gateLines([row('102', booked), row('502', shortage), row('10', booked)], 5, (n) => `+${n}`), [booked, `502: ${shortage}`, `10: ${booked}`]);
+});
+
+test('i18n Phòng: chữ trên màn không dùng từ kỹ thuật «cổng đặt phòng» / «module»; câu nhắc xếp lại phòng nêu tên màn', () => {
+  for (const [bundle, tech] of [[vi, /cổng đặt phòng|module/i], [en, /booking gate|module/i]]) assert.doesNotMatch(JSON.stringify(bundle.room), tech);
+  assert.match(vi.room.confirm.save.warnFooter, /Sơ đồ phòng hoặc Đặt phòng/);
+});
+
 test('referenceRowsOf + referenceTotal: chỉ giữ bảng có count nguyên > 0; phản hồi lạ ⇒ rỗng; tổng bỏ qua dòng vắng / âm', () => {
   assert.deepEqual(util.referenceRowsOf('x'), []);
   const rows = util.referenceRowsOf([{ tableName: 'Transaction', count: 3 }, { tableName: 'Complaint', count: 0 }, { tableName: '', count: 2 }, { tableName: 'RoomBlock', count: 1.5 }, { tableName: 'RoomBlock', count: 2 }, null]);
@@ -302,7 +314,7 @@ test('B24 hàng loạt Ngừng sử dụng: helper lõi + summaryParams.gate ⇒
   assert.equal(result, 'proceed');
   assert.equal(shown.length, 1, 'MỘT hộp chung');
   const lines = shown[0].message.split('\n');
-  assert.equal(lines[0], 'Cổng đặt phòng: 1 phòng cảnh báo · 2 phòng bị chặn (phòng bị chặn sẽ báo lỗi ở bảng kết quả).');
+  assert.equal(lines[0], '1 phòng có cảnh báo · 2 phòng bị chặn (phòng bị chặn sẽ báo lỗi ở bảng kết quả).');
   assert.equal(lines[1], 'P102: Đang Checkin');
   assert.equal(lines[2], 'Các phòng đã chọn đang được tổng cộng 8 bản ghi khác tham chiếu:', 'tổng = 3 + 5');
   assert.deepEqual(lines.slice(3), ['• P101: 3 bản ghi', '• P102: 5 bản ghi']);

@@ -226,12 +226,17 @@ export function summarizeGate(items: ReadonlyArray<RoomGateItemDTO>): { valid: n
 }
 
 /**
- * Các dòng «Mã: thông điệp» của phòng Cảnh báo / Chặn để nêu trong hộp (tối đa `limit` dòng, phần còn lại gom «… và N phòng khác»); `moreLabel` là hàm dựng câu «và N phòng khác» (i18n do nơi gọi cấp).
+ * Các dòng của phòng Cảnh báo / Chặn để nêu trong hộp: câu của máy chủ đã mở đầu bằng «Phòng ‹mã›» ⇒ in nguyên câu cho khỏi lặp mã, câu chưa nêu phòng ⇒ «Mã: thông điệp» (tối đa `limit` dòng, phần còn lại gom «… và N phòng khác»); `moreLabel` là hàm dựng câu «và N phòng khác» (i18n do nơi gọi cấp).
  * Tham số: `items` dòng cần nêu; `limit` số dòng tối đa (≥ 1); `moreLabel` hàm dựng câu phần còn lại. Trả về: các dòng chữ.
  */
 export function gateLines(items: ReadonlyArray<RoomGateItemDTO>, limit: number, moreLabel: (n: number) => string): string[] {
   const max = Math.max(1, Math.floor(limit));
-  const lines = items.slice(0, max).map((x) => (x.message.trim() !== '' ? `${x.code}: ${x.message}` : x.code));
+  const line = (x: RoomGateItemDTO): string => {
+    const text = x.message.trim();
+    if (text === '') return x.code;
+    return text.startsWith(`Phòng ${x.code} `) ? text : `${x.code}: ${text}`;
+  };
+  const lines = items.slice(0, max).map(line);
   if (items.length > max) lines.push(moreLabel(items.length - max));
   return lines;
 }

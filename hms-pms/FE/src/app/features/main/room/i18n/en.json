@@ -128,10 +128,10 @@
       "noteSearch": "Search by note code or name",
       "hintType": "The new room type applies to the {{n}} selected rooms. Rooms already of that type count as done; blocked rooms report an error in the result table.",
       "hintNote": "The note is attached to the {{n}} selected rooms. Rooms that already have this note are skipped; other attached notes are kept.",
-      "gateTitle": "Booking gate check per room",
+      "gateTitle": "Check results per room",
       "gateSummary": "Valid {{valid}} · Warning {{warn}} · Blocked {{blocked}}",
       "gateLoading": "Checking the selected rooms…",
-      "gateFailed": "The booking gate could not be checked, so the change cannot run yet.",
+      "gateFailed": "The selected rooms could not be checked, so the change cannot run yet.",
       "gateEmpty": "No check results.",
       "colRoom": "Room",
       "colVerdict": "Result",
@@ -202,8 +202,8 @@
       },
       "save": {
         "title": "Save changes to room '{{code}}'?",
-        "warnSummary": "The booking gate raised {{n}} warnings:",
-        "warnFooter": "These reservations must be reassigned to another room in the booking module.",
+        "warnSummary": "This room has upcoming bookings:",
+        "warnFooter": "Please reassign rooms for these bookings on the Room plan or Reservation screen.",
         "refSummary": "The room is still referenced by {{n}} other records:",
         "refLine": "• {{table}}: {{n}}",
         "ok": "Save anyway",
@@ -211,7 +211,7 @@
       },
       "deactivateBulk": {
         "title": "Set the selected rooms to Inactive?",
-        "gate": "Booking gate: {{warn}} rooms with warnings · {{blocked}} rooms blocked (blocked rooms report an error in the result table).",
+        "gate": "{{warn}} rooms with warnings · {{blocked}} rooms blocked (blocked rooms report an error in the result table).",
         "summary": "{{gate}}The selected rooms are referenced by {{n}} other records in total:",
         "line": "• {{code}}: {{n}} records",
         "ok": "Confirm",
@@ -219,7 +219,7 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add and edit the rooms of the hotel you are working in. Every room belongs to a zone, a floor and a room type; Order decides the order rooms are listed in.\nSearch by code, zone, floor, room type or status right in the column header; double-click a row to edit it. Use «Create by range» or «Import Excel» to build many rooms at once; «Export Excel» downloads the list for the current filter.\nSelect rows on the page to change the room type, assign an advanced note or set them inactive. Changing the type and deactivating may be blocked or warned by the booking gate — the dialog shows each room.\nThe Edit dialog also holds the connecting rooms and advanced notes of the room; each action is saved on its own. Only rooms without references can be deleted; otherwise set the room to Inactive.",
+    "helpBody": "View, search, add and edit the rooms of the hotel you are working in. Every room belongs to a zone, a floor and a room type; Order decides the order rooms are listed in.\nSearch by code, zone, floor, room type or status right in the column header; double-click a row to edit it. Use «Create by range» or «Import Excel» to build many rooms at once; «Export Excel» downloads the list for the current filter.\nSelect rows on the page to change the room type, assign an advanced note or set them inactive. A room with a guest in house cannot change type or be deactivated; for a room with upcoming bookings you are reminded to reassign them — the dialog shows each room.\nThe Edit dialog also holds the connecting rooms and advanced notes of the room; each action is saved on its own. Only rooms without references can be deleted; otherwise set the room to Inactive.",
     "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (rooms of the previous hotel are not saved, deleted or processed in bulk)."
   }
 }

@@ -100,7 +100,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
 
         item.Verdict.Should().Be(ERoomGateVerdict.Warning);
         item.Message.Should().Be(
-            $"Phòng 102 có đơn BK-M từ {Day(D.AddDays(1))} đến {Day(D.AddDays(6))} trùng khoảng xét; Phòng 102 có đơn BK-Z từ {Day(D.AddDays(10))} đến {Day(D.AddDays(11))} trùng khoảng xét",
+            $"Phòng 102 có đơn BK-M từ {Day(D.AddDays(1))} đến {Day(D.AddDays(6))}; Phòng 102 có đơn BK-Z từ {Day(D.AddDays(10))} đến {Day(D.AddDays(11))}",
             "hai phòng của đơn của CÙNG đơn BK-M trên cùng phòng gộp MỘT dòng (ngày nhận nhỏ nhất → ngày trả lớn nhất)");
     }
 
@@ -121,7 +121,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
 
         var item = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101);
 
-        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Warning, $"Phòng 101 có đơn BK-H từ {Day(D.AddDays(2))} đến {Day(D.AddDays(2))} trùng khoảng xét"));
+        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Warning, $"Phòng 101 có đơn BK-H từ {Day(D.AddDays(2))} đến {Day(D.AddDays(2))}"));
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
 
         var item = (await Gate().CheckAsync([_rig.Room101], ERoomChangeKind.Deactivate)).For(_rig.Room101);
 
-        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Warning, $"Phòng 101 có đơn BK-W từ {Day(D.AddDays(2))} đến {Day(D.AddDays(3))} trùng khoảng xét"), "không thiếu tồn ⇒ cảnh báo từng phòng như trước");
+        (item.Verdict, item.Message).Should().Be((ERoomGateVerdict.Warning, $"Phòng 101 có đơn BK-W từ {Day(D.AddDays(2))} đến {Day(D.AddDays(3))}"), "không thiếu tồn ⇒ cảnh báo từng phòng như trước");
     }
 
     [Fact]
