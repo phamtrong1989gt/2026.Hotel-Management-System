@@ -23,7 +23,7 @@ export interface ReceiptTotalRow { key: string; label: string; amount: string; s
 
 /** Toàn bộ nội dung khung xem trước, dựng một lần cho mỗi thân phiếu (và mỗi lần đổi ngôn ngữ). */
 export interface ReceiptPreview {
-  info: ReceiptInfoRow[]; services: ReceiptRow[]; showDiscount: boolean; payments: ReceiptRow[]; refundColumn: 'refund' | 'refundOrVoid' | null; totals: ReceiptTotalRow[]; taxNote: string | null;
+  subtitle: string; info: ReceiptInfoRow[]; services: ReceiptRow[]; showDiscount: boolean; payments: ReceiptRow[]; refundColumn: 'refund' | 'refundOrVoid' | null; totals: ReceiptTotalRow[]; taxNote: string | null;
 }
 
 /** Dòng tổng của trang in ngay trong bảng dịch vụ (phần còn lại nằm ở bảng thanh toán) khi phiếu có nhiều trang. */
@@ -36,17 +36,21 @@ function moment(value: string | null | undefined): string {
   return text === '—' ? text : text.slice(0, 16);
 }
 
+/** «giờ nhận – giờ trả»; sổ quỹ chung không có cả hai ⇒ MỘT gạch. */
+function stay(checkIn: string | null | undefined, checkOut: string | null | undefined): string {
+  return !checkIn && !checkOut ? '—' : `${moment(checkIn)} – ${moment(checkOut)}`;
+}
+
 /** Dựng một hàng, ô không khai thì để trống. */
 function row(id: string, kind: ReceiptRowKind, cells: Partial<ReceiptRow>): ReceiptRow {
   return { date: '', name: '', quantity: '', price: '', discount: '', total: '', refund: '', ...cells, id, kind };
 }
 
-/** Sáu dòng cố định, rồi người đặt (khi khác khách hàng), trang (khi in một phần) và thông tin khách đã nhập của từng trang (R-08-07-6, R-08-07-7). */
+/** Bốn mục cố định, rồi người đặt (khi khác khách hàng), trang (khi in một phần) và thông tin khách đã nhập của từng trang (R-08-07-6, R-08-07-7). */
 export function receiptInfo(body: FolioReceiptBodyDTO, t: ReceiptTranslate): ReceiptInfoRow[] {
   const room = body.roomCode || t(body.folioKey === 0 ? 'folio.receipt.roomShared' : 'folio.receipt.roomUnassigned');
   const lines: [string, string][] = [
-    ['customer', body.customerName], ['booking', body.bookingReference], ['room', room], ['printedAt', moment(body.printedAt)],
-    ['checkIn', moment(body.checkInTime)], ['checkOut', moment(body.checkOutTime)],
+    ['customer', body.customerName], ['booking', body.bookingReference], ['room', room], ['stay', stay(body.checkInTime, body.checkOutTime)],
   ];
   if (body.ordererFullName !== body.customerName) lines.push(['orderer', body.ordererFullName]);
   if (body.isPartial && body.page) lines.push(['page', String(body.page)]);
@@ -118,6 +122,7 @@ export function receiptTotals(totals: readonly FolioReceiptTotalDTO[], t: Receip
 export function receiptPreview(body: FolioReceiptBodyDTO, t: ReceiptTranslate): ReceiptPreview {
   const refunds = body.sections.flatMap((s) => s.payments).filter((x) => x.refundAmount !== null && x.refundAmount !== undefined);
   return {
+    subtitle: `${body.disclaimer} · ${t('folio.receipt.printedAt', { time: moment(body.printedAt) })}`,
     info: receiptInfo(body, t),
     services: serviceRows(body, t),
     showDiscount: body.sections.some((s) => s.lines.some((x) => x.totalDiscount > 0)),

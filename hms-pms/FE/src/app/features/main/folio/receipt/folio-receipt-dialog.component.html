@@ -28,7 +28,7 @@
               <header class="g-text--center">
                 <p class="g-m-0 g-text--strong">{{ body.hotelName }}</p>
                 <h2 class="g-h5 g-m-0">{{ body.title }}</h2>
-                <p class="g-text--muted g-m-0">{{ body.disclaimer }}</p>
+                <p class="g-text--muted g-m-0">{{ preview?.subtitle ?? body.disclaimer }}</p>
               </header>
               @if (body.isEmpty) {
                 <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ body.emptyMessage || ('folio.receipt.empty' | translate) }}</span></div>

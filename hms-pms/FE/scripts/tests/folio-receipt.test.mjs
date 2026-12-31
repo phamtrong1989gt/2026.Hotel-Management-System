@@ -44,15 +44,19 @@ const body = (over = {}) => ({
 });
 
 // ── (1) hàm thuần ─────────────────────────────────────────────────────────
-test('Đầu phiếu: sáu dòng cố định theo thứ tự bản in, giờ không có giây, trống ⇒ «—»; không «Folio», không «Tất cả trang»', () => {
+test('Đầu phiếu: bốn mục cố định theo thứ tự bản in, giờ không có giây, trống ⇒ «—»; không «Folio», không «Tất cả trang»', () => {
   const info = r.receiptInfo(body(), vi);
   assert.deepEqual(info.map((x) => [x.label, x.value]), [
-    ['Khách hàng', 'Nguyễn An'], ['Mã đặt phòng', 'BK-1'], ['Phòng', '103'], ['In lúc', '23/12/2026 09:30'], ['Nhận phòng', '22/12/2026 14:05'], ['Trả phòng', '—']]);
+    ['Khách hàng', 'Nguyễn An'], ['Mã đặt phòng', 'BK-1'], ['Phòng', '103'], ['Nhận phòng – Trả phòng', '22/12/2026 14:05 – —']]);
+  const stay = (over) => r.receiptInfo(body(over), vi)[3].value;
+  assert.equal(stay({ checkOutTime: '2026-12-24T12:00:30' }), '22/12/2026 14:05 – 24/12/2026 12:00');
+  assert.equal(stay({ checkInTime: null }), '—', 'sổ quỹ chung không có giờ phòng ⇒ một gạch, không «— – —»');
+  assert.equal(r.receiptPreview(body(), vi).subtitle, 'x · In lúc 23/12/2026 09:30', 'giờ in nằm ở dòng phụ dưới tên phiếu');
   assert.equal(/Folio|Tất cả trang/.test(JSON.stringify(r.receiptPreview(body(), vi))), false);
 });
 
 test('Đầu phiếu: phòng chung / chưa xếp phòng; người đặt chỉ khi khác khách hàng; trang chỉ khi in một phần', () => {
-  const rows = (over) => r.receiptInfo(body(over), vi).slice(6).map((x) => [x.label, x.value]);
+  const rows = (over) => r.receiptInfo(body(over), vi).slice(4).map((x) => [x.label, x.value]);
   const room = (over) => r.receiptInfo(body(over), vi)[2].value;
   assert.equal(room({ roomCode: null, folioKey: 0 }), 'Chung cho cả đơn');
   assert.equal(room({ roomCode: null, folioKey: 10 }), 'Chưa xếp phòng');
@@ -62,7 +66,7 @@ test('Đầu phiếu: phòng chung / chưa xếp phòng; người đặt chỉ k
 
 test('Thông tin khách: chỉ dòng CÓ chữ; in một trang bỏ tên người nhận (đã là «Khách hàng»), in nhiều trang ghi rõ của trang nào', () => {
   const info = { receiverName: ' Công ty Alpha ', receiverTaxCode: '0301', receiverPhone: '  ', note: 'n' };
-  const tail = (sections) => r.receiptInfo(body({ sections }), vi).slice(6).map((x) => `${x.label}: ${x.value}`);
+  const tail = (sections) => r.receiptInfo(body({ sections }), vi).slice(4).map((x) => `${x.label}: ${x.value}`);
   assert.deepEqual(tail([section(1, { info })]), ['Mã số thuế: 0301', 'Ghi chú: n']);
   assert.deepEqual(tail([section(1, { info }), section(2)]), ['Tên người nhận (trang 1): Công ty Alpha', 'Mã số thuế (trang 1): 0301', 'Ghi chú (trang 1): n']);
   assert.deepEqual(r.receiptGuestLines(null, true), []);
@@ -124,10 +128,11 @@ test('Mọi mã dòng tổng của BE có nhãn vi + en; nhãn vi đúng chữ c
 test('Chữ của khung xem trước có đúng trong mã dựng bản in (nhãn đầu phiếu, tên bảng, tên cột, câu báo trống, câu phí / thuế)', () => {
   const cs = readFileSync(join(BE, 'PmsReportDocuments.Receipt.cs'), 'utf8');
   const v = json('vi').receipt;
-  const texts = [v.customer, v.booking, v.room, v.printedAt, v.checkIn, v.checkOut, v.orderer, v.page, v.roomShared, v.roomUnassigned, v.services, v.payments, v.noService, v.noPayment, v.signGuest, v.signCashier, ...Object.values(v.col)];
+  const texts = [v.customer, v.booking, v.room, v.stay, v.orderer, v.page, v.roomShared, v.roomUnassigned, v.services, v.payments, v.noService, v.noPayment, v.signGuest, v.signCashier, ...Object.values(v.col)];
   for (const text of texts) assert.ok(cs.includes(`"${text}"`), `bản in không có «${text}»`);
   for (const key of ['receiverName', 'receiverAddress', 'receiverTaxCode', 'receiverPhone', 'receiverEmail', 'note']) assert.ok(cs.includes(`("${json('vi')[key]}", `), `bản in không có «${json('vi')[key]}»`);
   for (const text of Object.values(v.taxNote)) assert.ok(cs.includes(text.replace('{{fee}}', '{Money(fee)}').replace('{{tax}}', '{Money(tax)}')), `bản in không có «${text}»`);
+  assert.ok(cs.includes(`Subtitle = $"{body.Disclaimer} · ${v.printedAt.replace('{{time}}', '{Moment(body.PrintedAt)}')}"`), 'dòng phụ hai bên phải cùng chữ');
   assert.ok(cs.includes(`$"${v.pageHead.replace('{{page}}', '{section.Page}')}"`));
   assert.ok(cs.includes(' (trang {section.Page})') && v.ofPage === '{{label}} (trang {{page}})');
 });
@@ -152,6 +157,7 @@ test('Hộp: khung xem trước dựng ngay khi có thân phiếu và dựng l�
 test('Hộp: hai bảng lõi dùng cột + hàng của khung xem trước, phần tổng đủ dòng; không tô đỏ số âm, không «Tổng nhóm»', () => {
   const html = code(raw('receipt', 'folio-receipt-dialog.component.html'));
   assert.match(html, /<ct-info \[options\]="p\.info"/);
+  assert.match(html, /\{\{ preview\?\.subtitle \?\? body\.disclaimer \}\}/, 'dòng phụ có giờ in; phiếu trống chỉ còn câu «không có giá trị hoá đơn»');
   assert.match(html, /\[columns\]="serviceColumns" \[rows\]="p\.services" \[trackBy\]="trackRow"/);
   assert.match(html, /\[columns\]="paymentColumns" \[rows\]="p\.payments" \[trackBy\]="trackRow"/);
   assert.match(html, /@for \(line of p\.totals; track line\.key\)/);

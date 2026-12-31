@@ -18,7 +18,7 @@ public static partial class PmsReportDocuments
         // Đầu trang ở đây chỉ là DỰ PHÒNG (tên khách sạn từ thân phiếu) cho bản dựng thuần / test; bản in thật do PmsReportPrinter thay bằng đầu trang của khách sạn đang chọn (A-226).
         return new ReportDocument(HotelHeader(body.HotelName, null, null, null), body.Title)
         {
-            Subtitle = body.Disclaimer,
+            Subtitle = $"{body.Disclaimer} · In lúc {Moment(body.PrintedAt)}",
             FontSize = 9,
             Info = ReceiptInfo(body),
             Tables = [ReceiptServices(body), ReceiptPayments(body)],
@@ -28,7 +28,10 @@ public static partial class PmsReportDocuments
         };
     }
 
-    /// <summary>Sáu dòng cố định (R-08-07-6), rồi các dòng chỉ in khi có: người đặt khác khách hàng, trang (khi in một phần), thông tin khách của từng trang (R-08-07-7).</summary>
+    /// <summary>
+    /// Bốn mục cố định (R-08-07-6), rồi các mục chỉ in khi có: người đặt khác khách hàng, trang (khi in một phần), thông tin khách của từng trang (R-08-07-7).
+    /// Khung này xếp hai mục một hàng và mỗi hàng chiếm chỗ của hơn hai dòng bảng: thêm mục là bill ngắn lại sang trang hai chỉ có ô ký (dev 2026-12-31 «cho gọn một trang»), nên giờ in nằm ở dòng phụ dưới tên phiếu.
+    /// </summary>
     private static List<ReportInfo> ReceiptInfo(FolioReceiptBodyDTO body)
     {
         var info = new List<ReportInfo>
@@ -36,9 +39,7 @@ public static partial class PmsReportDocuments
             new("Khách hàng", body.CustomerName),
             new("Mã đặt phòng", body.BookingReference),
             new("Phòng", body.RoomCode ?? (body.FolioKey == 0 ? "Chung cho cả đơn" : "Chưa xếp phòng")),
-            new("In lúc", Moment(body.PrintedAt)),
-            new("Nhận phòng", Moment(body.CheckInTime)),
-            new("Trả phòng", Moment(body.CheckOutTime)),
+            new("Nhận phòng – Trả phòng", Stay(body.CheckInTime, body.CheckOutTime)),
         };
         if (!string.Equals(body.OrdererFullName, body.CustomerName, StringComparison.Ordinal))
             info.Add(new("Người đặt", body.OrdererFullName));
@@ -140,6 +141,9 @@ public static partial class PmsReportDocuments
 
     /// <summary>Số lượng giữ tối đa 3 số lẻ.</summary>
     private static string Count(decimal value) => ReportValueText.Of(value, "#,0.###");
+
+    /// <summary>«giờ nhận – giờ trả»; sổ quỹ chung không có cả hai ⇒ MỘT gạch.</summary>
+    private static string Stay(DateTime? checkIn, DateTime? checkOut) => checkIn is null && checkOut is null ? "—" : $"{Moment(checkIn)} – {Moment(checkOut)}";
 
     /// <summary>Ngày giờ «dd/MM/yyyy HH:mm»; trống ⇒ gạch.</summary>
     private static string Moment(DateTime? value) => value is { } moment ? ReportValueText.Of(moment, "dd/MM/yyyy HH:mm") : "—";

@@ -70,7 +70,7 @@ public sealed class PmsReportPrintSlotsTests
         var document = PmsReportDocuments.Receipt(PmsReportPrintSlots.SampleReceipt());
 
         ReportPdfFields.AssertWellFormed(document);
-        document.Info.Select(x => x.Label).Should().Equal(["Khách hàng", "Mã đặt phòng", "Phòng", "In lúc", "Nhận phòng", "Trả phòng"]);
+        document.Info.Select(x => x.Label).Should().Equal(["Khách hàng", "Mã đặt phòng", "Phòng", "Nhận phòng – Trả phòng"]);
         document.Tables.Select(x => x.Title).Should().Equal(["Dịch vụ đã sử dụng", "Thanh toán"]);
         document.Tables[0].Columns.Select(x => x.Title).Should().Equal(["Ngày", "Dịch vụ", "SL", "Đơn giá", "Chiết khấu", "Thành tiền"]);
         document.Tables[1].Columns.Select(x => x.Title).Should().Equal(["Ngày", "Hình thức thanh toán", "Số tiền"]);

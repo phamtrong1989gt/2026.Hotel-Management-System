@@ -11,6 +11,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] **CHẶN** Điều chỉnh giảm dịch vụ đã thu + hoàn tiền ⇒ mọi bill 0 nhưng phòng bị báo «thu thừa», không trả được phòng (dòng hoàn không đính phòng) · FIX · BE ⟶ ĐÓNG 2026-12-12 (#76 c): dòng cân mang phòng của dòng được điều chỉnh, nhiều phòng thì tách theo phòng.
 - [x] Phiếu thanh toán: đảo khoản thu làm «Đã thanh toán» sai dấu, phiếu không cộng khớp (in −4.500.000, đúng −5.500.000; `FolioRules.Dot2.cs` Math.Abs) · FIX · BE ⟶ ĐÓNG 2026-12-12 (#76 d): cộng có dấu.
 - [x] Hai yêu cầu giống hệt gửi cùng lúc: một cái báo «Thao tác không thành công» dù giao dịch đã ghi (kiểm trùng trước khi lấy khoá) · FIX · BE ⟶ ĐÓNG 2026-12-12 (#76 e): kiểm lại sau khi lấy khoá, trả kết quả của lần đầu.
+- [ ] Phiếu thanh toán của bill có thông tin công ty (địa chỉ, mã số thuế, điện thoại, email) vẫn sang trang hai: đo 2026-12-31 có «Người đặt» + bốn dòng đó thì một trang chỉ còn chứa 4 dòng dịch vụ + thanh toán. Muốn gọn hơn phải sửa mẫu chung `chung-tu` ở LÕI: nhãn và giá trị cùng một dòng trong khung thông tin (mỗi hàng hai mục đang 13,5 mm), khối ký 32 mm · CORE
 - [ ] Giảm giá toàn đơn không trần (đúng R-08-02-43e): gõ thừa số thì bill âm và hoàn được tiền mặt — dev cân nhắc có đặt trần không · SPEC · BE
 - [ ] Dịch vụ giảm giá đang cấu hình tắt IsNET ⇒ «Giảm theo %» luôn bị từ chối (kiểm dữ liệu khởi tạo) · DATA
 

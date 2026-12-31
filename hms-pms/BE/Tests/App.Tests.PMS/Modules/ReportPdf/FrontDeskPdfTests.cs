@@ -59,7 +59,7 @@ public sealed class FrontDeskPdfTests
         controller.Response.Headers.CacheControl.ToString().Should().Be("no-store");
         ReportPdfFields.AssertWellFormed(_built!);
         _built!.Title.Should().Be("PHIẾU THANH TOÁN");
-        _built.Subtitle.Should().Be("Phiếu này không có giá trị hoá đơn");
+        _built.Subtitle.Should().MatchRegex(@"^Phiếu này không có giá trị hoá đơn · In lúc \d{2}/\d{2}/\d{4} \d{2}:\d{2}$", "giờ in nằm ở dòng phụ");
         _built.Totals.Select(x => x.Label).Should().Equal(["Tiền dịch vụ", "Phải thanh toán", "Còn phải trả"]);
         _built.Totals[^1].Value.Should().Be("1.155.000");
         _built.Tables[0].Rows.Where(x => !x.Bold).Select(x => x.Cells.Last()).Should().Contain("1.155.000");

@@ -19,8 +19,11 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public static partial class PmsReportPrintSlots
 {
-    /// <summary>Mã mẫu «Phiếu thanh toán Folio». Đổi từ <c>phieu-thanh-toan</c> khi phiếu đổi hẳn bảng và dòng tổng (2026-12-28): bản riêng thiết kế trên phiếu cũ gắn số theo vị trí nên không được dùng cho phiếu mới.</summary>
-    public const string ReceiptTemplate = "phieu-thanh-toan-khach";
+    /// <summary>
+    /// Mã mẫu «Phiếu thanh toán Folio». Bản riêng của khách sạn gắn số theo VỊ TRÍ nên phiếu đổi hình thì mẫu phải mang mã mới, bản riêng thiết kế trên hình cũ không được dùng cho phiếu mới:
+    /// <c>phieu-thanh-toan</c> → <c>phieu-thanh-toan-khach</c> (2026-12-28, đổi bảng và dòng tổng) → mã này (2026-12-31, khung thông tin từ sáu còn bốn mục).
+    /// </summary>
+    public const string ReceiptTemplate = "phieu-thanh-toan-khach-gon";
 
     /// <summary>Mã vị trí in của nút «Phiếu thanh toán» ở hộp Folio (<c>FolioController.ReceiptPdf</c>).</summary>
     public const string ReceiptSlot = "folio-phieu-thanh-toan";

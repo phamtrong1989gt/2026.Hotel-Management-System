@@ -104,11 +104,44 @@ public sealed class FolioReceiptDocumentTests
         var document = PmsReportDocuments.Receipt(TwoPages());
 
         document.Info.Select(x => $"{x.Label}: {x.Value}").Should().Equal(
-            "Khách hàng: Nguyễn Văn An", "Mã đặt phòng: BK-1", "Phòng: 103", "In lúc: 22/12/2026 11:00", "Nhận phòng: 20/12/2026 14:00", "Trả phòng: 22/12/2026 12:00", "Người đặt: Trần Thị Bình",
+            "Khách hàng: Nguyễn Văn An", "Mã đặt phòng: BK-1", "Phòng: 103", "Nhận phòng – Trả phòng: 20/12/2026 14:00 – 22/12/2026 12:00", "Người đặt: Trần Thị Bình",
             "Tên người nhận (trang 2): Công ty Sao Mai", "Địa chỉ (trang 2): 1 Lê Lợi", "Mã số thuế (trang 2): 0101234567");
+        document.Subtitle.Should().Be("Phiếu này không phải hoá đơn GTGT · In lúc 22/12/2026 11:00");
         document.Notes.Should().Equal("Thành tiền đã gồm phí phục vụ 47.619 và thuế 95.238.");
         document.Totals.Select(x => (x.Label, x.Value, x.Bold)).Should().Equal(("Phải thanh toán", "940.000", true), ("Khách đã trả", "760.000", false), ("Còn phải trả", "210.000", true));
         document.Signatures.Should().Equal("Khách hàng", "Thu ngân");
+    }
+
+    [Theory]
+    [InlineData(true, true, "20/12/2026 14:00 – 22/12/2026 12:00")]
+    [InlineData(true, false, "20/12/2026 14:00 – —")]
+    [InlineData(false, false, "—")]   // sổ quỹ chung không có giờ phòng
+    public void NhanTraPhong_MotO_TrongCaHaiThiMotGach(bool hasIn, bool hasOut, string expected)
+    {
+        var body = TwoPages();
+        if (!hasIn) body.CheckInTime = null;
+        if (!hasOut) body.CheckOutTime = null;
+
+        PmsReportDocuments.Receipt(body).Info[3].Should().Be(new ReportInfo("Nhận phòng – Trả phòng", expected));
+    }
+
+    /// <summary>
+    /// Dev 2026-12-31 «cho gọn một trang»: phiếu 4 dòng dịch vụ + 3 dòng thanh toán từng sang trang hai chỉ có ô ký. Dịch vụ dựng PDF không chạy trong bài kiểm nên canh phần làm phiếu dài ra: khung thông tin của phiếu
+    /// thường không quá hai hàng (thêm «Người đặt» là ba), mỗi hàng hai mục; chữ bảng cỡ 9.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void PhieuThuong_KhungThongTinKhongDaiThem(bool orderer, int rows)
+    {
+        var body = PmsReportPrintSlots.SampleReceipt();
+        if (orderer) body.OrdererFullName = "Trần Thị Bình";
+
+        var document = PmsReportDocuments.Receipt(body);
+
+        ((document.Info.Count + 1) / 2).Should().Be(rows);
+        document.FontSize.Should().Be(9);
+        document.Notes.Count.Should().BeLessThanOrEqualTo(1);
     }
 
     [Theory]
@@ -134,6 +167,6 @@ public sealed class FolioReceiptDocumentTests
 
         Text(document.Tables[0]).Should().Equal("21/12/2026 | Giặt là | 0,5 | 80.000 | 40.000");
         Text(document.Tables[1]).Should().Equal("21/12/2026 | Chuyển khoản | 60.000");
-        document.Info.Skip(6).Select(x => $"{x.Label}: {x.Value}").Should().Equal("Trang: 2", "Địa chỉ: 1 Lê Lợi", "Mã số thuế: 0101234567");
+        document.Info.Skip(4).Select(x => $"{x.Label}: {x.Value}").Should().Equal("Trang: 2", "Địa chỉ: 1 Lê Lợi", "Mã số thuế: 0101234567");
     }
 }
