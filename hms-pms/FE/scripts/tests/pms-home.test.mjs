@@ -1,7 +1,7 @@
 // =============================================================================
 // pms-home.test.mjs — Bàn làm việc PMS theo hình thức SSO + đổi vai trò bản mới (dev 2026-12-17):
 //   (1) nút đổi vai trò chỉ hiện khi còn cặp (đơn vị, vai trò) khác; (2) route trang đầu trỏ đúng component;
-//   (3) không còn «Dùng gần đây» / «Phần mềm của tôi»; (4) thanh trên 4 cụm, «Phần mềm ▾» không cắt tên;
+//   (3) không còn «Dùng gần đây» / «Phần mềm của tôi»; (4) thanh trên 4 cụm, nút «Phần mềm» không cắt tên;
 //   (5) các bản TẠM đè lên lõi còn khớp với lõi — lõi đổi tên thành viên / thêm lớp thì bài này đỏ để gỡ bản tạm.
 //   Chạy: `node --test scripts/tests/pms-home.test.mjs`.
 // =============================================================================
@@ -45,11 +45,31 @@ test('trang đầu là Bàn làm việc PMS, không còn «Dùng gần đây» /
   assert.match(read('shared', 'home', 'pms-home.component.ts'), /dialog\.open\(WorkplaceDialogComponent/);
 });
 
-test('thanh trên 4 cụm như SSO; «Phần mềm ▾» nằm ở cụm nơi làm việc', () => {
+test('thanh trên 4 cụm như SSO; nút «Phần mềm» nằm ở cụm nơi làm việc', () => {
   const html = read('pages.component.html');
   assert.equal(html.match(/class="tb__group[ "]/g).length, 4);
   assert.match(html, /<div class="tb__group">\s*<app-applications [^>]*><\/app-applications>\s*<app-pms-software-menu \/>/);
   assert.match(readFileSync(join(APP, '..', 'styles.scss'), 'utf8'), /@import "platform\/theme\/styles\/topbar";/);
+});
+
+test('nút «Phần mềm» chỉ biểu tượng như lõi: cùng thẻ mở menu, tên chức năng ở chú thích', () => {
+  const button = (source) => source.match(/<g-button[\s\S]*?\/>/)?.[0].replace(/\s+/g, ' ');
+  const own = read('shared', 'workplace', 'software-menu.component.ts');
+  assert.ok(button(own), 'nút là g-button');
+  assert.equal(button(own), button(core('modules', 'sso-client', 'linked-apps', 'linked-apps-menu.component.ts')));
+  assert.match(own, /imports: \[[^\]]*MatTooltipModule[^\]]*GButtonComponent/);
+  assert.doesNotMatch(own + read('shared', 'workplace', 'software-menu.component.scss'), /sla-menu/);
+});
+
+test('menu đổi màu có công tắc «Phẳng | Nổi» của lõi, và có nạp kiểu «Nổi»', () => {
+  const menu = read('pages.component.html').match(/<mat-menu #themeMenu[\s\S]*?<\/mat-menu>/)?.[0] ?? '';
+  assert.match(menu, /<\/div>\s*<app-look-toggle \/>/, 'đặt dưới các ô màu');
+  assert.match(read('pages.component.ts'), /imports: \[[\s\S]*?\bLookToggleComponent,[\s\S]*?\],\n  providers/);
+  assert.match(readFileSync(join(APP, '..', 'styles.scss'), 'utf8'), /^@import "platform\/theme\/styles\/look-raised";/m);
+  for (const lang of ['vi', 'en']) {
+    const { look } = JSON.parse(core('platform', 'i18n', `${lang}.json`));
+    for (const key of ['title', 'flat', 'raised']) assert.ok(look?.[key], `look.${key} (${lang})`);
+  }
 });
 
 test('bản TẠM: nút ⇄ mở «Nơi làm việc»; mục phần mềm cao theo nội dung', () => {

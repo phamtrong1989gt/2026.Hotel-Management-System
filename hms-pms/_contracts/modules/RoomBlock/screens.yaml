@@ -26,8 +26,8 @@ screens:
     filterRow: true
     uses: [SearchPaged, Count, Export]
     columns:
-      - { field: type, cell: category, key: roomBlockTypes, find: select, width: 150 }
-      - { field: state, cell: category, key: roomBlockStates, find: select, width: 170 }
+      - { field: type, cell: category, key: roomBlockTypes, find: select }   # độ rộng do lõi tính (UL27)
+      - { field: state, cell: category, key: roomBlockStates, find: select }   # độ rộng do lõi tính (UL27)
       - { field: reason, cell: text, width: 260 }
       - { field: startDate, cell: date, width: 130 }
       - { field: plannedEndDate, cell: date, width: 150 }

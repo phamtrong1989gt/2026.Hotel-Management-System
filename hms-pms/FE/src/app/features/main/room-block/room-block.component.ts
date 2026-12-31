@@ -45,9 +45,8 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
   // Khoá SẮP chỉ cho cột mà máy chủ cho sắp (model.yaml search.sortableFields: Id · Type · StartDate · PlannedEndDate · ActualEndDate · CreatedDate): Lý do / Trạng thái / Người tạo `sortable: false`.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('type', { width: '140px', cell: cellCategory('roomBlockTypes', { pill: true, icons: { '0': 'build', '1': 'event_busy' } }), find: findSelect('roomBlockTypes', { multi: false }) }),
+    col('type', { cell: cellCategory('roomBlockTypes', { pill: true, icons: { '0': 'build', '1': 'event_busy' } }), find: findSelect('roomBlockTypes', { multi: false }) }),
     col('stateKind', {
-      width: '150px',
       sortable: false,
       // GAP khung (báo `_pending`): `cellCategory` chỉ tra nhãn theo GIÁ TRỊ ô nên không vẽ được «Quá hạn dự kiến» (nhãn dẫn ra từ `isOverdue` của dòng, R-02-06-23) ⇒ `cellPill` trên trường dẫn ra `stateKind`.
       // Luật PILL-01 (check:cells): chữ trong cellPill vẽ NGUYÊN VĂN, KHÔNG được là khoá i18n ⇒ chữ Việt nguyên văn (cùng nhãn do BE trả cho Loại / Trạng thái qua [CategoryEnum] — cũng chỉ có tiếng Việt).

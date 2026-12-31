@@ -52,7 +52,7 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
       cell: cellText(undefined, { suffixText: { field: 'triggerCodeText', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
-    col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     col('subject', { hidden: true, cell: cellText(), find: findText() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),   // D13: Ngày tạo / Ngày sửa ẩn mặc định
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // UI-14-01-4: ≤ 8 cột hiện mặc định

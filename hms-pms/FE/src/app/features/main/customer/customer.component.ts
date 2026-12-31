@@ -76,7 +76,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
     col('nationalityId', { width: '118px', cell: cellCategory(CUSTOMER_CATEGORY.nationality), find: findSelect(CUSTOMER_CATEGORY.nationality, { multi: true }) }),
     // Hạng khách theo khách sạn (A-97): ô lưới hiện `guestClassName` (`#cellTpl`), ô lọc chọn từ `guestClassOptions` (`#findTpl`) — không đọc categoryData.
     col('guestClassId', { width: '112px', cell: cellText(), find: findNumber() }),
-    col('identificationType', { width: '150px', hidden: true, sortable: false, cell: cellCategory(CUSTOMER_CATEGORY.identificationType, { pill: true, icons: CUSTOMER_ID_TYPE_ICONS }) }),
+    col('identificationType', { hidden: true, sortable: false, cell: cellCategory(CUSTOMER_CATEGORY.identificationType, { pill: true, icons: CUSTOMER_ID_TYPE_ICONS }) }),
     col('sex', { width: '110px', hidden: true, cell: cellCategory(CUSTOMER_CATEGORY.sex), find: findSelect(CUSTOMER_CATEGORY.sex) }),
     col('birthday', { width: '120px', hidden: true, cell: cellDate() }),
     col('careStaffName', { width: '180px', hidden: true, sortable: false, cell: cellText(), find: findSelectApi(CUSTOMER_CARE_STAFF_FILTER_API, { param: 'careStaffId', label: 'displayName' }) }),

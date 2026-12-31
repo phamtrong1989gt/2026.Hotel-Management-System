@@ -52,7 +52,7 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
       cell: cellBoolPillPreset('inUse', 'success', 'muted'),   // «Sử dụng / Ngừng sử dụng» (dev 2026-12-24 chốt review UX D13) — nhãn dịch qua base.pill.*
       find: { type: 'status', trueLabel: 'base.pill.inUse', falseLabel: 'base.pill.notInUse' },   // ô lọc cờ của lõi, nhãn «Sử dụng / Ngừng sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
     }),
-    col('channel', { width: '120px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     // Mẫu: «Mã — Tên» + nhãn cam «ngừng hoạt động» khi mẫu tắt (R-14-02-6). Ô lọc chữ gửi `templateText` (máy chủ tìm theo Mã / Tên mẫu) — lessons #23.
     col('templateId', {
       field: 'templateText',

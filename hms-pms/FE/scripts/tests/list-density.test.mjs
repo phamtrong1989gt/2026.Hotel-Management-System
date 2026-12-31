@@ -15,6 +15,7 @@ const WIDTH_EXCEPTIONS = {
   'channel-sync/history/channel-sync-log': [1240, 'hộp dialog-2xl chỉ đọc: ba ô lọc chọn (việc, người chạy, kết quả) phải đọc được chữ đang chọn'],
   'declaration/parts/declaration-police-box': [1600, 'hộp xem trước tệp nộp công an: đúng đủ cột của tệp'],
   'stock/movement/stock-movement': [1288, 'dev chốt mỗi bản ghi một dòng + cuộn ngang (stock decisions #36); ô «Người ghi» là chỗ duy nhất thấy giờ ghi'],
+  'room/room': [1084, 'cột «Buồng phòng» để lõi tự tính (đo thật 144px, ước 150); bảng vẫn vừa khung 1366, không cuộn ngang'],
   'customer/customer': [1096, 'cột nút thật 82px (ước 100) + họ tên / email nhận phần dư — xem customer.wiring'],
 };
 /** Cột «Trạng thái» của từng màn (khoá cột). */

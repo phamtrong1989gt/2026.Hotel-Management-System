@@ -29,7 +29,7 @@ screens:
       - { field: floorName, cell: text, find: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: floorId, width: 120 }                      # FE dựng lại kèm ?zoneId=…&activeOnly=false khi lưới lọc đúng MỘT khu vực (decisions #21)   # review UX 2026-12-24 S7: ô lọc NẠP SẴN danh sách (chạm trần 20 dòng thì FE đổi sang gõ-tìm select-api); Tầng lọc theo Khu vực đã chọn
       - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/Room/SearchRoomTypes?activeOnly=false, filterParam: roomTypeId, width: 150 }   # review UX 2026-12-24 S7: ô lọc NẠP SẴN danh sách (chạm trần 20 dòng thì FE đổi sang gõ-tìm select-api); Tầng lọc theo Khu vực đã chọn
       - { field: order, cell: text, width: 100, hidden: true }
-      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, width: 140 }
+      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses }   # độ rộng do lõi tính (UL27)
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [zoneId, floorId, roomTypeId, code, status]

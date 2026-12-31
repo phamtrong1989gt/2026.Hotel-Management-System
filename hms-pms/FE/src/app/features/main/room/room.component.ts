@@ -69,7 +69,7 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
     col('floorName', { width: '120px', sortable: false, cell: cellText(), find: this.floorFindSelect() }),
     col('roomTypeName', { width: '150px', sortable: false, cell: cellText(), find: this.roomTypeFindSelect() }),
     col('order', { hidden: true, width: '100px', cell: cellText() }),                                                          // R-02-05-8 · chỉ để sắp, KHÔNG ô tìm (screens.yaml: không `find`)
-    col('housekeepingStatus', { width: '140px', sortable: false, cell: cellCategory('housekeepingStatuses', { pill: true, icons: ROOM_HOUSEKEEPING_ICONS }) }),   // R-02-05-7 · MOD-05 ghi; chỉ hiện
+    col('housekeepingStatus', { sortable: false, cell: cellCategory('housekeepingStatuses', { pill: true, icons: ROOM_HOUSEKEEPING_ICONS }) }),   // R-02-05-7 · MOD-05 ghi; chỉ hiện
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),   // D13: ẩn mặc định ⇒ 7 cột dữ liệu hiện (≤ 8)
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

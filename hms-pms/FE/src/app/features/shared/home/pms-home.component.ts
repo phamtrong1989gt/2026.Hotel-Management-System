@@ -13,7 +13,7 @@ import { delegatedUntilOf, hasOtherRole } from './pms-home.util';
 
 /**
  * Bàn làm việc của PMS — HÌNH THỨC giống Bàn làm việc của SSO (dev 2026-12-17): băng đầu một dải (vai trò · đơn vị · đi tới vùng · đổi vai trò),
- * ô chức năng nằm ngang, không «Dùng gần đây», không mục «Phần mềm của tôi» (đã có «Phần mềm ▾» ở thanh trên).
+ * ô chức năng nằm ngang, không «Dùng gần đây», không mục «Phần mềm của tôi» (đã có nút «Phần mềm» ở thanh trên).
  * KẾ THỪA trang đầu của lõi nên luật quyền, việc cần làm, phân hệ, ô tìm vẫn do lõi tính; tệp này chỉ thay template / style và thêm đổi vai trò
  * (cùng bảng «Nơi làm việc» với nút ⇄).
  * TẠM ở app: lõi đưa bản gọn của SSO vào module dùng chung thì xoá thư mục này và trỏ route về `AccountHomeComponent`.

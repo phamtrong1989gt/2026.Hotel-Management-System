@@ -13,6 +13,7 @@ import { GButtonComponent } from '@ui/button/g-button.component';
 import { SidenavComponent } from '@layout/sidenav/sidenav.component';
 import { FullScreenComponent } from '@layout/fullscreen/fullscreen.component';
 import { ApplicationsComponent } from '@layout/applications/applications.component';
+import { LookToggleComponent } from '@layout/look-toggle/look-toggle.component';
 import { UserMenuComponent } from '@layout/user-menu/user-menu.component';
 import { CommonModule } from '@angular/common';
 import { MenuService } from '@layout/menu/menu.service';
@@ -60,6 +61,7 @@ import { MyShiftStatusService } from './shared/my-shift/my-shift-status.service'
     SidenavComponent,
     FullScreenComponent,
     ApplicationsComponent,
+    LookToggleComponent,
     MaintenanceBannerComponent,
     ConfigReadinessChipComponent,
     UserMenuComponent,

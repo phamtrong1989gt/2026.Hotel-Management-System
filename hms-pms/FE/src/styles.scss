@@ -62,6 +62,8 @@
 @import "platform/theme/styles/form-groups";
 // Thanh trên chia 4 cụm + đầu thanh bên, như SSO (lõi: phần mềm tự chọn dùng).
 @import "platform/theme/styles/topbar";
+// Kiểu hiển thị «Nổi» của lõi: chỉ có hiệu lực khi người dùng chọn ở menu đổi màu (thanh trên), như SSO.
+@import "platform/theme/styles/look-raised";
 
 
 // -----------------------------------------------------------------------------

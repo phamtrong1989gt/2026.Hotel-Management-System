@@ -25,7 +25,7 @@ screens:
     uses: [SearchPaged, Count, GetContext, SearchZones, SearchFloors, SearchRoomTypes]
     columns:
       - { field: code, cell: name, sticky: true, find: text, codeLength: 10 }
-      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, find: select, width: 140 }
+      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, find: select }   # độ rộng do lõi tính (UL27)
       - { field: zoneName, cell: text, find: select, key: zoneOptions, filterParam: zoneId, width: 110 }
       - { field: floorName, cell: text, find: select, key: floorOptions, filterParam: floorId, width: 100 }
       - { field: roomTypeName, cell: text, find: select, key: roomTypeOptions, filterParam: roomTypeId, width: 120 }

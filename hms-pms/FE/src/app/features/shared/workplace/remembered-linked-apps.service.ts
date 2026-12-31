@@ -1,4 +1,4 @@
-// remembered-linked-apps.service.ts — nguồn của «Phần mềm ▾» ở thanh trên: trả NGAY danh sách đọc lần trước rồi mới trả danh sách mới (dev 2026-12-28).
+// remembered-linked-apps.service.ts — nguồn của nút «Phần mềm» ở thanh trên: trả NGAY danh sách đọc lần trước rồi mới trả danh sách mới (dev 2026-12-28).
 // Vì sao: nút chỉ hiện khi biết còn phần mềm khác, nên chờ API thì nút mọc muộn và đẩy cả cụm bên trái («Ngày HT», khách sạn) sang trái. Gọi API, đọc phản hồi vẫn của lõi.
 import { Injectable, inject } from '@angular/core';
 import { Observable, defer, filter, map, merge, shareReplay, startWith, take, takeUntil, tap } from 'rxjs';

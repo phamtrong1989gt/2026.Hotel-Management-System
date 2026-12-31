@@ -167,5 +167,5 @@ test('Tham số thông báo còn ba nhóm (Chờ gộp lô và quét gộp một
   }
   assert.match(raw('notification-template', 'notification-template.component.ts'), /field: 'triggerName', width: '380px'/);
   assert.match(raw('notification-rule', 'notification-rule.component.ts'), /field: 'triggerName', width: '380px'/);
-  for (const rel of [['notification-template', 'notification-template.component.ts'], ['notification-rule', 'notification-rule.component.ts']]) assert.match(raw(...rel), /col\('channel', \{ width: '120px'/, rel[0] + ': cột Kênh đủ chỗ cho ô lọc');
+  for (const rel of [['notification-template', 'notification-template.component.ts'], ['notification-rule', 'notification-rule.component.ts']]) assert.match(raw(...rel), /col\('channel', \{ cell: cellCategory\('notificationChannels', \{ pill: true/, rel[0] + ': cột Kênh để lõi tự tính độ rộng (đủ chỗ cho ô lọc từ bản lõi 2026-12-24)');
 });

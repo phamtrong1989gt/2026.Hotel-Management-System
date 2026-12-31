@@ -47,7 +47,7 @@ export class HousekeepingComponent extends BaseMainModuleComponent<HousekeepingR
     colSelect(),
     colStt(),
     col('code', { codeLength: 10, sticky: true, cell: cellName(), find: findText() }),
-    col('housekeepingStatus', { width: '140px', cell: cellCategory('housekeepingStatuses', { pill: true, icons: HK_STATUS_ICONS }), find: findSelect('housekeepingStatuses', { multi: true }) }),
+    col('housekeepingStatus', { cell: cellCategory('housekeepingStatuses', { pill: true, icons: HK_STATUS_ICONS }), find: findSelect('housekeepingStatuses', { multi: true }) }),
     col('zoneName', { width: '110px', sortable: false, cell: cellText(), find: { type: 'select', param: 'zoneId', label: 'displayName', items: () => this.zoneOptions } }),
     col('floorName', { width: '100px', sortable: false, cell: cellText(), find: { type: 'select', param: 'floorId', label: 'displayName', items: () => this.floorOptions, dependsOn: 'zoneId', dependsFk: 'zoneId' } }),
     col('roomTypeName', { width: '120px', sortable: false, cell: cellText(), find: { type: 'select', param: 'roomTypeId', label: 'displayName', items: () => this.roomTypeOptions } }),

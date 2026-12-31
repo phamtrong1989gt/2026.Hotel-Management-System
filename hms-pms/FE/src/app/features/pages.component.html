@@ -76,7 +76,7 @@
             </div>
             <div class="tb__group">
               <app-applications title="Tính năng" fxShow="false" fxShow.gt-sm></app-applications>
-              <app-pms-software-menu />   <!-- «Phần mềm ▾» (Linked): chỉ hiện khi còn phần mềm khác mở được -->
+              <app-pms-software-menu />   <!-- nút «Phần mềm» (Linked): chỉ biểu tượng như lõi, chỉ hiện khi còn phần mềm khác mở được -->
             </div>
             <div class="tb__group">
               <!-- Đổi màu base (skin) — popup swatch, lưu localStorage. 7.2: phân hệ khoá màu thì nút mờ kèm lý do. -->
@@ -117,6 +117,7 @@
                     ></button>
                   }
                 </div>
+                <app-look-toggle />   <!-- kiểu hiển thị «Phẳng | Nổi», đi cùng mọi màu -->
               </mat-menu>
               }
               <app-fullscreen></app-fullscreen>

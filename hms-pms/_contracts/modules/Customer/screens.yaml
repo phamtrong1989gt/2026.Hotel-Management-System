@@ -45,7 +45,7 @@ screens:
       # Hạng khách theo khách sạn (A-97, R-03-03-16): ô hiện dto.guestClassName (không tra categoryData); ô lọc chọn trong TOÀN BỘ hạng của khách sạn đang xem
       #   (GET SearchGuestClasses?hotelId=, ct-select-for-storage — từ vựng chỉ có select-api / select theo categoryData); đổi khách sạn thì bỏ giá trị lọc.
       - { field: guestClassId, cell: text, find: select-api, apiUrl: api/main/Customer/SearchGuestClasses, filterParam: guestClassId, width: 112 }
-      - { field: identificationType, cell: category, key: identificationTypes, hidden: true, width: 150 }
+      - { field: identificationType, cell: category, key: identificationTypes, hidden: true }   # độ rộng do lõi tính (UL27)
       - { field: sex, cell: category, key: sexes, find: select, hidden: true, width: 110 }
       - { field: birthday, cell: date, hidden: true, width: 120 }
       - { field: careStaffName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchCareStaff, filterParam: careStaffId, hidden: true, width: 180 }
