@@ -20,7 +20,7 @@ import { createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
 import { ConfirmationDialogComponent, type ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { ROOM_BLOCK_PAGE_SIZE, ROOM_BLOCK_STATE_KIND, RoomBlockDTO, RoomBlockListData, RoomBlockWarningDTO } from './room-block.model';
 import { RoomBlockService } from './room-block.service';
-import { ROOM_BLOCK_ROLE_ACTIONS, canClose, canExtend, closeDateOf, formatDmy, headerTitleOf, readSaveOutcome, systemDateOf, warningLines, withStateKind } from './room-block.util';
+import { ROOM_BLOCK_ROLE_ACTIONS, canClose, canExtend, closeDateOf, formatDmy, headerTitleOf, overlapCount, readSaveOutcome, systemDateOf, warningLines, withStateKind } from './room-block.util';
 import { RoomBlockFormComponent } from './form/room-block-form.component';
 import { RoomBlockExtendComponent } from './extend/room-block-extend.component';
 
@@ -176,15 +176,17 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
   }
 
   /**
-   * Mở M5 «Hộp cảnh báo đơn đặt phòng trùng» (SAU khi ghi — UI-02-06-3): liệt kê từng dòng `Data.Warnings` (mã đặt phòng · khoảng ngày trùng · câu của bên đăng ký) + lời nhắc xếp lại phòng ở module đặt phòng; CHỈ nút Đóng; khoá vẫn hiệu lực.
+   * Mở M5 «Hộp cảnh báo sau khi khoá» (SAU khi ghi — UI-02-06-3): liệt kê từng dòng `Data.Warnings`; CHỈ nút Đóng; khoá vẫn hiệu lực. Có đơn đặt trước trùng thời gian khoá ⇒ tiêu đề nêu SỐ đơn trùng + lời nhắc xếp lại phòng;
+   * chỉ có khách sắp trả phòng hoặc ghi chú thiếu phòng ⇒ tiêu đề «có điều cần lưu ý», không nhắc xếp lại phòng (không có gì trùng).
    * Tham số: `warnings` cảnh báo đã làm sạch (khác rỗng). Tác dụng phụ: mở hộp xác nhận chỉ-đóng và chờ người dùng đóng.
    */
   private async showWarnings(warnings: RoomBlockWarningDTO[]): Promise<void> {
     const more = (n: number) => this.translate.instant('room-block.warn.more', { n });
     const lines = warningLines(warnings, 10, this.translate.instant('room-block.warn.noCode'), more);
+    const overlaps = overlapCount(warnings);
     const data: ConfirmationDialogData = {
-      title: this.translate.instant('room-block.warn.title', { n: warnings.length }),
-      message: [...lines, this.translate.instant('room-block.warn.footer')].join('\n'),
+      title: overlaps > 0 ? this.translate.instant('room-block.warn.title', { n: overlaps }) : this.translate.instant('room-block.warn.titleNote'),
+      message: [...lines, this.translate.instant(overlaps > 0 ? 'room-block.warn.footer' : 'room-block.warn.footerNote')].join('\n'),
       variant: 'warn',
       hideCancel: true,
       okLabel: this.translate.instant('room-block.warn.ok'),

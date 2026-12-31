@@ -190,7 +190,8 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         var item = (await Gate().CheckBlockAsync([_rig.Room101], D.AddDays(2), D.AddDays(5))).For(_rig.Room101);   // khoá từ đúng ngày trả
 
         item.Verdict.Should().Be(ERoomGateVerdict.Warning);
-        item.Orders.Should().ContainSingle().Which.Should().Be(new RoomBlockOrderWarning("BK-C3", D.AddDays(-1), D.AddDays(2), $"Phòng 101 đang có khách, dự kiến trả ngày {Day(D.AddDays(2))} (đơn BK-C3)"));
+        item.Orders.Should().ContainSingle().Which.Should().Be(new RoomBlockOrderWarning("BK-C3", D.AddDays(-1), D.AddDays(2), $"Phòng 101 đang có khách, dự kiến trả ngày {Day(D.AddDays(2))} (đơn BK-C3)", IsDeparting: true),
+            "khách trả đúng ngày khoá bắt đầu ⇒ không phải đơn trùng, hộp M5 không nhắc xếp lại phòng");
     }
 
     [Fact]
@@ -202,6 +203,7 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
 
         item.Verdict.Should().Be(ERoomGateVerdict.Warning, "ngày trả là ngày của giờ trả dự kiến, kể cả khi quá hạn (R-06-03-18 mục 3): khoá bắt đầu từ ngày trả trở đi ⇒ Cảnh báo");
         item.Orders!.Single().Message.Should().Be($"Phòng 101 đang có khách, dự kiến trả ngày {Day(D.AddDays(-2))} (đơn BK-LATE)");
+        item.Orders!.Single().IsDeparting.Should().BeTrue();
     }
 
     [Fact]
@@ -218,7 +220,8 @@ public sealed class ReservationRoomChangeGateTests : IDisposable
         item.Orders!.Select(o => (o.ReservationCode, o.FromDate, o.ToDate)).Should().Equal(
             ("BK-B1", D.AddDays(3), D.AddDays(5)),
             ("BK-B2", D.AddDays(4), D.AddDays(5)));
-        item.Orders![0].Message.Should().Be($"Phòng 102 có đơn BK-B1 từ {Day(D.AddDays(3))} đến {Day(D.AddDays(5))} trùng khoảng xét");
+        item.Orders![0].Message.Should().Be($"Phòng 102 có đơn BK-B1 từ {Day(D.AddDays(3))} đến {Day(D.AddDays(5))} trùng với thời gian khoá");
+        item.Orders!.Should().OnlyContain(o => !o.IsDeparting, "đơn đặt trước trùng thời gian khoá phải được đếm là đơn trùng");
     }
 
     [Fact]

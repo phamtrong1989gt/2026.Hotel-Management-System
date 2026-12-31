@@ -100,8 +100,8 @@ dtoVariants:
     purpose: "Kết quả K78 / K79: Block (khoá mới) · Warnings (cảnh báo GATE-08 từng đơn cho hộp M5; rỗng khi không có) · IsDuplicate (true khi trả lại kết quả cũ của cùng RequestId) · ResultCode («OK» | «ERR-DUP»)"
     fields: [Block, Warnings, IsDuplicate, ResultCode]
   RoomBlockWarningDTO:
-    purpose: "MỘT dòng của hộp cảnh báo M5: ReservationCode (mã đặt phòng) · FromDate · ToDate (khoảng ngày trùng) · Message (câu của bên đăng ký, vd ngày khách trả)"
-    fields: [ReservationCode, FromDate, ToDate, Message]
+    purpose: "MỘT dòng của hộp cảnh báo M5: ReservationCode (mã đặt phòng) · FromDate · ToDate (khoảng ngày của đơn) · Message (câu đủ ý của bên đăng ký, đã nêu mã đơn và ngày) · IsDeparting (true = khách đang ở sẽ trả phòng, KHÔNG trùng thời gian khoá; false = đơn đặt trước trùng thời gian khoá, hoặc ghi chú không gắn đơn)"
+    fields: [ReservationCode, FromDate, ToDate, Message, IsDeparting]
   RoomBlockSystemDateDTO:
     purpose: "Ngày hệ thống của khách sạn (00:00)"
     fields: [Date]

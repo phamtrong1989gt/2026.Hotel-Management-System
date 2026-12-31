@@ -61,6 +61,8 @@ export interface RoomBlockWarningDTO {
   fromDate?: string | null;
   toDate?: string | null;
   message?: string | null;
+  /** Khách đang ở sẽ trả phòng trước khi khoá bắt đầu: chỉ nhắc ngày trả, KHÔNG phải đơn trùng. */
+  isDeparting?: boolean;
 }
 
 /** Kết quả của lệnh Khoá / Gia hạn (`data` của phong bì): khoá mới · cảnh báo từng đơn · cờ «kết quả cũ» · mã kết quả. */

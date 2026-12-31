@@ -115,11 +115,13 @@ test('M1 — mở M2 / M3 bằng dialog-md qua openEditDialogAny kèm `room`; đ
   assert.match(after, /if \(!res\) return;\s*this\.searchPage\(\);\s*const outcome = readSaveOutcome\(res\);\s*if \(outcome\.ok && outcome\.warnings\.length > 0\) void this\.showWarnings\(outcome\.warnings\);/);
 });
 
-test('M5: hộp CHỈ nút Đóng (hideCancel), tông cảnh báo, liệt kê qua warningLines; tiêu đề nêu SỐ đơn', () => {
+test('M5: hộp CHỈ nút Đóng (hideCancel), tông cảnh báo, liệt kê qua warningLines; tiêu đề nêu SỐ đơn TRÙNG; không có đơn trùng ⇒ tiêu đề và lời nhắc khác', () => {
   const body = bodyOf(list, 'private async showWarnings\\(', '  ');
   assert.match(body, /variant: 'warn',\s*hideCancel: true,/);
   assert.match(body, /warningLines\(warnings, 10,/);
-  assert.match(body, /'room-block\.warn\.title', \{ n: warnings\.length \}/);
+  assert.match(body, /const overlaps = overlapCount\(warnings\);/);
+  assert.match(body, /title: overlaps > 0 \? this\.translate\.instant\('room-block\.warn\.title', \{ n: overlaps \}\) : this\.translate\.instant\('room-block\.warn\.titleNote'\),/);
+  assert.match(body, /overlaps > 0 \? 'room-block\.warn\.footer' : 'room-block\.warn\.footerNote'/);
   assert.match(body, /ConfirmationDialogComponent/);
 });
 

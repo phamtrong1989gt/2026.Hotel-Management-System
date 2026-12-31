@@ -66,9 +66,11 @@
     "batchCancel": "Close",
     "warn": {
       "title": "The block was saved, but {{n}} bookings overlap",
+      "titleNote": "The block was saved, please note",
       "noCode": "Booking with no code",
       "more": "…and {{n}} more bookings",
-      "footer": "Please reassign rooms for these bookings on the Room plan or Reservation screen. The block stays in effect.",
+      "footer": "Please reassign rooms for the overlapping bookings on the Room plan or Reservation screen. The block stays in effect.",
+      "footerNote": "The block stays in effect.",
       "ok": "Close"
     },
     "close": {

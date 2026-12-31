@@ -192,7 +192,7 @@ public sealed class RoomBlockCreateTests : IDisposable
         (_rig.BlockCount(room), _rig.RequestCount()).Should().Be((0L, 0L), "cổng Chặn / hỏng ⇒ KHÔNG ghi khoá, KHÔNG lưu RequestId");
 
         var warn = ScriptedBlockGate.Always(ERoomGateVerdict.Warning, "Khách trả ngày 24",
-            new RoomBlockOrderWarning("BK-0001", new DateTime(2026, 11, 24), new DateTime(2026, 11, 26)), new RoomBlockOrderWarning("BK-0002", Plus2, Plus2));
+            new RoomBlockOrderWarning("BK-0001", new DateTime(2026, 11, 24), new DateTime(2026, 11, 26)), new RoomBlockOrderWarning("BK-0002", Plus2, Plus2, IsDeparting: true));
         var warned = _rig.Request(RoomBlockRig.Dept1, warn);
         var ok = await warned.Service.CreateRoomBlock(Cmd(room, "REQ-WARN"));
 
@@ -200,6 +200,7 @@ public sealed class RoomBlockCreateTests : IDisposable
         ok.Data!.Warnings.Select(w => (w.ReservationCode, w.FromDate, w.ToDate, w.Message)).Should().Equal(
             [("BK-0001", (DateTime?)new DateTime(2026, 11, 24), (DateTime?)new DateTime(2026, 11, 26), "Khách trả ngày 24"), ("BK-0002", (DateTime?)Plus2, (DateTime?)Plus2, "Khách trả ngày 24")],
             "Cảnh báo ⇒ VẪN ghi khoá, trả từng đơn (hộp M5)");
+        ok.Data.Warnings.Select(w => w.IsDeparting).Should().Equal([false, true], "hộp M5 cần phân biệt đơn trùng với khách sắp trả phòng");
         _rig.BlockCount(room).Should().Be(1);
         warned.Events.Events.Should().ContainSingle();
     }

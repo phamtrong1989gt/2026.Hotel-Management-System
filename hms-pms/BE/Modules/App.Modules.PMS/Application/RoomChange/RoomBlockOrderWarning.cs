@@ -6,5 +6,6 @@ namespace App.Modules.PMS.Application.RoomChange;
 /// <param name="ReservationCode">Mã đặt phòng.</param>
 /// <param name="FromDate">Ngày đầu của khoảng trùng.</param>
 /// <param name="ToDate">Ngày cuối của khoảng trùng.</param>
-/// <param name="Message">Câu cảnh báo RIÊNG của dòng này (vd «Phòng R101 có đơn BK1 từ … đến … trùng khoảng xét», «… dự kiến trả ngày …»); trống ⇒ dùng câu chung của <see cref="RoomBlockGateItem.Message"/>.</param>
-public sealed record RoomBlockOrderWarning(string ReservationCode, DateTime FromDate, DateTime ToDate, string? Message = null);
+/// <param name="Message">Câu cảnh báo RIÊNG của dòng này (vd «Phòng R101 có đơn BK1 từ … đến … trùng với thời gian khoá», «… dự kiến trả ngày …»); trống ⇒ dùng câu chung của <see cref="RoomBlockGateItem.Message"/>.</param>
+/// <param name="IsDeparting">Đơn của khách ĐANG Ở, trả phòng trước khi khoá bắt đầu (hoặc quá hạn trả) ⇒ KHÔNG trùng thời gian khoá, chỉ nhắc ngày trả; <c>false</c> = đơn đặt trước trùng thời gian khoá, cần xếp lại phòng.</param>
+public sealed record RoomBlockOrderWarning(string ReservationCode, DateTime FromDate, DateTime ToDate, string? Message = null, bool IsDeparting = false);

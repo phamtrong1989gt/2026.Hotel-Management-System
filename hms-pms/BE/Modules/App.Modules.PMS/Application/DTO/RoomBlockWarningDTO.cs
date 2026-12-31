@@ -14,4 +14,7 @@ public class RoomBlockWarningDTO
 
     /// <summary>Câu của bên đăng ký (vd khoá bắt đầu từ ngày trả — nêu ngày khách trả); có thể trống.</summary>
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>Dòng của khách ĐANG Ở sẽ trả phòng, KHÔNG trùng thời gian khoá (chỉ nhắc ngày trả); <c>false</c> = đơn đặt trước trùng thời gian khoá, hoặc ghi chú không gắn đơn.</summary>
+    public bool IsDeparting { get; set; }
 }

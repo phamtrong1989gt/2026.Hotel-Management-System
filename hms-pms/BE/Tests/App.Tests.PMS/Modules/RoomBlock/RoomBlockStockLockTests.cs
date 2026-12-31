@@ -78,7 +78,7 @@ public sealed class RoomBlockStockLockTests : IDisposable
     public async Task Khoa_CongCanhBaoKemGhiChuTon_VanGhi_WarningsDonTruocGhiChuSau_ChiCoMessage()
     {
         var room = _rig.SeedRoom(1, "A", "101");
-        var order = new RoomBlockOrderWarning("BK-9", Today, Plus2, "Phòng 101 có đơn BK-9 từ 2026-11-23 đến 2026-11-25 trùng khoảng xét");
+        var order = new RoomBlockOrderWarning("BK-9", Today, Plus2, "Phòng 101 có đơn BK-9 từ 2026-11-23 đến 2026-11-25 trùng với thời gian khoá");
         var (request, _) = Setup((ids, _, _) => Item(ids, ERoomGateVerdict.Warning, null, [order], [Note]));
 
         var response = await request.Service.CreateRoomBlock(Cmd(room, "REQ-1"));

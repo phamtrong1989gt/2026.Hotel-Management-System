@@ -87,7 +87,7 @@ test('S1d: hộp Mở khoá chỉ có tiêu đề + MỘT câu; không còn câu
 test('S1d: lời trong hộp tiếng Việt không nói «module» / «máy chủ»; cảnh báo trùng đơn chỉ đường tới màn Sơ đồ phòng / Đặt phòng', () => {
   const vi = JSON.stringify(i18n('vi'));
   assert.ok(!/module|máy chủ/i.test(vi), `còn chữ kỹ thuật: ${/.{20}(module|máy chủ).{20}/i.exec(vi)?.[0]}`);
-  assert.equal(i18n('vi')['room-block'].warn.footer, 'Hãy xếp lại phòng cho các đơn này ở màn Sơ đồ phòng hoặc Đặt phòng. Khoá vẫn có hiệu lực.');
+  assert.equal(i18n('vi')['room-block'].warn.footer, 'Hãy xếp lại phòng cho đơn trùng ở màn Sơ đồ phòng hoặc Đặt phòng. Khoá vẫn có hiệu lực.');
 });
 
 test('S11: chính tả «Xoá» (không «Xóa» / «Hủy») trong i18n RoomBlock', () => {

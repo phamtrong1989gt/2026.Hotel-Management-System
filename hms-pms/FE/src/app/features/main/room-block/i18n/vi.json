@@ -66,9 +66,11 @@
     "batchCancel": "Đóng",
     "warn": {
       "title": "Khoá đã ghi, nhưng có {{n}} đơn đặt phòng trùng",
+      "titleNote": "Khoá đã ghi, có điều cần lưu ý",
       "noCode": "Đơn chưa rõ mã",
       "more": "…và {{n}} đơn khác",
-      "footer": "Hãy xếp lại phòng cho các đơn này ở màn Sơ đồ phòng hoặc Đặt phòng. Khoá vẫn có hiệu lực.",
+      "footer": "Hãy xếp lại phòng cho đơn trùng ở màn Sơ đồ phòng hoặc Đặt phòng. Khoá vẫn có hiệu lực.",
+      "footerNote": "Khoá vẫn có hiệu lực.",
       "ok": "Đóng"
     },
     "close": {

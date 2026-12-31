@@ -338,6 +338,7 @@ export function warningsOf(raw: unknown): RoomBlockWarningDTO[] {
     fromDate: toDateOnlyString(w['fromDate']),
     toDate: toDateOnlyString(w['toDate']),
     message: typeof w['message'] === 'string' ? w['message'] : '',
+    isDeparting: w['isDeparting'] === true,
   }));
 }
 
@@ -360,15 +361,23 @@ export function readSaveOutcome(res: unknown): SaveOutcome {
 }
 
 /**
- * MỘT dòng của hộp M5: «• Mã đặt phòng: dd/MM/yyyy – dd/MM/yyyy — câu của bên đăng ký» (phần thiếu thì bỏ). Tham số: `w` cảnh báo; `noCode` nhãn khi cảnh báo không gắn đơn (đã dịch). Trả về: một dòng chữ.
+ * MỘT dòng của hộp M5. Câu của máy chủ đã nêu mã đặt phòng (hoặc là ghi chú không gắn đơn) ⇒ in nguyên câu, không ghép thêm mã và ngày để khỏi lặp; câu chưa nêu mã ⇒ «• Mã đặt phòng: dd/MM/yyyy – dd/MM/yyyy — câu»
+ * (phần thiếu thì bỏ). Tham số: `w` cảnh báo; `noCode` nhãn khi cảnh báo không gắn đơn (đã dịch). Trả về: một dòng chữ.
  */
 export function warningLine(w: RoomBlockWarningDTO, noCode: string): string {
   const from = formatDmy(w.fromDate);
   const to = formatDmy(w.toDate);
   const span = from && to ? (from === to ? from : `${from} – ${to}`) : (from || to);
-  const head = `• ${w.reservationCode.trim() || noCode}${span ? `: ${span}` : ''}`;
+  const code = w.reservationCode.trim();
   const msg = (w.message ?? '').trim();
+  if (msg && (code ? msg.includes(code) : !span)) return `• ${msg}`;
+  const head = `• ${code || noCode}${span ? `: ${span}` : ''}`;
   return msg ? `${head} — ${msg}` : head;
+}
+
+/** Số đơn ĐẶT TRƯỚC trùng thời gian khoá — phần phải xếp lại phòng; không tính khách đang ở sẽ trả phòng và ghi chú không gắn đơn. Tham số: `ws` cảnh báo. Trả về: số đơn. */
+export function overlapCount(ws: RoomBlockWarningDTO[]): number {
+  return ws.filter((w) => !w.isDeparting && w.reservationCode.trim() !== '').length;
 }
 
 /** Các dòng của hộp M5: tối đa `max` dòng đầu, còn lại gộp một dòng «và N đơn khác» (do `more` dựng). Tham số: `ws` cảnh báo; `max`; `noCode`; `more` hàm dựng câu «còn N». Trả về: mảng dòng. */

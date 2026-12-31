@@ -213,7 +213,7 @@ public partial class RoomBlockService
             return [new RoomBlockWarningDTO { Message = string.IsNullOrWhiteSpace(message) ? MSG_WARNING_DEFAULT : message }, .. notes];
         }
 
-        return [.. orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, Message = string.IsNullOrWhiteSpace(o.Message) ? message : o.Message }), .. notes];   // câu riêng của dòng (bản kiểm thật) thắng câu chung
+        return [.. orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, IsDeparting = o.IsDeparting, Message = string.IsNullOrWhiteSpace(o.Message) ? message : o.Message }), .. notes];   // câu riêng của dòng (bản kiểm thật) thắng câu chung
     }
 
     /// <summary>

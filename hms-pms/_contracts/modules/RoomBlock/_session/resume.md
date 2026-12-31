@@ -18,12 +18,13 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-31 (FIX) · `fp` = `76b4e8b5603d6aa3`
+- Lần kiểm cuối: 2026-12-31 (FIX) · `fp` = `541f112739d95584`
 - Đã sinh: spec 4 tệp + PRD · BE (8 endpoint, 81 ca test `Modules.RoomBlock.`, toàn App.Tests.PMS 871/871) · FE (14 tệp `features/main/room-block` + THÊM màn Room; 41/41 + 48/48)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+- **2026-12-31 (dev «sửa luôn ba chỗ câu chữ trong hộp cảnh báo», decisions #44):** hộp M5 sau khi khoá phòng đang có đơn: khách sắp trả chỉ còn là lưu ý (không đòi xếp lại phòng), câu nêu «trùng với thời gian khoá», không lặp mã đơn. Mã + test + đặc tả xong. CÒN: API dev dựng lại mới có câu mới của máy chủ.
 - **2026-12-31 (dev «sửa hai lỗi nhỏ còn lại», decisions #43):** đóng hộp khi lệnh đang gửi ⇒ danh sách tự nạp lại khi có kết quả; hai lần gửi cùng mã chạy song song ⇒ lần sau nhận lại kết quả lần đầu (dùng `CommandRequestGuard` chung). Mã + test + đặc tả xong. CÒN: API dev dựng lại mới có phần máy chủ.
 - **2026-12-26 (lượt «tồn phòng», decisions #38, A-231; BE + spec, CHƯA commit):** khoá phòng / gia hạn / lô chạy cổng trong giao dịch dưới khoá tồn + khoá hàng phòng; khoá làm loại phòng thiếu chỗ thì thêm dòng cảnh báo. CÒN LẠI: dev quyết có hiện cảnh báo thiếu tồn ở kết quả khoá hàng loạt không (decisions #15, backlog). ĐÃ THỬ API THẬT 26/12 (KS01): khoá phòng làm Family thiếu ⇒ ghi + đúng câu cảnh báo; khoá gửi cùng lúc với đơn mới vẫn thấy đơn và cảnh báo.
 - **2026-12-24 (dev «sửa theo mặc định», decisions #37; CHỈ tài liệu, CHƯA ghi history — điều phối ghi):** F-02-06 M4 / M5 chốt theo mã (một câu «Phòng nhận khách lại từ [ngày].», không vế «nếu không còn khoá khác»).

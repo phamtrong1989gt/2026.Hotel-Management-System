@@ -7,7 +7,7 @@ namespace App.Modules.PMS.Application.RoomChange;
 
 /// <summary>
 /// Bản THẬT của <see cref="IRoomChangeGate"/> (GATE-08; MOD-06 · F-06-03 R-06-03-18, dev 2026-12-09 «toàn vẹn danh mục»): đọc phòng-đơn của khách sạn đang mở để chặn / cảnh báo khi ĐỔI LOẠI PHÒNG, NGỪNG SỬ DỤNG hoặc KHOÁ phòng. CHỈ ĐỌC, không ghi.
-/// <para>[Rule] Phòng-đơn Checkin ⇒ vướng mức Chặn «Phòng [mã phòng] đang có khách (đơn [BookingReference])»; phòng-đơn Booked giao khoảng xét ⇒ Cảnh báo «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng khoảng xét».
+/// <para>[Rule] Phòng-đơn Checkin ⇒ vướng mức Chặn «Phòng [mã phòng] đang có khách (đơn [BookingReference])»; phòng-đơn Booked giao khoảng xét ⇒ Cảnh báo «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng khoảng xét» (khoá phòng: «… trùng với thời gian khoá»).
 /// Với KHOÁ phòng, Checkin mà khoá bắt đầu từ ngày trả trở đi (kể cả đã quá hạn) chỉ là Cảnh báo «… đang có khách, dự kiến trả ngày [ngày trả] (đơn [BookingReference])». Khoảng xét: khoá = [ngày bắt đầu, ngày cuối dự kiến + 1) (cuối trống = vô hạn); đổi loại / ngừng sử dụng = [ngày hệ thống, vô hạn).</para>
 /// <para>[Rule] Phòng-đơn Booked chiếm [ngày nhận, ngày trả) (thuê giờ: đúng ngày nhận); chỉ xét đơn còn ngày trả sau ngày hệ thống; nhiều phòng-đơn của CÙNG một đơn trên cùng phòng gộp thành MỘT dòng (từ ngày nhận nhỏ nhất đến ngày trả lớn nhất).
 /// Ngày hệ thống lấy từ <see cref="ITimeSystemRepository.GetBusinessDateAsync"/> của khách sạn, KHÔNG đồng hồ máy; chưa có ngày hệ thống ⇒ NÉM lỗi để dịch vụ coi MỌI phòng là Chặn «Không kiểm tra được phòng này; hãy thử lại» (R-02-05-10, R-02-06-14).
@@ -129,7 +129,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
                 if (blockFrom < order.To)
                     blocked.Add(BlockedLine(code, order.Reference));
                 else
-                    warnings.Add(new RoomBlockOrderWarning(order.Reference, order.From, order.To, ReturnWarningLine(code, order)));
+                    warnings.Add(new RoomBlockOrderWarning(order.Reference, order.From, order.To, ReturnWarningLine(code, order), IsDeparting: true));
             }
 
             if (blocked.Count > 0)
@@ -139,7 +139,7 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
             }
 
             foreach (var order in data.BookedOrders(roomId, blockFrom, blockTo))
-                warnings.Add(new RoomBlockOrderWarning(order.Reference, order.From, order.To, BookedLine(code, order)));
+                warnings.Add(new RoomBlockOrderWarning(order.Reference, order.From, order.To, BlockOverlapLine(code, order)));
 
             if (warnings.Count > 0)
                 items[roomId] = new RoomBlockGateItem(roomId, ERoomGateVerdict.Warning, null, warnings.OrderBy(w => w.FromDate).ThenBy(w => w.ReservationCode, StringComparer.Ordinal).ToList());
@@ -211,7 +211,10 @@ public sealed class ReservationRoomChangeGate : IRoomChangeGate
     /// <summary>Hàm làm gì: dòng Cảnh báo «Phòng [mã phòng] đang có khách, dự kiến trả ngày [ngày trả] (đơn [BookingReference])» (R-06-03-18 a).</summary>
     private static string ReturnWarningLine(string roomCode, OrderSpan order) => $"Phòng {roomCode} đang có khách, dự kiến trả ngày {Display(order.To)} (đơn {order.Reference})";
 
-    /// <summary>Hàm làm gì: dòng Cảnh báo «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng khoảng xét» (R-06-03-18 b).</summary>
+    /// <summary>Hàm làm gì: dòng Cảnh báo khi KHOÁ phòng «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng với thời gian khoá» (R-06-03-18 b).</summary>
+    private static string BlockOverlapLine(string roomCode, OrderSpan order) => $"Phòng {roomCode} có đơn {order.Reference} từ {Display(order.From)} đến {Display(order.To)} trùng với thời gian khoá";
+
+    /// <summary>Hàm làm gì: dòng Cảnh báo khi đổi loại / ngừng sử dụng phòng «Phòng [mã phòng] có đơn [BookingReference] từ [ngày nhận] đến [ngày trả] trùng khoảng xét» (R-06-03-18 b).</summary>
     private static string BookedLine(string roomCode, OrderSpan order) => $"Phòng {roomCode} có đơn {order.Reference} từ {Display(order.From)} đến {Display(order.To)} trùng khoảng xét";
 
     /// <summary>Hàm làm gì: dòng Chặn «Loại phòng [tên loại] không còn đủ phòng cho các đơn đã đặt: thiếu [n] phòng từ ngày [dd/MM/yyyy]» (R-02-05-10, đề bài «tồn phòng» 2026-12-26).</summary>

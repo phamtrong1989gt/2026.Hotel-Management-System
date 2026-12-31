@@ -99,7 +99,7 @@ relations: []
 
 # ─── extraScreens — hộp xác nhận / thông báo (STUB) ───────────────────────────
 # M4 Xác nhận Mở khoá (confirm, dialog-md, warn): tiêu đề «Mở khoá phòng [Mã]?» + MỘT câu «Phòng nhận khách lại từ [ngày].» (dev 2026-12-24 chốt review UX; bỏ câu kỹ thuật «máy chủ», bỏ dòng nhắc lịch sử) — Từ chối thì không đóng; xác nhận gọi CloseRoomBlock (ERR-STATE «Khoá này đã được đóng» ⇒ tải lại danh sách). Dùng confirm của lõi (ux/kinds/confirm.md).
-# M5 Hộp cảnh báo đơn đặt phòng trùng (confirm thông báo, dialog-md): hiện SAU khi ghi (UI-02-06-3) — liệt kê từng dòng Data.Warnings của CreateRoomBlock / ExtendRoomBlock (mã đặt phòng · khoảng ngày trùng · câu của bên đăng ký) + lời nhắc «Hãy xếp lại phòng cho các đơn này ở màn Sơ đồ phòng hoặc Đặt phòng» (không dùng chữ «module»); CHỈ nút Đóng; khoá vẫn hiệu lực.
+# M5 Hộp cảnh báo sau khi khoá (confirm thông báo, dialog-md): hiện SAU khi ghi (UI-02-06-3) — liệt kê từng dòng Data.Warnings của CreateRoomBlock / ExtendRoomBlock, mỗi dòng in nguyên câu của máy chủ (đã nêu mã đơn và ngày, không ghép thêm). Có đơn đặt trước trùng thời gian khoá ⇒ tiêu đề «Khoá đã ghi, nhưng có N đơn đặt phòng trùng» (N không tính dòng IsDeparting và ghi chú thiếu phòng) + lời nhắc «Hãy xếp lại phòng cho đơn trùng ở màn Sơ đồ phòng hoặc Đặt phòng» (không dùng chữ «module»); chỉ có khách sắp trả phòng hoặc ghi chú thiếu phòng ⇒ tiêu đề «Khoá đã ghi, có điều cần lưu ý», không nhắc xếp lại phòng; CHỈ nút Đóng; khoá vẫn hiệu lực.
 extraScreens:
   - name: RoomBlockCloseConfirm
     type: confirm

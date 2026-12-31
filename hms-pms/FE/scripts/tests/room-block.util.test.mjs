@@ -198,7 +198,7 @@ test('kết quả Khoá / Gia hạn: thành công ⇒ ok + RequestId MỚI + c�
   assert.equal(ok.ok, true);
   assert.equal(ok.duplicate, false);
   assert.equal(ok.renewRequestId, true);
-  assert.deepEqual(ok.warnings, [{ reservationCode: 'DP-001', fromDate: '2026-11-24', toDate: '2026-11-26', message: 'Khách trả 26/11' }]);
+  assert.deepEqual(ok.warnings, [{ reservationCode: 'DP-001', fromDate: '2026-11-24', toDate: '2026-11-26', message: 'Khách trả 26/11', isDeparting: false }]);
   const dupFlag = util.readSaveOutcome({ status: true, data: { isDuplicate: true, resultCode: 'ERR-DUP', warnings: [] } });
   assert.deepEqual([dupFlag.ok, dupFlag.duplicate, dupFlag.warnings.length], [true, true, 0]);
   const dupCode = util.readSaveOutcome({ status: true, data: { resultCode: 'ERR-DUP' } });
@@ -217,7 +217,19 @@ test('kết quả LỖI: ERR-STATE (Data.ResultCode) ⇒ RequestId MỚI; lỗi 
   }
 });
 
-test('hộp M5: mỗi cảnh báo một dòng «• Mã: khoảng ngày — câu»; thiếu phần nào bỏ phần đó; ngày từ = đến chỉ hiện một ngày; vượt trần gộp «và N đơn khác»', () => {
+test('hộp M5: câu máy chủ đã nêu mã đơn thì in nguyên câu, không lặp mã và ngày; ghi chú không gắn đơn không mang «Đơn chưa rõ mã»; chỉ đơn đặt trước trùng thời gian khoá mới tính là đơn trùng', () => {
+  const booked = { reservationCode: 'BK-22', fromDate: '2026-12-28', toDate: '2026-12-29', message: 'Phòng 502 có đơn BK-22 từ 28/12/2026 đến 29/12/2026 trùng với thời gian khoá' };
+  const leaving = { reservationCode: 'BK-21', fromDate: '2026-12-26', toDate: '2026-12-27', message: 'Phòng 102 đang có khách, dự kiến trả ngày 27/12/2026 (đơn BK-21)', isDeparting: true };
+  const note = { reservationCode: '', fromDate: null, toDate: null, message: 'Sau khi khoá, loại phòng Family thiếu 1 phòng từ ngày 28/12/2026 cho các đơn đã đặt' };
+  for (const w of [booked, leaving, note]) assert.equal(util.warningLine(w, 'Đơn chưa rõ mã'), `• ${w.message}`);
+  assert.equal(util.overlapCount([booked, leaving, note]), 1);
+  assert.equal(util.overlapCount([leaving]), 0);
+  assert.equal(util.overlapCount([note]), 0);
+  assert.equal(util.overlapCount([]), 0);
+  assert.deepEqual(util.warningsOf([{ reservationCode: 'A', isDeparting: true }, { reservationCode: 'B' }, { reservationCode: 'C', isDeparting: 'true' }]).map((w) => w.isDeparting), [true, false, false]);
+});
+
+test('hộp M5: câu chưa nêu mã thì ghép «• Mã: khoảng ngày — câu»; thiếu phần nào bỏ phần đó; ngày từ = đến chỉ hiện một ngày; vượt trần gộp «và N đơn khác»', () => {
   const w = (code, from, to, message = '') => ({ reservationCode: code, fromDate: from, toDate: to, message });
   assert.equal(util.warningLine(w('DP-001', '2026-11-24', '2026-11-26', 'Khách trả 26/11'), '?'), '• DP-001: 24/11/2026 – 26/11/2026 — Khách trả 26/11');
   assert.equal(util.warningLine(w('DP-002', '2026-11-24', '2026-11-24'), '?'), '• DP-002: 24/11/2026');
