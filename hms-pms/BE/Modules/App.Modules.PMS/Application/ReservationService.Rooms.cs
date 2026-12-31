@@ -23,7 +23,7 @@ public partial class ReservationService
     public Task<APIResponse<ReservationRoomSaveResultDTO>> AddRoom(AddReservationRoomCommand model, bool canSetManualPrice, CancellationToken ct = default)
         => RunWriteAsync<ReservationRoomSaveResultDTO>(model.RequestId, (requestId, timeout) => RunAddRoomAsync(requestId, model, canSetManualPrice, timeout, ct), null, ct);
 
-    private async Task<Attempt<ReservationRoomSaveResultDTO>> RunAddRoomAsync(string requestId, AddReservationRoomCommand model, bool canSetManualPrice, TimeSpan timeout, CancellationToken ct)
+    private async Task<Attempt<ReservationRoomSaveResultDTO>> RunAddRoomAsync(string requestId, AddReservationRoomCommand model, bool canSetManualPrice, TimeSpan timeout, CancellationToken ct, ChannelReservationOverride? channel = null)
     {
         // Giá nhập tay cần quyền RIÊNG SetManualPrice (dev chốt 2026-12-04, review Tạo đơn #1) — chặn TRƯỚC mọi khoá / ghi.
         if (model.UseManualPrice && !canSetManualPrice)
@@ -67,7 +67,7 @@ public partial class ReservationService
         var addStandard = await StandardTimesAsync(ct);
         checkIn = ReservationRules.StayStamp(rental, checkIn, addStandard.In);
         checkOut = ReservationRules.StayStamp(rental, checkOut, addStandard.Out);
-        if (checkIn.Date < systemDate.Date)
+        if (checkIn.Date < systemDate.Date && channel is not { AllowPastArrival: true })
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.CheckInTime), $"{ReservationRules.MsgCheckInPast} {ReservationRules.ShowDate(systemDate)}");
         if (ReservationRules.StayTooLong(checkIn, checkOut))
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.CheckOutTime), ReservationRules.MsgStayTooLong);
@@ -96,7 +96,11 @@ public partial class ReservationService
         // Thuê giờ ⇒ StockSpans rỗng ⇒ không kiểm Tồn (#95.1); RoomId (nếu có) vẫn qua INV-15 ở CheckRoomFreeAsync bên dưới.
         var settings = ReservationStockSettings.Of(hotel);   // Tồn theo khoảng thời gian (decisions #104): [giờ nhận, giờ trả + đệm CF-17)
         if (await StockCheckAsync(type.Id, type.Name, StockSpans(rental, checkIn, checkOut, settings), checkIn, checkOut, nameof(model.RoomTypeId), settings, ct) is { } shortage)
+        {
+            channel?.Shortages.Add(shortage);
             return NoRooms<ReservationRoomSaveResultDTO>(shortage);
+        }
+
         var adults = model.Adults ?? type.GuestNumber;
         if (adults + (model.Childrens ?? 0) > type.GuestNumber)
             warnings.Add($"Số khách vượt sức chứa {type.GuestNumber} của loại phòng ({type.Name})");
@@ -112,7 +116,16 @@ public partial class ReservationService
         }
         else if (model.UseManualPrice)
         {
-            nightly.AddRange(ReservationEditRules.Nights(checkIn, checkOut).Select(n => (n, model.ManualPrice!.Value, (bool?)true)));
+            // Lệnh của kênh bán: mỗi đêm một giá của kênh (đã gồm thuế phí); thiếu một đêm ⇒ THIEU_GIA, không lấy bảng giá bù (R-16-07-3).
+            foreach (var night in ReservationEditRules.Nights(checkIn, checkOut))
+            {
+                if (channel?.NightPrices is null)
+                    nightly.Add((night, model.ManualPrice!.Value, true));
+                else if (channel.NightPrices.TryGetValue(night.Date, out var channelPrice))
+                    nightly.Add((night, channelPrice, true));
+                else
+                    return Stop<ReservationRoomSaveResultDTO>(ReservationRules.CodeMissingPrice, ChannelOrderReasons.MsgMissingPrice(night));
+            }
         }
         else
         {
@@ -152,7 +165,8 @@ public partial class ReservationService
 
         var derived = DeriveStatus([.. siblings.Select(x => x.Status), EReservationRoomStatus.Booked]);
         await LogAsync(reservation.Id, $"AddRoom: thêm phòng {PmsText.RoomMark(room.Id)} ({ChangeLogText.Quote(type.Name)}, {ReservationRules.ShowDate(checkIn)} → {ReservationRules.ShowDate(checkOut)}) vào đơn {reservation.BookingReference}"
-            + (model.UseManualPrice ? $"; giá nhập tay {ReservationEditRules.Money(model.ManualPrice!.Value)} (đã gồm thuế phí), lý do {ChangeLogText.Quote(manualReason, ReservationEditRules.ReasonMaxLength)}" : string.Empty));
+            + (channel?.NightPrices is not null ? $"; giá theo kênh, tổng {ReservationEditRules.Money(nightly.Sum(x => x.Price))} (đã gồm thuế phí), lý do {ChangeLogText.Quote(manualReason, ReservationEditRules.ReasonMaxLength)}"
+                : model.UseManualPrice ? $"; giá nhập tay {ReservationEditRules.Money(model.ManualPrice!.Value)} (đã gồm thuế phí), lý do {ChangeLogText.Quote(manualReason, ReservationEditRules.ReasonMaxLength)}" : string.Empty));
         if (derived != reservation.Status)
         {
             await LogAsync(reservation.Id, $"AddRoom: Trạng thái: {reservation.Status.ToDisplayName()} → {derived.ToDisplayName()}");
@@ -177,7 +191,7 @@ public partial class ReservationService
     public Task<APIResponse<ReservationRoomSaveResultDTO>> EditRoom(EditReservationRoomCommand model, bool canShortenStay, CancellationToken ct = default)
         => RunWriteAsync<ReservationRoomSaveResultDTO>(model.RequestId, (requestId, timeout) => RunEditRoomAsync(requestId, model, canShortenStay, timeout, ct), null, ct);
 
-    private async Task<Attempt<ReservationRoomSaveResultDTO>> RunEditRoomAsync(string requestId, EditReservationRoomCommand model, bool canShortenStay, TimeSpan timeout, CancellationToken ct)
+    private async Task<Attempt<ReservationRoomSaveResultDTO>> RunEditRoomAsync(string requestId, EditReservationRoomCommand model, bool canShortenStay, TimeSpan timeout, CancellationToken ct, ChannelReservationOverride? channel = null)
     {
         if (model.ExpectedStatus is null)
             return StopAt<ReservationRoomSaveResultDTO>(nameof(model.ExpectedStatus), ReservationRules.MsgStateChanged);
@@ -236,7 +250,7 @@ public partial class ReservationService
                     return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeReasonRequired, ReservationEditRules.MsgReasonRequired);
             }
         }
-        else if (newIn.Date < systemDate.Date)
+        else if (newIn.Date < systemDate.Date && channel is not { AllowPastArrival: true })
             return Stop<ReservationRoomSaveResultDTO>("CHECKIN_BEFORE_SYSTEM_DATE", $"{ReservationRules.MsgCheckInPast} {ReservationRules.ShowDate(systemDate)}");
 
         if (rental == ERentalType.Day ? newOut.Date <= newIn.Date : newOut <= newIn)
@@ -261,7 +275,12 @@ public partial class ReservationService
         if (targetRoomId is { } target && (datesChanged || target != room.RoomId))
         {
             if (await CheckRoomFreeAsync<ReservationRoomSaveResultDTO>(target, room.RoomTypeId, newIn, newOut, room.Id, systemDate, hotel, ct) is { } roomError)
-                return roomError;
+            {
+                if (channel is not { UnassignOnConflict: true })
+                    return roomError;
+                targetRoomId = null;   // R-06-04-32 CAN_XEP_LAI: kênh đổi ngày là việc đã rồi ⇒ bỏ xếp phòng, lễ tân xếp lại
+                channel.Notes.Add($"Bỏ xếp phòng vì ngày mới trùng lịch hoặc phòng bị khoá ({ReservationRules.ShowDate(newIn)} – {ReservationRules.ShowDate(newOut)})");
+            }
         }
 
         if (datesChanged)
@@ -286,14 +305,30 @@ public partial class ReservationService
                 var field = later ? nameof(model.CheckOutTime) : nameof(model.CheckInTime);
                 var shownTo = extra.Max(x => x.To) - settings.Buffer;
                 if (await StockCheckAsync(room.RoomTypeId, type?.Name, extra, extra.Min(x => x.From), shownTo > extra.Min(x => x.From) ? shownTo : extra.Min(x => x.From).AddDays(1), field, settings, businessNow, ct) is { } shortage)
+                {
+                    channel?.Shortages.Add(shortage);
                     return NoRooms<ReservationRoomSaveResultDTO>(shortage);
+                }
             }
         }
 
         // ── Giá các đêm mới (thuê ngày): LUÔN tra VW-08 theo nhóm đối tác của đơn, MỌI phòng-đơn kể cả phòng-đơn giá tay (ĐỔI 2026-12-04 theo dev, decisions #97 — KHÔNG chép giá tay,
         //    KHÔNG đọc ReservationRoom.Price); thiếu ⇒ THIEU_GIA, không ghi. Muốn giá khác ⇒ người dùng sửa tay ở lưới «Sửa giá» (EditRoomPrices, R-06-04-17) ──
         var newRows = new List<ReservationRoomPrice>();
-        if (added.Count > 0)
+        if (added.Count > 0 && channel?.NightPrices is { } channelPrices)
+        {
+            foreach (var night in added)
+            {
+                if (!channelPrices.TryGetValue(night.Date, out var channelPrice))
+                    return Stop<ReservationRoomSaveResultDTO>(ReservationRules.CodeMissingPrice, ChannelOrderReasons.MsgMissingPrice(night));
+                newRows.Add(new ReservationRoomPrice
+                {
+                    ReservationRoomId = room.Id, RoomId = targetRoomId, Date = night, Price = channelPrice, IsEffective = true, IsNET = true, IsManual = true, Status = room.Status,
+                    CreatedDate = AppClock.Now, CreatedUser = _currentUser.UserId, RatePlanId = room.RatePlanId,
+                });
+            }
+        }
+        else if (added.Count > 0)
         {
             var now0 = AppClock.Now;
             // VW-08 theo KHOẢNG một lần (QuoteAsync như AddRoom), không tra từng đêm (review #28 đợt 2)

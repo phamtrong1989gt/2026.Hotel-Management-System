@@ -33,14 +33,14 @@ public partial class ReservationService
     /// PermissionFilter.Holds — dev chốt 2026-12-04, review Tạo đơn #1; đường theo phòng của Sơ đồ phòng truyền theo luật riêng của nó); thời hạn khoá; token huỷ.
     /// Trả về: kết quả ghi. Tác dụng phụ: như <see cref="CreateReservation"/>.
     /// </summary>
-    private async Task<Attempt<ReservationSaveResultDTO>> RunCreateAsync(string requestId, CreateReservationCommand model, bool canSetManualPrice, TimeSpan timeout, CancellationToken ct)
+    private async Task<Attempt<ReservationSaveResultDTO>> RunCreateAsync(string requestId, CreateReservationCommand model, bool canSetManualPrice, TimeSpan timeout, CancellationToken ct, ChannelReservationOverride? channel = null)
     {
         // ── 0. Giá nhập tay (một giá hoặc lưới theo đêm) cần quyền RIÊNG — chặn TRƯỚC mọi kiểm / khoá / ghi (giao dịch rỗng, không tiêu số) ──
         if (!canSetManualPrice && (model.Lines ?? []).Any(x => x is { UseManualPrice: true }))
             return Stop<ReservationSaveResultDTO>(ReservationRules.CodeManualPriceForbidden, ReservationRules.MsgManualPriceForbidden);
 
         // ── 1. Kiểm đầu vào (không khoá) ──
-        var input = ValidateCreate(model, (await BusinessClockAsync(ct)).Now, out var failure);   // hạn tạm giữ so GIỜ NGHIỆP VỤ (#102 mục 5)
+        var input = ValidateCreate(model, (await BusinessClockAsync(ct)).Now, channel is null, out var failure);   // hạn tạm giữ so GIỜ NGHIỆP VỤ (#102 mục 5)
         if (failure is not null)
             return failure;
         var hotel = (await CurrentHotelAsync(ct))!;
@@ -123,7 +123,8 @@ public partial class ReservationService
         // Tồn THẬT (ĐỔI 2026-12-04 theo dev — decisions #95): CỘNG DỒN theo (loại phòng, từng đêm) trên MỌI dòng của lệnh (A-109), đọc DƯỚI khoá tồn; thiếu ở BẤT KỲ đêm nào ⇒ HET_PHONG
         // theo dòng (ô Lines[i].Count + mọi loại thiếu trong StockShortages), KHÔNG ghi gì. CF-16 (Hotel.OverbookingLimit) không còn nới — thay cảnh báo «Vượt [N] phòng trống».
         var stockSettings = ReservationStockSettings.Of(hotel);   // Tồn theo khoảng thời gian (decisions #104): [giờ nhận, giờ trả + đệm CF-17), cộng dồn mọi dòng
-        var shortages = await FindShortagesAsync(lines.Select((x, i) => new StockDemand(i, x.Type.Id, x.Type.Name, x.Source.Count, StockSpans(input.Rental, x.CheckIn, x.CheckOut, stockSettings), x.CheckIn, x.CheckOut,   // thuê giờ ⇒ không đêm ⇒ không kiểm (#95.1)
+        // «Áp dù hết phòng» (R-16-07-15): CHỈ cổng kênh truyền được — bỏ qua riêng bước kiểm số trống, khoá tồn và mọi kiểm khác giữ nguyên.
+        var shortages = channel is { SkipStockCheck: true } ? new List<ReservationStockShortageDTO>() : await FindShortagesAsync(lines.Select((x, i) => new StockDemand(i, x.Type.Id, x.Type.Name, x.Source.Count, StockSpans(input.Rental, x.CheckIn, x.CheckOut, stockSettings), x.CheckIn, x.CheckOut,   // thuê giờ ⇒ không đêm ⇒ không kiểm (#95.1)
             $"{nameof(model.Lines)}[{i}].{nameof(CreateReservationRoomLine.Count)}")).ToList(), stockSettings, ct);
         if (shortages.Count > 0)
         {
@@ -202,12 +203,13 @@ public partial class ReservationService
         var stdIn = TimeOnly.TryParse(hotel.SettingCheckInTime, out var inTime) ? inTime : (TimeOnly?)null;
         var stdOut = TimeOnly.TryParse(hotel.SettingCheckOutTime, out var outTime) ? outTime : (TimeOnly?)null;
         var created = new List<(ReservationRoom Room, Line Line)>();
-        foreach (var line in lines)
+        foreach (var (line, lineIndex) in lines.Select((x, i) => (x, i)))
             for (var i = 0; i < line.Source.Count; i++)
                 created.Add((new ReservationRoom
                 {
                     ReservationId = reservation.Id, RoomTypeId = line.Type.Id, RoomId = null, Status = EReservationRoomStatus.Booked, RentalType = input.Rental, CheckInTime = line.CheckIn, CheckOutTime = line.CheckOut,
-                    Adults = line.Adults, Childrens = 0, Babies = 0, IsBreakfast = model.IsBreakfast, Note = null, IsDefaultPrice = !line.Source.UseManualPrice,
+                    Adults = line.Adults, Childrens = channel is not null && lineIndex < channel.LineGuests.Count ? channel.LineGuests[lineIndex].Children : 0,
+                    Babies = channel is not null && lineIndex < channel.LineGuests.Count ? channel.LineGuests[lineIndex].Babies : 0, IsBreakfast = model.IsBreakfast, Note = null, IsDefaultPrice = !line.Source.UseManualPrice,
                     Price = line.Source.UseManualPrice && line.Source.ManualPrices is not { Count: > 0 } ? line.Source.ManualPrice ?? 0 : 0, StdCheckInTime = stdIn, StdCheckOutTime = stdOut,
                     CreatedDate = now, CreatedUser = _currentUser.UserId,
                 }, line));
@@ -233,6 +235,9 @@ public partial class ReservationService
         // Nhật ký (A-67): MỘT dòng Create + MỘT dòng mỗi dòng loại phòng có giá nhập tay; KHÔNG giá trị cá nhân của người đặt (R-06-02-33). Có cọc ⇒ dòng Create nêu số tiền + giao dịch (Folio ghi dòng PostPayment riêng).
         var depositText = input.Deposit is { } paid ? $", đặt cọc {ReservationEditRules.Money(paid.Amount)} vào sổ quỹ chung trang 1 (giao dịch {depositId})" : string.Empty;   // «500.000» dạng vi (review #27)
         await LogAsync(reservation.Id, $"Create: tạo đơn {reservation.BookingReference} gồm {created.Count} phòng ({ChangeLogText.Quote(input.Rental.ToDisplayName())}), đối tác {ChangeLogText.Quote(partner.Name)}{depositText}");
+
+        if (channel is { SkipStockCheck: true })
+            await LogAsync(reservation.Id, $"Create: Áp dù hết phòng, lý do {ChangeLogText.Quote(channel.OverbookReason, ReservationEditRules.ReasonMaxLength)}");
 
         foreach (var line in lines.Where(x => x.Source.UseManualPrice))
             await LogAsync(reservation.Id, ManualPriceLogText(line, nightly.GetValueOrDefault(line, []), quotes.GetValueOrDefault((line.Type.Id, line.CheckIn.Date, line.CheckOut.Date))));
@@ -324,7 +329,7 @@ public partial class ReservationService
     }
 
     /// <summary>Kiểm đầu vào TRƯỚC khi lấy khoá (R-06-02-3, -12, -18, -19, -24, -26, -28); lỗi đầu tiên ⇒ <paramref name="failure"/>. <paramref name="businessNow"/> = giờ NGHIỆP VỤ (ngày hệ thống — #102 mục 5) để so hạn tạm giữ.</summary>
-    private static CreateInput ValidateCreate(CreateReservationCommand model, DateTime businessNow, out Attempt<ReservationSaveResultDTO>? failure)
+    private static CreateInput ValidateCreate(CreateReservationCommand model, DateTime businessNow, bool contactRequired, out Attempt<ReservationSaveResultDTO>? failure)
     {
         failure = null;
         var warnings = new List<string>();
@@ -337,7 +342,7 @@ public partial class ReservationService
         if (ReservationRules.CheckOrdererName(model.OrdererFullName, out var name) is { } nameError) { failure = Fail(nameof(model.OrdererFullName), nameError); return none; }
         if (ReservationRules.CheckPhone(model.OrdererPhone, out var phone) is { } phoneError) { failure = Fail(nameof(model.OrdererPhone), phoneError); return none; }
         if (ReservationRules.CheckEmail(model.OrdererEmail, out var email) is { } emailError) { failure = Fail(nameof(model.OrdererEmail), emailError); return none; }
-        if (phone is null && email is null) { failure = Stop<ReservationSaveResultDTO>("ORDERER_CONTACT_REQUIRED", ReservationRules.MsgOrdererContact); return none; }
+        if (contactRequired && phone is null && email is null) { failure = Stop<ReservationSaveResultDTO>("ORDERER_CONTACT_REQUIRED", ReservationRules.MsgOrdererContact); return none; }
         if (phone is not null && ReservationRules.NormalizedDigits(phone) is var digits && digits is < 9 or > 15)
             warnings.Add($"Số điện thoại có {digits} chữ số sau chuẩn hoá, ngoài khoảng 9 đến 15; SMS chỉ gửi được khi khách sạn bật SMS và số nằm trong khoảng này");
         var online = Trim(model.OnlineCode);

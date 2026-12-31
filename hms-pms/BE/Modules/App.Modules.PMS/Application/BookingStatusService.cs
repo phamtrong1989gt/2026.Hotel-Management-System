@@ -27,7 +27,7 @@ public partial class BookingStatusService : IBookingStatusService
 {
     /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
     public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
-        [new("Reservation", "BookingStatusId")];
+        [new("Reservation", "BookingStatusId"), new("ChannelConnection", "BookingStatusId")];
 
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-01-04-16, BR-M01-040; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
@@ -41,6 +41,9 @@ public partial class BookingStatusService : IBookingStatusService
     /// <summary>Tên bảng hiện trong kết quả đếm tham chiếu — đơn đặt phòng (<c>Reservation.BookingStatusId</c>, DC-12).</summary>
     private const string ReferenceTableReservation = "Reservation";
 
+    /// <summary>Tên bảng trả về khi nguồn tham chiếu là cấu hình Hotel Link (giá trị mặc định cho đơn từ kênh, R-16-02-9).</summary>
+    private const string ReferenceTableChannelConnection = "ChannelConnection";
+
     /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên nguồn đặt phòng đã tồn tại";
 
@@ -53,6 +56,7 @@ public partial class BookingStatusService : IBookingStatusService
     private readonly ILogger _logger;
     private readonly IBookingStatusRepository _repository;
     private readonly IReservationRepository _reservationRepository;
+    private readonly IChannelConnectionRepository _channelConnectionRepository;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -79,6 +83,7 @@ public partial class BookingStatusService : IBookingStatusService
         ILogger<BookingStatusService> logger,
         IBookingStatusRepository repository,
         IReservationRepository reservationRepository,
+        IChannelConnectionRepository channelConnectionRepository,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -90,6 +95,7 @@ public partial class BookingStatusService : IBookingStatusService
         _logger = logger;
         _repository = repository;
         _reservationRepository = reservationRepository;
+        _channelConnectionRepository = channelConnectionRepository;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;
@@ -177,8 +183,9 @@ public partial class BookingStatusService : IBookingStatusService
                 return APIResponseWith<List<BookingStatusReferenceCountDTO>>.StatusOk([]);
 
             var items = await CountReferenceItemsAsync(source, ct);
-            if (items.Count > 0)   // chỉ một bảng tham chiếu; phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241)
-                items[0].OpenCount = (await _reservationRepository.CountOpenByBookingStatusAsync([source.Id], ct)).GetValueOrDefault(source.Id);
+            // Phần ĐANG MỞ chỉ có ở đơn đặt phòng, cho hộp cảnh báo Ngừng sử dụng (A-241)
+            if (items.Find(x => x.TableName == ReferenceTableReservation) is { } orders)
+                orders.OpenCount = (await _reservationRepository.CountOpenByBookingStatusAsync([source.Id], ct)).GetValueOrDefault(source.Id);
             return APIResponseWith<List<BookingStatusReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<BookingStatusReferenceCountDTO>>(ex); }
@@ -187,10 +194,10 @@ public partial class BookingStatusService : IBookingStatusService
     /// <summary>Đếm tham chiếu THEO LÔ cho hộp M6 «Đặt Ngừng sử dụng hàng loạt» (R-01-04-22): các dòng ĐANG Sử dụng trong số đã chọn có số đơn tham chiếu &gt; 0.</summary>
     /// <param name="req">Thân lô — chỉ dùng <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Mỗi dòng (Id, Mã, Tên, Số đơn) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
+    /// <returns>Mỗi dòng (Id, Mã, Tên, số bản ghi tham chiếu gồm đơn và cấu hình Hotel Link; OpenCount chỉ đếm đơn) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
     /// <remarks>
     /// [Rule] Nạp theo Id: có Id của khách sạn khác ⇒ 403 cả yêu cầu (R-01-04-15); dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Số đếm chỉ gồm đơn của khách sạn. Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
-    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id + MỘT GROUP BY trên Reservation); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (decisions #5).
+    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id + MỘT GROUP BY mỗi bảng tham chiếu: Reservation, ChannelConnection); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (decisions #5).
     /// </remarks>
     public async Task<APIResponse<List<BookingStatusBatchReferenceCountDTO>>> CountReferencesBatch(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -205,7 +212,7 @@ public partial class BookingStatusService : IBookingStatusService
 
             var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
             var active = found.Where(x => x.Status).ToList();
-            var counts = await CountReservationsAsync(active, ct);
+            var counts = await CountDeleteReferencesAsync(active, ct);   // cùng cách đếm với Xoá: đơn đặt phòng + cấu hình Hotel Link (R-16-02-9)
             var open = await _reservationRepository.CountOpenByBookingStatusAsync(counts.Keys.ToList(), ct);   // phần ĐANG MỞ (A-241)
 
             var items = active
@@ -442,7 +449,7 @@ public partial class BookingStatusService : IBookingStatusService
                 AtomicIsolationLevel = IsolationLevel.Serializable,
                 ValidateInTransaction = async (entities, ctx, c) =>
                 {
-                    var counts = await CountReservationsAsync(entities, c);   // MỘT truy vấn gom cho cả lô, CÙNG DbContext + giao dịch của lô (chỉ ĐỌC — lượt xem trước cũng gọi)
+                    var counts = await CountDeleteReferencesAsync(entities, c);   // MỘT truy vấn gom mỗi bảng cho cả lô, CÙNG DbContext + giao dịch của lô
                     return entities
                         .Where(e => counts.ContainsKey(e.Id))
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = InUseMessage(counts[e.Id]), Code = "IN_USE" });
@@ -602,7 +609,19 @@ public partial class BookingStatusService : IBookingStatusService
         var counts = await CountReservationsAsync([source], ct);
         if (counts.TryGetValue(source.Id, out var reservations) && reservations > 0)
             items.Add(new BookingStatusReferenceCountDTO { TableName = ReferenceTableReservation, Count = reservations });
+        var channel = await _channelConnectionRepository.CountByBookingStatusAsync([source.Id], ct);
+        if (channel.TryGetValue(source.Id, out var configs) && configs > 0)
+            items.Add(new BookingStatusReferenceCountDTO { TableName = ReferenceTableChannelConnection, Count = configs });
         return items;
+    }
+
+    /// <summary>Tổng bản ghi CHẶN XOÁ theo từng Id của lô: đơn đặt phòng và cấu hình Hotel Link; chỉ gồm Id có tham chiếu.</summary>
+    private async Task<Dictionary<int, int>> CountDeleteReferencesAsync(IReadOnlyCollection<BookingStatus> sources, CancellationToken ct)
+    {
+        var counts = await CountReservationsAsync(sources, ct);
+        foreach (var (id, count) in await _channelConnectionRepository.CountByBookingStatusAsync(sources.Select(x => x.Id).ToList(), ct))
+            counts[id] = counts.GetValueOrDefault(id) + count;
+        return counts;
     }
 
     /// <summary>

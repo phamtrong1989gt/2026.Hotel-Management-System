@@ -24,6 +24,9 @@ public class ReservationStockShortageDTO
     /// <summary>Ngày nhận nhỏ nhất của các dòng cùng loại.</summary>
     public DateTime From { get; set; }
 
+    /// <summary>Thời điểm đầu tiên thiếu phòng — NỘI BỘ (không trả ra API): cổng đơn kênh dùng để viết «đêm nào thiếu».</summary>
+    internal DateTime ShortAt { get; set; }
+
     /// <summary>Ngày trả lớn nhất của các dòng cùng loại.</summary>
     public DateTime To { get; set; }
 

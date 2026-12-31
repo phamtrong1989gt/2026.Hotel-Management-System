@@ -59,7 +59,7 @@ public partial class ReservationService
             result.Add(new ReservationStockShortageDTO
             {
                 LineIndex = first.Index >= 0 ? first.Index : null, Field = first.Field ?? string.Empty, RoomTypeId = group.Key, RoomTypeName = first.TypeName,
-                Requested = window.Requested, Available = available, From = from, To = to, Message = ReservationRules.MsgNoRooms(first.TypeName, available, from, to),
+                Requested = window.Requested, Available = available, ShortAt = at, From = from, To = to, Message = ReservationRules.MsgNoRooms(first.TypeName, available, from, to),
             });
         }
 

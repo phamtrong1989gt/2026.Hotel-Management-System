@@ -16,25 +16,30 @@ internal sealed class PartnerReferenceCounts
     /// <summary>Tên bảng — hoá đơn điện tử có người mua là đối tác này (R-03-02-20, dev 2026-12-09).</summary>
     public const string TableEInvoice = "EInvoice";
 
+    /// <summary>Tên bảng — cấu hình Hotel Link lấy đối tác này làm mặc định (R-16-02-9).</summary>
+    public const string TableChannelConnection = "ChannelConnection";
+
     private readonly Dictionary<int, int> _reservations;
     private readonly Dictionary<int, int> _receipts;
     private readonly Dictionary<int, int> _eInvoices;
+    private readonly Dictionary<int, int> _channel;
 
-    /// <summary>Hàm làm gì: gói ba kết quả đếm gom (PartnerId → số dòng). Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: gói bốn kết quả đếm gom (PartnerId → số dòng). Tác dụng phụ: không.</summary>
     /// <param name="reservations">Số đơn theo đối tác.</param>
     /// <param name="receipts">Số phiếu thu theo đối tác.</param>
     /// <param name="eInvoices">Số hoá đơn điện tử theo đối tác (người mua).</param>
-    public PartnerReferenceCounts(Dictionary<int, int> reservations, Dictionary<int, int> receipts, Dictionary<int, int> eInvoices)
+    public PartnerReferenceCounts(Dictionary<int, int> reservations, Dictionary<int, int> receipts, Dictionary<int, int> eInvoices, Dictionary<int, int> channel)
     {
         _reservations = reservations;
         _receipts = receipts;
         _eInvoices = eInvoices;
+        _channel = channel;
     }
 
     /// <summary>Hàm làm gì: tổng số bản ghi tham chiếu một đối tác.</summary>
     /// <param name="partnerId">Id đối tác.</param>
-    /// <returns>Tổng ba bảng.</returns>
-    public int Total(int partnerId) => _reservations.GetValueOrDefault(partnerId) + _receipts.GetValueOrDefault(partnerId) + _eInvoices.GetValueOrDefault(partnerId);
+    /// <returns>Tổng bốn bảng.</returns>
+    public int Total(int partnerId) => _reservations.GetValueOrDefault(partnerId) + _receipts.GetValueOrDefault(partnerId) + _eInvoices.GetValueOrDefault(partnerId) + _channel.GetValueOrDefault(partnerId);
 
     /// <summary>Hàm làm gì: danh sách (bảng, số) chỉ gồm bảng có số &gt; 0 của một đối tác.</summary>
     /// <param name="partnerId">Id đối tác.</param>
@@ -45,5 +50,6 @@ internal sealed class PartnerReferenceCounts
             new PartnerReferenceCountDTO { TableName = TableReservation, Count = _reservations.GetValueOrDefault(partnerId) },
             new PartnerReferenceCountDTO { TableName = TablePartnerReceipt, Count = _receipts.GetValueOrDefault(partnerId) },
             new PartnerReferenceCountDTO { TableName = TableEInvoice, Count = _eInvoices.GetValueOrDefault(partnerId) },
+            new PartnerReferenceCountDTO { TableName = TableChannelConnection, Count = _channel.GetValueOrDefault(partnerId) },
         }.Where(x => x.Count > 0).ToList();
 }

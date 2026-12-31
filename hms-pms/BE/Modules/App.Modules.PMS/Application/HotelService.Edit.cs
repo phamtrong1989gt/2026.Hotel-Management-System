@@ -230,41 +230,7 @@ public partial class HotelService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<HotelDTO>();
 
-            var current = existing.ChannelSyncEnabled ?? false;   // cột trống đọc là Tắt (R-02-01-40)
-            // [Guard] Giá trị BẰNG giá trị hiện có ⇒ thành công, không ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE).
-            if (current == enabled)
-                return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, ct));
-
-            // [Guard] Phần mềm chưa nối thật được với kênh ⇒ KHÔNG cho BẬT (A-251): bật lúc này chỉ làm hàng đợi ChannelChange dài ra mà không có gì đẩy đi. TẮT vẫn được, để gỡ khách sạn đã bật từ trước.
-            if (enabled && !_channelAvailable)
-                return APIResponseWith<HotelDTO>.WithMessage(false, HotelRules.ChannelSyncUnavailableMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled));
-
-            // [Guard] Khách sạn Ngừng sử dụng: ChannelSync CHỈ để TẮT (PRD 5.6 «dùng được cả khi Ngừng sử dụng — để tắt», R-02-01-38, OQ-M02-040; dev chốt 2026-12-03 A-145) ⇒ BẬT bị từ chối dưới ô công tắc, không ghi, không nhật ký.
-            if (enabled && !existing.Status)
-                return APIResponseWith<HotelDTO>.WithMessage(false, HotelRules.ChannelSyncInactiveMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled));
-
-            var oldChangedAt = existing.ChannelSyncChangedAt;
-            existing.ChannelSyncEnabled = enabled;
-            existing.ChannelSyncChangedAt = VietnamNow();   // giờ Việt Nam của lần đổi — một lần mỗi lần đổi, cả bật lẫn tắt (R-02-01-42)
-            existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc LUÔN tăng — hộp Sửa đang mở với mốc cũ sẽ nhận ERR-STATE thay vì đè (A-142)
-            existing.UpdatedUser = _currentUser.UserId;
-
-            var lines = new List<string>
-            {
-                $"Kết nối kênh bán: {HotelChangeLog.Flag(current)} → {HotelChangeLog.Flag(enabled)}. Lý do: {reason}",
-                $"Thời điểm đổi kết nối kênh bán: {ShowStamp(oldChangedAt)} → {ShowStamp(existing.ChannelSyncChangedAt)}",
-            };
-
-            // MỘT giao dịch: hai dòng nhật ký (mỗi AddLogAsync tự lưu) TRƯỚC SaveChanges cuối (luật L1, R-02-01-42).
-            await _transaction.ExecuteInTransactionAsync(async () =>
-            {
-                _repository.Update(existing);
-                foreach (var line in lines)
-                    await _logService.AddLogAsync(existing.Id, line);
-                await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
-
-            return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing, ct));
+            return await ApplyChannelSyncAsync(existing, enabled, reason, underHotelObject: false, ct);
         }
         catch (DbUpdateConcurrencyException)
         {

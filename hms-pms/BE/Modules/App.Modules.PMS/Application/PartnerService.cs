@@ -27,7 +27,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
 {
     /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
     public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
-        [new("Reservation", "PartnerId"), new("PartnerReceipt", "PartnerId"), new("EInvoice", "BuyerSourceId")];
+        [new("Reservation", "PartnerId"), new("PartnerReceipt", "PartnerId"), new("EInvoice", "BuyerSourceId"), new("ChannelConnection", "PartnerId")];
 
     /// <summary>Cỡ trang mặc định (<c>model.yaml root.listStandard.pageSize.default</c>; R-03-02-31).</summary>
     private const int DefaultPageSize = 50;
@@ -57,6 +57,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     private readonly IPartnerRepository _repository;
     private readonly IPartnerGroupRepository _groupRepository;
     private readonly IReservationRepository _reservationRepository;
+    private readonly IChannelConnectionRepository _channelConnectionRepository;
     private readonly IPartnerReceiptRepository _receiptRepository;
     private readonly IEInvoiceRepository _eInvoiceRepository;
     private readonly IHotelRepository _hotelRepository;
@@ -92,6 +93,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
         IPartnerRepository repository,
         IPartnerGroupRepository groupRepository,
         IReservationRepository reservationRepository,
+        IChannelConnectionRepository channelConnectionRepository,
         IPartnerReceiptRepository receiptRepository,
         IEInvoiceRepository eInvoiceRepository,
         IHotelRepository hotelRepository,
@@ -109,6 +111,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
         _repository = repository;
         _groupRepository = groupRepository;
         _reservationRepository = reservationRepository;
+        _channelConnectionRepository = channelConnectionRepository;
         _receiptRepository = receiptRepository;
         _eInvoiceRepository = eInvoiceRepository;
         _hotelRepository = hotelRepository;

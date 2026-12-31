@@ -120,7 +120,8 @@ public partial class PartnerService
         var reservations = await _reservationRepository.CountByPartnerAsync(partnerIds, ct);
         var receipts = await _receiptRepository.CountByPartnerAsync(partnerIds, ct);
         var eInvoices = await _eInvoiceRepository.CountByBuyerAsync(EInvoiceBuyerSourceType.Partner, partnerIds, ct);   // người mua của hoá đơn điện tử (R-03-02-20, dev 2026-12-09)
-        return new PartnerReferenceCounts(reservations, receipts, eInvoices);
+        var channel = await _channelConnectionRepository.CountByPartnerAsync(partnerIds, ct);   // đối tác mặc định của đơn từ kênh bán (R-16-02-9)
+        return new PartnerReferenceCounts(reservations, receipts, eInvoices, channel);
     }
 
     /// <summary>

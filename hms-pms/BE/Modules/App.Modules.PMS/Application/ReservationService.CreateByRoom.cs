@@ -72,7 +72,7 @@ public partial class ReservationService : IReservationByRoomCreator
         if (draft.Count != roomIds.Count)
             return StopAt<ReservationSaveResultDTO>(nameof(model.RoomIds), ReservationRules.MsgRoomOtherHotel);
         var create = ToCreateCommand(model, draft.OrderBy(x => x.Id).ToList());
-        ValidateCreate(create, (await BusinessClockAsync(ct)).Now, out var failure);
+        ValidateCreate(create, (await BusinessClockAsync(ct)).Now, true, out var failure);
         if (failure is not null)
             return ToByRoomField(failure, model, roomIds);
 

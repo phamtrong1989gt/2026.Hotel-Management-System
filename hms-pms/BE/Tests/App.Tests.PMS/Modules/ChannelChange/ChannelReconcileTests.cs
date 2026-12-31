@@ -157,6 +157,7 @@ public sealed class ChannelReconcileTests : IDisposable
             return new HotelContext(user, _rig.Base.Users, _rig.Base.Resolver, NullLogger<HotelContext>.Instance);
         });
         services.AddScoped<IChannelReconcileRunner>(sp => Runner(sp.GetRequiredService<IHotelContext>()));
+        services.AddScoped<IChannelConnectionRepository>(sp => new ChannelConnectionRepository(Db(sp.GetRequiredService<IHotelContext>()), _cache, sp.GetRequiredService<IHotelContext>()));
         var provider = services.BuildServiceProvider();
         _owned.Add(provider);
         return provider;
@@ -181,6 +182,7 @@ public sealed class ChannelReconcileTests : IDisposable
         (await job.TickOnceAsync(At(21, 10), default)).Should().Be(0, "chưa khách sạn nào bật");
 
         Switch(true);
+        Connect(EChannelMode.Live);
         (await job.TickOnceAsync(At(21, 10, 1), default)).Should().Be(3);
         (await RowsAsync()).Should().OnlyContain(x => x.HotelId == 1);
 
@@ -203,6 +205,7 @@ public sealed class ChannelReconcileTests : IDisposable
     public async Task Job_ChuaCauHinhHoacTaiKhoanKhongGiuVaiTro_KhongGhi_CapQuyenXongThiChay()
     {
         Switch(true);
+        Connect(EChannelMode.Live);
         (await Job(runAsUserId: 0).TickOnceAsync(At(21, 10), default)).Should().Be(0);
 
         _rig.Base.Users.OnlyHolds((JobUser, JobRole, ReservationRig.Dept2));
@@ -213,6 +216,28 @@ public sealed class ChannelReconcileTests : IDisposable
         _rig.Base.Users.OnlyHolds((JobUser, JobRole, ReservationRig.Dept1));
         (await job.TickOnceAsync(At(21, 10, 1), default)).Should().Be(3, "lượt bị bỏ qua không được tính là đã soát");
     }
+
+    /// <summary>R-16-04-10: chỉ khách sạn Chạy thật mới được xếp, và khoảng theo «Số ngày đẩy trước» của khách sạn.</summary>
+    [Fact]
+    public async Task Job_ChuaChayThatThiKhongXep_ChayThatThiTheoSoNgayDayTruocCuaKhachSan()
+    {
+        _rig.Base.Users.OnlyHolds((JobUser, JobRole, ReservationRig.Dept1));
+        Switch(true);
+        var job = Job();
+        (await job.TickOnceAsync(At(21, 10), default)).Should().Be(0, "chưa lưu cấu hình");
+
+        Connect(EChannelMode.Test, pushDays: 20);
+        (await job.TickOnceAsync(At(21, 10, 1), default)).Should().Be(0, "đang Chạy thử");
+        (await RowsAsync()).Should().BeEmpty();
+
+        _rig.Base.Execute($"UPDATE \"ChannelConnection\" SET Mode = {(int)EChannelMode.Live}");
+        (await job.TickOnceAsync(At(21, 10, 2), default)).Should().Be(2, "mức xa nằm ngoài 20 ngày");
+        (await RowsAsync()).Max(x => x.DateTo).Should().Be(Day(19));
+    }
+
+    private void Connect(EChannelMode mode, int pushDays = 365)
+        => _rig.Base.SeedRaw("ChannelConnection", ("HotelId", 1), ("ProviderCode", "HOTELLINK"), ("Mode", (int)mode), ("PushEnabled", 1), ("PushIntervalMinutes", 5), ("PushDays", pushDays),
+            ("PullEnabled", 1), ("PullIntervalMinutes", 1), ("PullLookbackDays", 3), ("WebhookKey", "khoa-webhook-thu-nghiem-du-ba-muoi-hai-ky-tu"), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
 
     [Fact]
     public void DangKy_JobTrongApiVaBoXepHangDoi()

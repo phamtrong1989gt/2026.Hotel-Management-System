@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
 using Microsoft.AspNetCore.Http;
@@ -125,7 +126,7 @@ public sealed class ChannelReconcileScheduler : BackgroundService
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>Chạy trong ngữ cảnh của MỘT khách sạn. Tài khoản chạy job không giữ vai trò ở đơn vị đó ⇒ <c>null</c> (không ghi mốc).</summary>
+    /// <summary>Chạy trong ngữ cảnh của MỘT khách sạn. Tài khoản chạy job không giữ vai trò ở đơn vị đó, hoặc khách sạn chưa Chạy thật ⇒ <c>null</c> (không ghi mốc).</summary>
     private async Task<int?> RunHotelAsync(int hotelId, int departmentId, IReadOnlyList<ChannelReconcileTier> due, CancellationToken ct)
     {
         using var scope = _scopes.CreateScope();
@@ -145,7 +146,12 @@ public sealed class ChannelReconcileScheduler : BackgroundService
                 return null;
             }
 
-            return await scope.ServiceProvider.GetRequiredService<IChannelReconcileRunner>().EnqueueAsync(due, ChannelReconcileRules.DefaultPushDays, ct);
+            // R-16-04-10: chưa Chạy thật thì không xếp (không ghi mốc, chuyển Chạy thật xong là soát ngay); khoảng theo «Số ngày đẩy trước» của khách sạn.
+            var connection = await scope.ServiceProvider.GetRequiredService<IChannelConnectionRepository>().GetRowAsync(ct);
+            if (connection is null || connection.Mode != EChannelMode.Live)
+                return null;
+
+            return await scope.ServiceProvider.GetRequiredService<IChannelReconcileRunner>().EnqueueAsync(due, connection.PushDays, ct);
         }
         finally
         {

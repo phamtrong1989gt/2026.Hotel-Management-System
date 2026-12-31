@@ -88,6 +88,9 @@ public sealed class RoomTypeServiceRig : IDisposable
     /// <summary>Bộ kiểm vai trò giả (mặc định giữ mọi vai trò).</summary>
     public FakeAuthorizedUserResolver Users { get; }
 
+    /// <summary>Hàng đợi đẩy lại số phòng GIẢ: ghi lại loại phòng được yêu cầu xếp.</summary>
+    public RecordingChannelStockQueue ChannelStock { get; } = new();
+
     /// <summary>
     /// Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/> — context mới + ngữ cảnh khách sạn đã phân giải + dịch vụ loại phòng + bộ nhập Excel, đều trên repository THẬT.
     /// Tham số: <paramref name="departmentId"/> — <see cref="Dept1"/> / <see cref="Dept2"/> / đơn vị chưa ánh xạ. Trả về: bộ ba request. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose); gọi resolver giả một lần.
@@ -120,7 +123,7 @@ public sealed class RoomTypeServiceRig : IDisposable
             serviceLog, roomTypes,
             new RoomRepository(db, _cache, hotel), new ReservationRoomRepository(db, _cache, hotel), new RoomMoveHistoryRepository(db, _cache, hotel),
             new TicketPriceForDayRepository(db, _cache, hotel), new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceEALCheckInRepository(db, _cache, hotel),
-            new NightAuditAvailabilityRepository(db, _cache), stockLock,
+            new NightAuditAvailabilityRepository(db, _cache), new ChannelRoomMapRepository(db, _cache, hotel), stockLock, ChannelStock,
             logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new RoomTypeImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, roomTypes, NullLogger<RoomTypeImportService>.Instance);
         return new RoomTypeRequest(db, hotel, service, import, serviceLog, roomTypes, response, logService) { Locks = stockLock };
@@ -296,5 +299,19 @@ public sealed record RoomTypeRequest(ProbeOperationalContext Db, HotelContext Ho
     {
         model.ExpectedUpdatedDate ??= App.Tests.PMS.Modules.Zone.EditStampReader.Of<App.Modules.PMS.Domain.RoomType>(Db, model.Id);
         return Service.Edit(model);
+    }
+}
+
+/// <summary>Ghi lại lời gọi xếp hàng đẩy số phòng.</summary>
+public sealed class RecordingChannelStockQueue : IChannelStockQueue
+{
+    public List<int> RoomTypes { get; } = [];
+
+    public Task EnqueueOrdersAsync(IReadOnlyCollection<int> orderIds, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task EnqueueRoomTypesAsync(IReadOnlyCollection<int> roomTypeIds, CancellationToken ct = default)
+    {
+        RoomTypes.AddRange(roomTypeIds);
+        return Task.CompletedTask;
     }
 }

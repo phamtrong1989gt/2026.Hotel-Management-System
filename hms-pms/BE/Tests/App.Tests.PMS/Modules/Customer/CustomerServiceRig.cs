@@ -157,7 +157,7 @@ public sealed class CustomerServiceRig : IDisposable
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var crossHotel = RoleBasedCrossHotelAccess.Create(hotel, user, hotels, RoleDepartments);
         PartnerService PartnerWith(ILogService partnerLog) => new(
-            new ListLogger<PartnerService>(), partners, groups, reservations, receipts, new EInvoiceRepository(db, _cache, hotel), hotels, hotel, crossHotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
+            new ListLogger<PartnerService>(), partners, groups, reservations, new ChannelConnectionRepository(db, _cache, hotel), receipts, new EInvoiceRepository(db, _cache, hotel), hotels, hotel, crossHotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var gateway = new CustomerPartnerGateway(logService, PartnerWith);
         var service = new CustomerService(
             logs, customers, consents, hotels, guestClasses, nationalities, users, validator, references, commands, gateway, hotel, crossHotel,

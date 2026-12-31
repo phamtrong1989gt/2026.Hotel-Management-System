@@ -88,7 +88,8 @@ public partial class RoomTypeService
         var pricesPerHour = await _ticketPriceForHourRepository.CountByRoomTypeAsync(roomTypeIds, ct);
         var earlyLate = await _ticketPriceEALCheckInRepository.CountByRoomTypeAsync(roomTypeIds, ct);
         var audits = await _nightAuditAvailabilityRepository.CountByRoomTypeAsync(roomTypeIds, ct);
-        return new RoomTypeReferenceCounts(rooms, reservationRooms, roomMoves, pricesPerDay, pricesPerHour, earlyLate, audits);
+        var channelMaps = await _channelRoomMapRepository.CountByRoomTypeAsync(roomTypeIds, ct);
+        return new RoomTypeReferenceCounts(rooms, reservationRooms, roomMoves, pricesPerDay, pricesPerHour, earlyLate, audits, channelMaps);
     }
 
     /// <summary>

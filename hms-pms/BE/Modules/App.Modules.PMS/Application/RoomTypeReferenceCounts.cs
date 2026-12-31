@@ -5,7 +5,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Kết quả đếm tham chiếu DC-12 tới các loại phòng của MỘT lô (R-02-04-11/12/13/20): mỗi bảng chi-doc một từ điển «RoomTypeId → số» lấy bằng <c>CountByRoomTypeAsync</c> — MỘT truy vấn gom cho mỗi bảng, RIÊNG <c>RoomMoveHistory</c> chạy HAI GROUP BY (cột From rồi cột To) nên tổng cộng 8 truy vấn đếm — rồi gói lại để dịch vụ hỏi tổng / số phòng đang Sử dụng / danh sách theo từng bảng.
-/// Bảy bảng: <c>Room</c> (kèm số đang Sử dụng), <c>ReservationRoom</c>, <c>RoomMoveHistory</c> (đếm theo HÀNG — một dòng có From HOẶC To = Id tính MỘT), <c>TicketPriceForDay</c>, <c>TicketPriceForHour</c>, <c>TicketPriceEALCheckIn</c>, <c>NightAuditAvailability</c> (tám cột tham chiếu).
+/// Tám bảng (thêm <c>ChannelRoomMap</c> — ghép Hotel Link, R-16-02-9): <c>Room</c> (kèm số đang Sử dụng), <c>ReservationRoom</c>, <c>RoomMoveHistory</c> (đếm theo HÀNG — một dòng có From HOẶC To = Id tính MỘT), <c>TicketPriceForDay</c>, <c>TicketPriceForHour</c>, <c>TicketPriceEALCheckIn</c>, <c>NightAuditAvailability</c> (tám cột tham chiếu).
 /// Thêm bảng tham chiếu mới (QP-5 chưa chốt nơi giữ danh sách) là thêm MỘT từ điển + MỘT dòng ở <see cref="ToItems"/> / <see cref="Total"/>.
 /// </summary>
 internal sealed class RoomTypeReferenceCounts
@@ -31,6 +31,9 @@ internal sealed class RoomTypeReferenceCounts
     /// <summary>Tên bảng hiện trong kết quả đếm — số phòng trống đã chốt khi đóng ngày (<c>NightAuditAvailability.RoomTypeId</c>).</summary>
     public const string TableNightAuditAvailability = "NightAuditAvailability";
 
+    /// <summary>Tên bảng hiện trong kết quả đếm — ghép loại phòng Hotel Link (<c>ChannelRoomMap.RoomTypeId</c>).</summary>
+    public const string TableChannelRoomMap = "ChannelRoomMap";
+
     private readonly Dictionary<int, RoomTypeRoomCount> _rooms;
     private readonly Dictionary<int, int> _reservationRooms;
     private readonly Dictionary<int, int> _roomMoves;
@@ -38,9 +41,10 @@ internal sealed class RoomTypeReferenceCounts
     private readonly Dictionary<int, int> _pricesPerHour;
     private readonly Dictionary<int, int> _earlyLate;
     private readonly Dictionary<int, int> _audits;
+    private readonly Dictionary<int, int> _channelMaps;
 
     /// <summary>
-    /// Hàm làm gì: gói bảy kết quả đếm gom nhóm đã lấy từ repository. Trả về: không. Tác dụng phụ: không.
+    /// Hàm làm gì: gói tám kết quả đếm gom nhóm đã lấy từ repository. Trả về: không. Tác dụng phụ: không.
     /// </summary>
     /// <param name="rooms">Phòng theo loại phòng (tổng, đang Sử dụng).</param>
     /// <param name="reservationRooms">Phòng-đơn theo loại phòng.</param>
@@ -56,7 +60,8 @@ internal sealed class RoomTypeReferenceCounts
         Dictionary<int, int> pricesPerDay,
         Dictionary<int, int> pricesPerHour,
         Dictionary<int, int> earlyLate,
-        Dictionary<int, int> audits)
+        Dictionary<int, int> audits,
+        Dictionary<int, int> channelMaps)
     {
         _rooms = rooms;
         _reservationRooms = reservationRooms;
@@ -65,6 +70,7 @@ internal sealed class RoomTypeReferenceCounts
         _pricesPerHour = pricesPerHour;
         _earlyLate = earlyLate;
         _audits = audits;
+        _channelMaps = channelMaps;
     }
 
     /// <summary>Hàm làm gì: tổng số bản ghi (mọi bảng, mọi trạng thái) đang trỏ tới một loại phòng — nền của chặn xoá IN_USE (R-02-04-13). Trả về: 0 khi không có.</summary>
@@ -72,7 +78,7 @@ internal sealed class RoomTypeReferenceCounts
     /// <returns>Tổng số bản ghi tham chiếu.</returns>
     public int Total(int roomTypeId)
         => Rooms(roomTypeId) + Get(_reservationRooms, roomTypeId) + Get(_roomMoves, roomTypeId) + Get(_pricesPerDay, roomTypeId)
-           + Get(_pricesPerHour, roomTypeId) + Get(_earlyLate, roomTypeId) + Get(_audits, roomTypeId);
+           + Get(_pricesPerHour, roomTypeId) + Get(_earlyLate, roomTypeId) + Get(_audits, roomTypeId) + Get(_channelMaps, roomTypeId);
 
     /// <summary>Hàm làm gì: số phòng ĐANG Sử dụng của một loại phòng — nền của chặn Ngừng sử dụng CHILD_ACTIVE (R-02-04-11). Trả về: 0 khi không có.</summary>
     /// <param name="roomTypeId">Id loại phòng.</param>
@@ -95,6 +101,7 @@ internal sealed class RoomTypeReferenceCounts
         Add(items, TableTicketPriceForHour, Get(_pricesPerHour, roomTypeId), 0);
         Add(items, TableTicketPriceEALCheckIn, Get(_earlyLate, roomTypeId), 0);
         Add(items, TableNightAuditAvailability, Get(_audits, roomTypeId), 0);
+        Add(items, TableChannelRoomMap, Get(_channelMaps, roomTypeId), 0);
         return items;
     }
 

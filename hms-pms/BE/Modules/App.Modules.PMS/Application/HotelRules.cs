@@ -15,7 +15,7 @@ public static class HotelRules
     public const string ChannelSyncInactiveMessage = "Khách sạn đang Ngừng sử dụng — chỉ được tắt kết nối kênh bán, hãy bật lại khách sạn trước";
 
     /// <summary>Câu CHẶN BẬT kết nối kênh bán khi phần mềm chưa nối thật được với kênh (<see cref="ChannelConnectionOptions"/>; R-02-01-40, dev chốt 2026-12-29 A-251).</summary>
-    public const string ChannelSyncUnavailableMessage = "Phần mềm chưa nối được với kênh bán nên chưa bật được kết nối kênh bán";
+    public const string ChannelSyncUnavailableMessage = "Máy chủ chưa có tài khoản Hotel Link nên chưa bật được. Liên hệ người quản trị máy chủ.";
 
     /// <summary>Câu cảnh báo mềm: mã số thuế không đủ 10 / 13 chữ số (R-02-01-7) — nguyên văn của nguồn.</summary>
     public const string TaxCodeWarning = "Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra lại";

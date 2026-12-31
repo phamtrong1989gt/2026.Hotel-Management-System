@@ -107,7 +107,7 @@ public sealed class PaymentMethodServiceRig : IDisposable
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new PaymentService(
-            logs, repository, new ReservationRepository(db, _cache, hotel), logService,
+            logs, repository, new ReservationRepository(db, _cache, hotel), new ChannelConnectionRepository(db, _cache, hotel), logService,
             response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PaymentImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, repository, NullLogger<PaymentImportService>.Instance);
         return new PaymentMethodRequest(hotel, service, import, repository, response, logService, logs);

@@ -88,7 +88,7 @@ public sealed class BookingStatusServiceRig : IDisposable
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new BookingStatusService(
-            logs, repository, new ReservationRepository(db, _cache, hotel), logService,
+            logs, repository, new ReservationRepository(db, _cache, hotel), new ChannelConnectionRepository(db, _cache, hotel), logService,
             response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new BookingStatusImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, repository, NullLogger<BookingStatusImportService>.Instance);
         return new BookingStatusRequest(hotel, service, import, repository, response, logService, logs);

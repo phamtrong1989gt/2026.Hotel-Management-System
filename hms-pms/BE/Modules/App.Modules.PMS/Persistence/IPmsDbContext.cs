@@ -265,4 +265,22 @@ public interface IPmsDbContext : IDbContext
 
     /// <summary>Một dòng của lô (DC-13) — bảng NỀN TẢNG dùng chung, KHÔNG <c>HotelId</c> (phạm vi thừa hưởng từ lô), khoá tổ hợp (<c>BatchId</c>, <c>ItemNo</c>); bảng <c>dbo.BatchOperationItem</c>.</summary>
     DbSet<BatchOperationItem> BatchOperationItems => Set<BatchOperationItem>();
+
+    /// <summary>Cấu hình kết nối Hotel Link (MOD-16, module ChannelConfig #49) — MỘT hàng mỗi khách sạn; bảng <c>dbo.ChannelConnection</c>.</summary>
+    DbSet<ChannelConnection> ChannelConnections => Set<ChannelConnection>();
+
+    /// <summary>Tình trạng chạy của kết nối kênh bán (#49) — bảng <c>dbo.ChannelConnectionState</c>.</summary>
+    DbSet<ChannelConnectionState> ChannelConnectionStates => Set<ChannelConnectionState>();
+
+    /// <summary>Ghép loại phòng với kênh bán (#49) — bảng <c>dbo.ChannelRoomMap</c>.</summary>
+    DbSet<ChannelRoomMap> ChannelRoomMaps => Set<ChannelRoomMap>();
+
+    /// <summary>Nhật ký gọi Hotel Link (#49, chỉ thêm) — bảng <c>dbo.ChannelSyncLog</c>.</summary>
+    DbSet<ChannelSyncLog> ChannelSyncLogs => Set<ChannelSyncLog>();
+
+    /// <summary>Hộp thư đơn nhận từ Hotel Link (MOD-16, module ChannelOrder #50) — bảng <c>dbo.ChannelOrder</c>.</summary>
+    DbSet<ChannelOrder> ChannelOrders => Set<ChannelOrder>();
+
+    /// <summary>Lịch sử xử lý đơn kênh (#50, chỉ thêm) — bảng <c>dbo.ChannelOrderEvent</c>.</summary>
+    DbSet<ChannelOrderEvent> ChannelOrderEvents => Set<ChannelOrderEvent>();
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using App.Modules.PMS;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using PTCore.Common;
@@ -197,13 +198,20 @@ public sealed class ChannelSyncTests : IDisposable
         (await rig.ChannelSyncAsync(Command(id, false))).Data!.ChannelSyncAvailable.Should().Be(available);
     }
 
-    /// <summary>A-251: bản đăng ký THẬT của module để «chưa nối được». Có bộ kết nối kênh bán rồi mới đổi, và sửa ca này cùng lúc.</summary>
-    [Fact]
-    public void DangKyThatCuaModule_ChuaNoiDuocKenh()
+    /// <summary>R-16-01-3: bản đăng ký THẬT của module suy «đã nối được với kênh» từ tài khoản Hotel Link của máy chủ — thiếu một trong ba giá trị là chưa.</summary>
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData("tai-khoan-thu", null, false)]
+    [InlineData(null, "mat-khau-thu", false)]
+    [InlineData("tai-khoan-thu", "mat-khau-thu", true)]
+    public void DangKyThatCuaModule_NoiDuocKenhKhiCoTaiKhoan(string? userName, string? password, bool available)
     {
-        using var provider = new ServiceCollection().AddPmsModule().BuildServiceProvider();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Pms:HotelLink:UserName"] = userName, ["Pms:HotelLink:Password"] = password })
+            .Build();
+        using var provider = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddPmsModule().BuildServiceProvider();
 
-        provider.GetRequiredService<IOptions<ChannelConnectionOptions>>().Value.Available.Should().BeFalse();
+        provider.GetRequiredService<IOptions<ChannelConnectionOptions>>().Value.Available.Should().Be(available);
     }
 
     /// <summary>A-143 (dev chốt 2026-12-03): lệnh ChannelSync mang mốc khoá lạc quan BẮT BUỘC — bỏ trường / null ⇒ lỗi kiểm lệnh dưới khoá ExpectedUpdatedDate, không bỏ qua kiểm mốc.</summary>

@@ -53,7 +53,7 @@ public sealed class CatalogReferenceColumnsTests
     private static readonly IReadOnlyDictionary<string, string> NotCatalog = new[]
     {
         ("bản ghi nghiệp vụ, không phải danh mục xoá tay",
-            "ReservationId ReservationRoomId TransactionId TransactionItemId EInvoiceId EInvoiceItemId ShiftId ShiftDefinitionId StockCountId StockMovementId StockReceiptId TransferId PartnerReceiptId " +
+            "ReservationId ReservationRoomId TransactionId TransactionItemId EInvoiceId EInvoiceItemId ShiftId ShiftDefinitionId StockCountId StockMovementId StockReceiptId TransferId ChannelOrderId PartnerReceiptId " +
             "ReversesReceiptId NightAuditLogId StayDeclarationId LastExportId ExportId BatchId TemplateLogId PreviousLogId RelatedInvoiceId TicketPriceEALCheckInId TicketPriceForHourId ReferentId"),
         ("cấu hình / mã không có lệnh Xoá ở PMS", "ProviderConfigId ProviderInvoiceId IssueRequestId ProviderMessageId SourceEventId ConsumedByEventId RatePlanId"),
         ("mã của lõi (người dùng, quốc tịch, đơn vị), không phải danh mục PMS", "UserId CareStaffId NationalityId DepartmentMappingId"),

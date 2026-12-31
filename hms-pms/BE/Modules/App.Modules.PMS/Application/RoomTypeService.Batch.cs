@@ -56,7 +56,7 @@ public partial class RoomTypeService
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchActivateAsync(BatchActionRequest req, CancellationToken ct = default)
     {
-        return await _batchExecutor.RunAsync<RoomType>(req,
+        var result = await _batchExecutor.RunAsync<RoomType>(req,
             new BatchActionConfig<RoomType>
             {
                 ActionName = "BatchActivate",
@@ -75,6 +75,9 @@ public partial class RoomTypeService
                 MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review N1 / N9)
                 AuditAction = "BatchActivate RoomType"
             }, ct);
+        // Đổi trạng thái loại phòng đã ghép đổi số đẩy lên kênh (R-16-04-2); dòng bị chặn xếp thừa cũng vô hại.
+        await _channelStock.EnqueueRoomTypesAsync([.. req.SelectedIds], ct);
+        return result;
     }
 
     /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng; dòng còn phòng đang Sử dụng bị chặn CHILD_ACTIVE, dòng còn phòng-đơn Booked / Checkin bị chặn STAY_ACTIVE (R-02-04-11; đề bài «tồn phòng» 2026-12-26: khoá tồn trong giao dịch từng dòng, chờ quá hạn ⇒ dòng ERR-BUSY).</summary>
@@ -90,7 +93,7 @@ public partial class RoomTypeService
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
     {
-        return await _batchExecutor.RunAsync<RoomType>(req,
+        var result = await _batchExecutor.RunAsync<RoomType>(req,
             new BatchActionConfig<RoomType>
             {
                 ActionName = "BatchDeactivate",
@@ -128,5 +131,8 @@ public partial class RoomTypeService
                 MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review N1 / N9)
                 AuditAction = "BatchDeactivate RoomType"
             }, ct);
+        // Đổi trạng thái loại phòng đã ghép đổi số đẩy lên kênh (R-16-04-2); dòng bị chặn xếp thừa cũng vô hại.
+        await _channelStock.EnqueueRoomTypesAsync([.. req.SelectedIds], ct);
+        return result;
     }
 }

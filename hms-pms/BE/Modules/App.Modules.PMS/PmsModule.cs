@@ -1,4 +1,7 @@
 using App.Modules.PMS.Application;
+using App.Modules.PMS.Application.HotelLink;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Options;
 using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Application.Import;
@@ -620,11 +623,61 @@ public static class PmsModule
         services.AddRoleService<IEventHandler<ReservationRoomCancelUndoneEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);   // EV-28
         services.AddRoleService<IEventHandler<RoomChangedEvent>, ChannelChangeEventHandler>(RepositoryRole.Operational);                   // EV-31
         // Đối soát 3 mức (A-212): job trong API chỉ XẾP hàng đợi cho khách sạn đang bật kênh bán; tài khoản chạy job dùng chung Pms:NotificationScheduler.
-        // Chưa có bộ kết nối kênh bán ⇒ Available giữ false ⇒ máy chủ không cho BẬT công tắc (A-251). Module kênh bán nối thật xong thì thêm .Configure(o => o.Available = true).
-        services.AddOptions<ChannelConnectionOptions>();
+        // ── MOD-16 · F-16-01 / F-16-02 Cấu hình Hotel Link (module ChannelConfig #49) ── sở hữu ChannelConnection · ChannelConnectionState · ChannelRoomMap · ChannelSyncLog.
+        // Dùng lại đăng ký sẵn (luật B2): IChannelChangeRepository · IRoomType / IRoom / IZone · IBookingStatus / IPartner / IPayment · IHotelRepository · ITimeSystemView.
+        services.AddOptions<HotelLinkOptions>().BindConfiguration(HotelLinkOptions.Section);
+        // «Đã nối được với kênh» = máy chủ đủ tài khoản Hotel Link (R-16-01-3).
+        services.AddOptions<ChannelConnectionOptions>().Configure<IOptions<HotelLinkOptions>>((channel, link) => channel.Available = link.Value.IsComplete);
+        services.AddHttpClient(HotelLinkClient.HttpClientName, client => client.Timeout = HotelLinkClient.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();   // địa chỉ và tiêu đề Authorization không vào log của HttpClient
+        services.TryAddSingleton<IHotelLinkClock, HotelLinkClock>();
+        services.TryAddSingleton<HotelLinkTokenCache>();
+        services.TryAddSingleton<HotelLinkPacer>();
+        services.TryAddSingleton<ChannelActionThrottle>();
+        services.AddScoped<IHotelLinkClient, HotelLinkClient>();
+        services.AddRoutedRepository<IChannelConnectionRepository, ChannelConnectionRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IChannelConnectionStateRepository, ChannelConnectionStateRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IChannelRoomMapRepository, ChannelRoomMapRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IChannelSyncLogRepository, ChannelSyncLogRepository>(RepositoryRole.Operational);
+        services.AddScoped<IChannelConnectionStateStore, ChannelConnectionStateStore>();
+        services.AddScoped<IChannelSyncLogWriter, ChannelSyncLogWriter>();
+        services.AddScoped<IChannelOrderRequeue, ChannelOrderRequeue>();
+        services.AddRoleService<IHotelChannelSwitch, HotelService>(RepositoryRole.Operational);
+        services.AddRoleService<IChannelConfigService, ChannelConfigService>(RepositoryRole.Operational);
+
         services.AddOptions<ChannelReconcileOptions>().BindConfiguration(ChannelReconcileOptions.Section);
         services.AddScoped<IChannelReconcileRunner, ChannelReconcileRunner>();
         services.AddHostedService<ChannelReconcileScheduler>();   // Pms:ChannelReconcile:Enabled (mặc định bật)
+
+        // ── MOD-16 · F-16-06 / F-16-07 Đơn từ kênh (module ChannelOrder #50) ── sở hữu ChannelOrder · ChannelOrderEvent; ghi đặt phòng CHỈ qua IChannelReservationGateway.
+        services.AddRoutedRepository<IChannelOrderRepository, ChannelOrderRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IChannelOrderEventRepository, ChannelOrderEventRepository>(RepositoryRole.Operational);
+        services.AddScoped<IChannelReservationGateway, ChannelReservationGateway>();
+        services.AddScoped<IChannelOrderApplier, ChannelOrderApplier>();
+        services.AddRoleService<IChannelPullRunner, ChannelPullRunner>(RepositoryRole.Operational);   // nhận ITransactionExecutor của Operational
+        services.AddScoped<IChannelOrderCleaner, ChannelOrderCleaner>();
+        services.AddScoped<IChannelOrderHoldView, ChannelOrderHoldView>();   // phòng đơn chưa vào đặt phòng vẫn giữ chỗ (R-16-07-19) — đẩy tồn (#51) đọc
+        services.AddRoleService<IChannelOrderService, ChannelOrderService>(RepositoryRole.Operational);
+        services.TryAddSingleton<ChannelHotelScope>();
+        services.AddScoped<IChannelWebhookLookup, ChannelWebhookLookup>();
+        services.AddScoped<IChannelWebhookService, ChannelWebhookService>();
+        services.AddOptions<ChannelPullOptions>().BindConfiguration(ChannelPullOptions.Section);
+        services.AddSingleton<IStartupFilter, ChannelWebhookPathStartupFilter>();   // cất mã webhook khỏi đường dẫn TRƯỚC mọi middleware (R-16-06-3)
+        services.AddHostedService<ChannelPullScheduler>();   // Pms:ChannelPull:Enabled (mặc định bật)
+
+        // ── MOD-16 · F-16-04 / F-16-05 / F-16-08 Đồng bộ phòng trống + Nhật ký Hotel Link (module ChannelSync #51) ── không sở hữu bảng mới.
+        // Dùng lại: repository kênh bán, IHotelLinkClient, IChannelConnectionStateStore, IChannelSyncLogWriter, IChannelPullRunner, IChannelOrderHoldView, IReservationAvailability, ChannelHotelScope.
+        services.AddScoped<IChannelRoomNumbers, ChannelRoomNumbers>();   // MỘT hàm tính số đẩy cho job, màn và đẩy tay
+        services.AddScoped<IChannelLinkSettingsReader, ChannelLinkSettingsReader>();
+        services.AddScoped<IChannelInventoryReader, ChannelInventoryReader>();
+        services.AddScoped<IChannelPushRunner, ChannelPushRunner>();
+        services.AddScoped<IChannelAutoPush, ChannelAutoPush>();
+        services.AddScoped<IChannelSyncCleaner, ChannelSyncCleaner>();
+        services.AddScoped<IChannelStockQueue, ChannelStockQueue>();
+        services.AddRoleService<IChannelSyncService, ChannelSyncService>(RepositoryRole.Operational);
+        services.AddOptions<ChannelPushOptions>().BindConfiguration(ChannelPushOptions.Section);
+        services.AddHostedService<ChannelPushScheduler>();   // Pms:ChannelPush:Enabled (mặc định bật)
 
         return services;
     }

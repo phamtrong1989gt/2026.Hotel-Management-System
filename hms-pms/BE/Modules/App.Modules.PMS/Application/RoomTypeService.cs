@@ -28,7 +28,7 @@ public partial class RoomTypeService : IRoomTypeService
 {
     /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
     public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
-        [new("Room", "RoomTypeId"), new("ReservationRoom", "RoomTypeId"), new("RoomMoveHistory", "FromRoomTypeId"), new("RoomMoveHistory", "ToRoomTypeId"), new("TicketPriceForDay", "RoomTypeId"), new("TicketPriceForHour", "RoomTypeId"), new("TicketPriceEALCheckIn", "RoomTypeId"), new("NightAuditAvailability", "RoomTypeId")];
+        [new("Room", "RoomTypeId"), new("ReservationRoom", "RoomTypeId"), new("RoomMoveHistory", "FromRoomTypeId"), new("RoomMoveHistory", "ToRoomTypeId"), new("TicketPriceForDay", "RoomTypeId"), new("TicketPriceForHour", "RoomTypeId"), new("TicketPriceEALCheckIn", "RoomTypeId"), new("NightAuditAvailability", "RoomTypeId"), new("ChannelRoomMap", "RoomTypeId")];
 
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-02-04-17; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
@@ -75,7 +75,9 @@ public partial class RoomTypeService : IRoomTypeService
     private readonly ITicketPriceForHourRepository _ticketPriceForHourRepository;
     private readonly ITicketPriceEALCheckInRepository _ticketPriceEALCheckInRepository;
     private readonly INightAuditAvailabilityRepository _nightAuditAvailabilityRepository;
+    private readonly IChannelRoomMapRepository _channelRoomMapRepository;
     private readonly IRoomStockLock _stockLock;
+    private readonly IChannelStockQueue _channelStock;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -115,7 +117,9 @@ public partial class RoomTypeService : IRoomTypeService
         ITicketPriceForHourRepository ticketPriceForHourRepository,
         ITicketPriceEALCheckInRepository ticketPriceEALCheckInRepository,
         INightAuditAvailabilityRepository nightAuditAvailabilityRepository,
+        IChannelRoomMapRepository channelRoomMapRepository,
         IRoomStockLock stockLock,
+        IChannelStockQueue channelStock,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -133,7 +137,9 @@ public partial class RoomTypeService : IRoomTypeService
         _ticketPriceForHourRepository = ticketPriceForHourRepository;
         _ticketPriceEALCheckInRepository = ticketPriceEALCheckInRepository;
         _nightAuditAvailabilityRepository = nightAuditAvailabilityRepository;
+        _channelRoomMapRepository = channelRoomMapRepository;
         _stockLock = stockLock;
+        _channelStock = channelStock;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;
@@ -242,6 +248,7 @@ public partial class RoomTypeService : IRoomTypeService
                 return range;
 
             var newStatus = model.Status.Value;
+            var statusChanged = newStatus != existing.Status;
             var newNonLodging = model.IsNonLodging ?? existing.IsNonLodging;   // bỏ trường = giữ nguyên (R-02-04-22)
 
             var dup = await DuplicateValidator.ValidateFields<RoomType>(
@@ -283,6 +290,10 @@ public partial class RoomTypeService : IRoomTypeService
 
             if (blocked != null)
                 return blocked;
+
+            // Ngừng dùng / dùng lại loại phòng đã ghép đổi số đẩy lên kênh (R-16-04-2).
+            if (statusChanged)
+                await _channelStock.EnqueueRoomTypesAsync([existing.Id], ct);
 
             return APIResponseWith<RoomTypeDTO>.StatusOk(await ToDtoAsync(existing));
         }

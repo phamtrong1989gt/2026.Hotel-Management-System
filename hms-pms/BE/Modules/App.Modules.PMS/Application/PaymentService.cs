@@ -27,7 +27,7 @@ public partial class PaymentService : IPaymentService
 {
     /// <summary>Các cột tham chiếu mà Xoá đếm (A-238, K1-9) — thêm câu đếm thì thêm cặp ở đây; test canh đối chiếu với DDL.</summary>
     public static readonly IReadOnlyList<CatalogReferenceColumn> ReferenceColumns =
-        [new("Reservation", "PaymentId")];
+        [new("Reservation", "PaymentId"), new("ChannelConnection", "PaymentId")];
 
     /// <summary>Cỡ trang mặc định khi client không gửi — số lấy từ <c>model.yaml root.listStandard.pageSize.default</c> (R-01-07-17, BR-M01-040; khung mặc định 20).</summary>
     private const int DefaultPageSize = 50;
@@ -41,6 +41,9 @@ public partial class PaymentService : IPaymentService
     /// <summary>Tên bảng hiện trong kết quả đếm tham chiếu — đơn đặt phòng (<c>Reservation.PaymentId</c>, DC-12).</summary>
     private const string ReferenceTableReservation = "Reservation";
 
+    /// <summary>Tên bảng trả về khi nguồn tham chiếu là cấu hình Hotel Link (giá trị mặc định cho đơn từ kênh, R-16-02-9).</summary>
+    private const string ReferenceTableChannelConnection = "ChannelConnection";
+
     /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên hình thức thanh toán đã tồn tại";
 
@@ -53,6 +56,7 @@ public partial class PaymentService : IPaymentService
     private readonly ILogger _logger;
     private readonly IPaymentRepository _repository;
     private readonly IReservationRepository _reservationRepository;
+    private readonly IChannelConnectionRepository _channelConnectionRepository;
     private readonly ILogService _logService;
     private readonly IResponseService _response;
     private readonly ICurrentUserService _currentUser;
@@ -79,6 +83,7 @@ public partial class PaymentService : IPaymentService
         ILogger<PaymentService> logger,
         IPaymentRepository repository,
         IReservationRepository reservationRepository,
+        IChannelConnectionRepository channelConnectionRepository,
         ILogService logService,
         IResponseService response,
         ICurrentUserService currentUser,
@@ -90,6 +95,7 @@ public partial class PaymentService : IPaymentService
         _logger = logger;
         _repository = repository;
         _reservationRepository = reservationRepository;
+        _channelConnectionRepository = channelConnectionRepository;
         _logService = logService;
         _response = response;
         _currentUser = currentUser;
@@ -177,8 +183,9 @@ public partial class PaymentService : IPaymentService
                 return APIResponseWith<List<PaymentReferenceCountDTO>>.StatusOk([]);
 
             var items = await CountReferenceItemsAsync(payment, ct);
-            if (items.Count > 0)   // chỉ một bảng tham chiếu; phần ĐANG MỞ cho hộp cảnh báo Ngừng sử dụng (A-241)
-                items[0].OpenCount = (await _reservationRepository.CountOpenByPaymentAsync([payment.Id], ct)).GetValueOrDefault(payment.Id);
+            // Phần ĐANG MỞ chỉ có ở đơn đặt phòng, cho hộp cảnh báo Ngừng sử dụng (A-241)
+            if (items.Find(x => x.TableName == ReferenceTableReservation) is { } orders)
+                orders.OpenCount = (await _reservationRepository.CountOpenByPaymentAsync([payment.Id], ct)).GetValueOrDefault(payment.Id);
             return APIResponseWith<List<PaymentReferenceCountDTO>>.StatusOk(items);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<PaymentReferenceCountDTO>>(ex); }
@@ -187,10 +194,10 @@ public partial class PaymentService : IPaymentService
     /// <summary>Đếm tham chiếu THEO LÔ cho hộp M6 «Đặt Ngừng sử dụng hàng loạt» (R-01-07-23): các dòng ĐANG Sử dụng trong số đã chọn có số đơn tham chiếu &gt; 0.</summary>
     /// <param name="req">Thân lô — chỉ dùng <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Mỗi dòng (Id, Mã, Tên, Số đơn) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
+    /// <returns>Mỗi dòng (Id, Mã, Tên, số bản ghi tham chiếu gồm đơn và cấu hình Hotel Link; OpenCount chỉ đếm đơn) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
     /// <remarks>
     /// [Rule] Nạp theo Id: có Id của khách sạn khác ⇒ 403 cả yêu cầu (R-01-07-16); dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Số đếm chỉ gồm đơn của khách sạn. Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
-    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id + MỘT GROUP BY trên Reservation); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (module.yaml notes.referenceCountBatch).
+    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id + MỘT GROUP BY mỗi bảng tham chiếu: Reservation, ChannelConnection); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (module.yaml notes.referenceCountBatch).
     /// </remarks>
     public async Task<APIResponse<List<PaymentBatchReferenceCountDTO>>> CountReferencesBatch(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -205,7 +212,7 @@ public partial class PaymentService : IPaymentService
 
             var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
             var active = found.Where(x => x.Status).ToList();
-            var counts = await CountReservationsAsync(active, ct);
+            var counts = await CountDeleteReferencesAsync(active, ct);   // cùng cách đếm với Xoá: đơn đặt phòng + cấu hình Hotel Link (R-16-02-9)
             var open = await _reservationRepository.CountOpenByPaymentAsync(counts.Keys.ToList(), ct);   // phần ĐANG MỞ (A-241)
 
             var items = active
@@ -441,7 +448,7 @@ public partial class PaymentService : IPaymentService
                 MaxSize = MaxBatchSize,
                 ValidateInTransaction = async (entities, ctx, c) =>
                 {
-                    var counts = await CountReservationsAsync(entities, c);   // MỘT truy vấn gom cho cả lô
+                    var counts = await CountDeleteReferencesAsync(entities, c);   // MỘT truy vấn gom mỗi bảng cho cả lô, CÙNG DbContext + giao dịch của lô
                     return entities
                         .Where(e => counts.ContainsKey(e.Id))
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = InUseMessage(counts[e.Id]), Code = "IN_USE" });
@@ -621,7 +628,19 @@ public partial class PaymentService : IPaymentService
         var counts = await CountReservationsAsync([payment], ct);
         if (counts.TryGetValue(payment.Id, out var reservations) && reservations > 0)
             items.Add(new PaymentReferenceCountDTO { TableName = ReferenceTableReservation, Count = reservations });
+        var channel = await _channelConnectionRepository.CountByPaymentAsync([payment.Id], ct);
+        if (channel.TryGetValue(payment.Id, out var configs) && configs > 0)
+            items.Add(new PaymentReferenceCountDTO { TableName = ReferenceTableChannelConnection, Count = configs });
         return items;
+    }
+
+    /// <summary>Tổng bản ghi CHẶN XOÁ theo từng Id của lô: đơn đặt phòng và cấu hình Hotel Link; chỉ gồm Id có tham chiếu.</summary>
+    private async Task<Dictionary<int, int>> CountDeleteReferencesAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
+    {
+        var counts = await CountReservationsAsync(payments, ct);
+        foreach (var (id, count) in await _channelConnectionRepository.CountByPaymentAsync(payments.Select(x => x.Id).ToList(), ct))
+            counts[id] = counts.GetValueOrDefault(id) + count;
+        return counts;
     }
 
     /// <summary>

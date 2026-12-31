@@ -29,6 +29,9 @@ public sealed class ChannelReconcileRunner : IChannelReconcileRunner
         if (await _timeSystem.GetAsync(ct) is not { } system)
             return 0;
 
+        // Dòng bị Hotel Link từ chối được thử lại theo nhịp đối soát (cách lần trước ít nhất một giờ).
+        await ChannelFailedRows.RequeueAsync(_changes, null, userAction: false, ct);
+
         var today = DateOnly.FromDateTime(system.Date);
         var windows = tiers.Select(x => ChannelReconcileRules.Window(x, today, pushDays)).Where(x => x is not null).Select(x => x!.Value).ToList();
         if (windows.Count == 0)
