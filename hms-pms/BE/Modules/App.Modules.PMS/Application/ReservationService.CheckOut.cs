@@ -88,7 +88,7 @@ public partial class ReservationService
             }
 
             dto.Bills = await BillRowsAsync(bills, ct);
-            var issues = await _folioGate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation.Id, room.Id, plan.CheckoutDate, false, dto.DefaultCheckOutTime), ct);
+            var issues = await _folioGate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation.Id, room.Id, plan.CheckoutDate, false, dto.DefaultCheckOutTime, system.Date), ct);
             dto.Blocks = issues.Where(x => x.Level == FolioGateLevel.Block).Select(IssueText).ToList();
             dto.Warnings = issues.Where(x => x.Level == FolioGateLevel.Warn).Select(IssueText).ToList();
             dto.LateFeeWarning = issues.Where(x => x.Level == FolioGateLevel.Warn && x.Code == FolioLateFeeCode).Select(IssueText).FirstOrDefault();
@@ -174,7 +174,7 @@ public partial class ReservationService
             return Stop<ReservationRoomSaveResultDTO>(ReservationEditRules.CodeNightHasCharge, ReservationEditRules.MsgNightHasCharge(chargedNight));
 
         // ── GATE-03 (Folio, chỉ đọc, TRONG TX-04): vướng Chặn ⇒ dừng; Cảnh báo ⇒ kèm kết quả ──
-        var issues = await _folioGate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation.Id, room.Id, plan.CheckoutDate, plan.SameDay, actual), ct);
+        var issues = await _folioGate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation.Id, room.Id, plan.CheckoutDate, plan.SameDay, actual, systemDate), ct);
         var blocks = issues.Where(x => x.Level == FolioGateLevel.Block).ToList();
         if (blocks.Count > 0)
             return Stop<ReservationRoomSaveResultDTO>(blocks[0].Code, string.Join(Environment.NewLine, blocks.Select(IssueText)));

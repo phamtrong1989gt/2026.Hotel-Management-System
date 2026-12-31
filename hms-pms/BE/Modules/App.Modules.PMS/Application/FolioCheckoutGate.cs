@@ -132,11 +132,14 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
 
     /// <summary>
     /// Cảnh báo về muộn (R-08-09-36): phòng-đơn thuê NGÀY, giờ rời thực muộn hơn giờ chuẩn trả phòng (<c>StdCheckOutTime</c>, trống thì giờ chuẩn khách sạn) quá <c>MinutesBlock</c> phút, chưa có <c>EAL_OUT</c> hiệu lực VÀ khách sạn đã gán <c>EAL_OUT</c>.
+    /// Chưa tới ngày trả (rời sớm, 0 đêm, trả trước một ngày) ⇒ không nhắc: <c>EAL_OUT</c> chỉ ghi được khi ngày trả = ngày hệ thống (R-08-06-8), nhắc là đòi khoản không thu được (dev 2026-12-31).
     /// Không có giờ rời thực trong ngữ cảnh ⇒ bỏ kiểm (chủ cổng chưa truyền).
     /// </summary>
     private async Task<FolioGateIssue?> LateFeeIssueAsync(ReservationRoom room, FolioCheckoutGateRequest request, FolioRoomFacts? facts, CancellationToken ct)
     {
         if (request.ActualCheckoutTime is not { } actual || room.RentalType != ERentalType.Day || facts is null || facts.HasEalOut)
+            return null;
+        if (room.CheckOutTime.Date > (request.SystemDate ?? actual).Date)
             return null;
         var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == room.HotelId, cancellationToken: ct);
         var standard = room.StdCheckOutTime ?? (TimeOnly.TryParse(hotel?.SettingCheckOutTime, out var parsed) ? parsed : (TimeOnly?)null);

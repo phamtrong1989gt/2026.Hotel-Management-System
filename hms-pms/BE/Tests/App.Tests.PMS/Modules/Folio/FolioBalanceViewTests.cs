@@ -305,6 +305,26 @@ public sealed class FolioBalanceViewTests : IDisposable
         charged.Select(x => x.Code).Should().NotContain("THIEU_PHU_PHI_EAL_OUT", "đã có EAL_OUT hiệu lực");
     }
 
+    /// <summary>R-08-09-36 (dev 2026-12-31): chỉ nhắc phụ phí về muộn khi ngày trả đã tới, đúng điều kiện ghi được <c>EAL_OUT</c> (R-08-06-8). So theo NGÀY HỆ THỐNG, không theo ngày của giờ rời thực.</summary>
+    [Fact]
+    public async Task Gate03_CanhBaoVeMuon_ChuaToiNgayTra_KhongNhac_SoTheoNgayHeThong()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+        await PayRoomFeeAsync();
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -500_000m, nature: 1, paymentKind: 0, useRoom: _rig.Room);
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET StdCheckOutTime = '12:00:00' WHERE Id = {_rig.Room}");
+        _rig.Base.Execute("UPDATE \"Hotel\" SET MinutesBlock = 10 WHERE Id = 1");
+        _rig.SeedService(_rig.RevenueType, "EALOUT", "Phụ phí về muộn", price: 100_000m, binding: "EAL_OUT");
+        var departure = FolioRig.Today.AddDays(2);   // ngày trả của phòng-đơn gieo sẵn
+        async Task<IEnumerable<string>> Codes(DateTime? systemDate, DateTime actual)
+            => (await request.Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(_rig.Reservation, _rig.Room, ActualCheckoutTime: actual, SystemDate: systemDate))).Select(x => x.Code);
+
+        (await Codes(departure.AddDays(-1), departure.AddDays(-1).AddHours(16))).Should().BeEmpty("rời trước ngày trả một ngày: Folio không cho ghi EAL_OUT nên không được đòi");
+        (await Codes(departure, departure.AddHours(16))).Should().Equal("THIEU_PHU_PHI_EAL_OUT");
+        (await Codes(departure, departure.AddDays(-1).AddHours(16))).Should().Equal(["THIEU_PHU_PHI_EAL_OUT"], "đồng hồ chưa tới ngày hệ thống: vẫn là ngày trả nên vẫn nhắc");
+        (await Codes(null, departure.AddDays(-1).AddHours(16))).Should().BeEmpty("không truyền ngày hệ thống ⇒ lấy ngày của giờ rời thực");
+    }
+
     [Fact]
     public async Task Gate03_PhongDonKhacKhachSanHoacKhacDon_NOT_FOUND_Chan()
     {

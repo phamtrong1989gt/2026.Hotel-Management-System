@@ -136,6 +136,30 @@ public sealed class ReservationStayTests : IDisposable
         ok.Data.Warnings.Should().Contain(x => x.Contains("hệ thống không tự tính tiền phòng"));
     }
 
+    /// <summary>R-08-09-36 (dev 2026-12-31, lỗi thấy trên màn thật): khách rời trước ngày trả thì không có phụ phí về muộn, nên hộp Check-out và câu báo ghi xong không được nhắc; trả đúng ngày mà muộn quá ân hạn thì vẫn nhắc.</summary>
+    [Theory]
+    [InlineData(-1, 1, false, null, true)]             // trả đúng hôm nay
+    [InlineData(0, 1, false, null, false)]             // nhận hôm nay, trả ngày mai, tính đủ một đêm
+    [InlineData(-1, 4, false, "khách về sớm", false)]  // rời sớm, cắt đêm
+    [InlineData(0, 1, true, "ra trong ngày", false)]   // 0 đêm
+    public async Task CheckOut_NhacPhuPhiVeMuon_ChiKhiDaToiNgayTra(int fromDay, int days, bool sameDay, string? reason, bool warned)
+    {
+        _rig.Base.Execute("UPDATE \"Hotel\" SET SettingCheckOutTime = '12:00', MinutesBlock = 10 WHERE Id = 1");
+        _rig.SeedBoundService("EALOUT", "EAL_OUT");
+        var (_, room) = CheckedIn(fromDay, days);
+        var r = _rig.Request();
+
+        var pre = await r.Service.GetCheckOutPrecheck(room);
+        var result = await r.Service.CheckOut(CheckOut(room, sameDay: sameDay, reason: reason, actual: ReservationRig.Today.AddHours(16).AddMinutes(43)), true);
+
+        pre.Status.Should().BeTrue(pre.Message);
+        if (!warned)
+            pre.Data.LateFeeWarning.Should().BeNull();
+        result.Status.Should().BeTrue(r.Errors + result.Message);
+        result.Data.Warnings.Where(x => x.Contains("về muộn")).Should().Equal(warned ? ["Giờ trả thực 16:43 muộn hơn giờ chuẩn 12:00 283 phút, chưa có phụ phí về muộn"] : []);
+        r.Gate.CheckoutCalls.Should().HaveCount(2).And.OnlyContain(x => x.SystemDate == ReservationRig.Today, "hộp và lệnh cùng truyền ngày hệ thống cho cổng");
+    }
+
     [Fact]
     public async Task CheckOut_NgayTraDaQua_ReturnDatePast_SuaGioRoiKhongQuyen_NotAllowed()
     {
