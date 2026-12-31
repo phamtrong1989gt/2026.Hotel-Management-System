@@ -215,6 +215,7 @@
       "openGuests": "Mở mục khách trong phòng ở hộp đơn để thêm khách hoặc bổ sung giấy tờ.",
       "loadError": "Không kiểm tra được điều kiện Check-in",
       "failed": "Không Check-in được",
+      "done": "Đã Check-in phòng {{room}}",
       "consentDone": "Đã Check-in — đồng ý nhận thông báo",
       "titleBlocked": "Chưa Check-in được phòng {{room}}",
       "consequenceShort": "Phòng chuyển sang In-house và bắt đầu ghi tiền phòng.",

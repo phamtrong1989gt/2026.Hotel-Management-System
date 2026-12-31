@@ -254,31 +254,43 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   /** Báo trước sẽ hỏi thu sau khi Check-in. */
   get willAsk(): boolean { return this.early && this.feeCandidate; }
 
-  /** Phụ phí đến sớm của phòng vừa Check-in (R-06-05-31): có số tiền ⇒ dữ liệu hộp hỏi thu; thiếu giá / đọc hỏng ⇒ chỉ báo; không phải thu ⇒ null. */
-  private async earlyFeeOffer(): Promise<ReservationEarlyFeeData | null> {
-    if (!this.feeCandidate) return null;
+  /** Phụ phí đến sớm của phòng vừa Check-in (R-06-05-31): có số tiền ⇒ `offer` (dữ liệu hộp hỏi thu); thiếu giá / đọc hỏng ⇒ `note` (câu để `tellDone` báo); không phải thu ⇒ rỗng. */
+  private async earlyFeeOffer(): Promise<{ offer?: ReservationEarlyFeeData; note?: string }> {
+    if (!this.feeCandidate) return {};
     const room = this.data.room;
-    const warn = (key: string, params?: Record<string, unknown>): void => {
-      this.gSnack.warn({ title: this.translate.instant('reservation.surcharge.titleIn'), description: this.translate.instant(key, params), duration: 9000 });
-    };
+    const failed = { note: this.translate.instant('reservation.surcharge.previewFailed') as string };
     try {
       const res = await firstValueFrom(this.folio.roomChargePreview(surchargeParams('EAL_IN', room.reservationId, room.id)));
       const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioRoomChargePreviewDTO>(res) : null;
-      if (!dto) { warn('reservation.surcharge.previewFailed'); return null; }
+      if (!dto) return failed;
       const quote = readSurcharge(dto, room.id);
-      if (quote.kind === 'noPrice') warn('reservation.surcharge.noPrice', { message: quote.message });
-      if (quote.kind !== 'amount') return null;
-      return {
+      if (quote.kind === 'noPrice') return { note: `${this.translate.instant('reservation.surcharge.titleIn')}: ${this.translate.instant('reservation.surcharge.noPrice', { message: quote.message })}` };
+      if (quote.kind !== 'amount') return {};
+      return { offer: {
         reservationId: room.reservationId, reservationRoomId: room.id, roomCode: this.roomLabel, line: quote.line, vsText: this.vsText, grace: this.precheck?.minutesBlock ?? 0,
         modulePrefix: this.data.modulePrefix, moduleName: this.data.moduleName, roleKey: this.data.roleKey, onChanged: this.data.onChanged,
-      };
+      } };
     } catch {
-      warn('reservation.surcharge.previewFailed');
-      return null;
+      return failed;
     }
   }
 
-  /** Bước XÁC NHẬN tóm tắt (dev chốt 2026-12-04): phòng, giờ nhận thực tế, so giờ chuẩn / phụ thu — hộp xác nhận ngắn của lõi. */
+  /** Báo đã Check-in bằng ĐÚNG MỘT câu (thông báo sau đè mất thông báo trước): chưa thu được phụ phí ⇒ cảnh báo kèm lý do; có câu đồng ý nhận thông báo ⇒ câu đó; hộp phụ phí sắp mở ⇒ thôi, tiêu đề hộp đã nói. */
+  private tellDone(messages: string[], note: string | undefined, asking: boolean): void {
+    const title = this.translate.instant('reservation.checkIn.done', { room: this.roomLabel });
+    if (note) this.gSnack.warn({ title, description: [note, ...messages].join(' '), duration: 9000 });
+    else if (messages.length > 0) this.gSnack.info({ title: this.translate.instant('reservation.checkIn.consentDone'), description: messages.join(' '), duration: 6000 });
+    else if (!asking) this.gSnack.success({ title });
+  }
+
+  /**
+   * Có cần hỏi lại trước khi ghi không: hộp đang nhắc điều cần lưu ý (cảnh báo mềm, thuê NGÀY đến sớm quá ân hạn, đã qua nửa đêm mà chưa Đóng ngày) ⇒ hỏi lại.
+   * Thuê giờ vào lúc nào cũng được, không có phụ phí đến sớm ⇒ sớm hơn giờ chuẩn không phải điều cần lưu ý.
+   * Không có gì để lưu ý thì chính hộp này là bước xác nhận, bấm nút là ghi (dev 2026-12-31, decisions #197).
+   */
+  get askAgain(): boolean { return this.hasWarnings || (this.early && this.data.room.rentalType === 0) || this.clockPastNote; }
+
+  /** Hộp HỎI LẠI khi có điều cần lưu ý (dev chốt 2026-12-04, thu hẹp 2026-12-31): phòng, giờ nhận thực tế, so giờ chuẩn / phụ thu — hộp xác nhận ngắn của lõi. */
   private async confirmSummary(stamp: string): Promise<boolean> {
     const room = this.roomLabel;
     const at = formatDateTime(stamp, DIALOG_STAMP) || stamp;
@@ -292,7 +304,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     return !!(await firstValueFrom(ref.afterClosed()));
   }
 
-  /** Check-in: giờ nhận thực tế hợp lệ (lỗi ⇒ đỏ trên ô) → XÁC NHẬN tóm tắt → ghi; một ý định = một RequestId; lỗi giữ hộp; state / day ⇒ nạp lại kiểm trước. */
+  /** Check-in: giờ nhận thực tế hợp lệ (lỗi ⇒ đỏ trên ô) → hỏi lại CHỈ khi có điều cần lưu ý (`askAgain`) → ghi; một ý định = một RequestId; lỗi giữ hộp; state / day ⇒ nạp lại kiểm trước. */
   async confirm(): Promise<void> {
     const p = this.precheck;
     if (this.hotelChanged || this.locked || !p?.canCheckIn || !p.systemDate || this.busy || !this.hasRole(this.data.roleKey.CheckIn)) return;
@@ -300,9 +312,12 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     time.updateValueAndValidity({ emitEvent: false });
     const actual = this.actualStamp;
     if (time.invalid || !actual) { await revealInvalidFields([this.form], this.host, this.cdr, this.destroyed); return; }   // #115: lõi hiện lỗi TRÊN ô + nhảy tới ô
-    const asked = this.roleContext.currentDepartment;
-    if (!(await this.confirmSummary(actual)) || mustStop(this.destroyed, asked, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) || this.hotelChanged) return;   // lessons #25
+    if (this.askAgain) {
+      const asked = this.roleContext.currentDepartment;
+      if (!(await this.confirmSummary(actual)) || mustStop(this.destroyed, asked, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) || this.hotelChanged) return;   // lessons #25
+    }
     this.busy = true;
+    let done = false;
     this.topNote = null;
     const turn = this.roleContext.currentDepartment;
     try {
@@ -314,12 +329,14 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
       if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, saved?.status === 3 && saved.reservationRoomId === this.data.room.id))) {
         this.data.onChanged?.();
         const messages = this.responseAdapter.payload<{ consentMessages?: string[] }>(sent.res)?.consentMessages ?? [];
-        if (messages.length > 0) this.gSnack.info({ title: this.translate.instant('reservation.checkIn.consentDone'), description: messages.join(' '), duration: 6000 });
-        const offer = await this.earlyFeeOffer();   // hỏi Folio khi hộp còn mở (nút đang bận) rồi mới đóng
+        const fee = await this.earlyFeeOffer();   // hỏi Folio khi hộp còn mở (nút đang bận) rồi mới đóng
+        // đóng hộp hoặc đổi khách sạn trong lúc hỏi Folio ⇒ không mở hộp thu của phòng khách sạn cũ, nhưng vẫn báo đã Check-in
+        const offer = !this.destroyed && turn === this.roleContext.currentDepartment ? fee.offer : undefined;
+        this.tellDone(messages, fee.note, !!offer);
         if (this.destroyed) return;
+        done = true;
         this.close(true);
-        // đổi khách sạn trong lúc hỏi Folio ⇒ không mở hộp thu của phòng khách sạn cũ
-        if (offer && turn === this.roleContext.currentDepartment) this.dialog.open(ReservationEarlyFeeDialogComponent,{ data: offer, autoFocus: false, panelClass: ['dialog-sm'], disableClose: true });
+        if (offer) this.dialog.open(ReservationEarlyFeeDialogComponent, { data: offer, autoFocus: false, panelClass: ['dialog-sm'], disableClose: true });
         return;
       }
       if (kind === 'dup') {
@@ -337,7 +354,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
       // mất phản hồi: giữ hộp + mã chờ — báo rõ, không im lặng
       this.topNote = { tone: 'warn', text: this.translate.instant('reservation.lost') };
     } finally {
-      this.busy = false;
+      this.busy = done;   // ghi xong thì giữ khoá nút tới khi hộp tắt hẳn, bấm thêm không gửi lệnh nữa
       this.cdr.markForCheck();
     }
   }

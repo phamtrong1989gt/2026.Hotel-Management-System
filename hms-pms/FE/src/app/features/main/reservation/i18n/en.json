@@ -215,6 +215,7 @@
       "openGuests": "Open the guests section in the reservation dialog to add guests or complete documents.",
       "loadError": "Could not check the check-in conditions",
       "failed": "Could not check in",
+      "done": "Room {{room}} checked in",
       "consentDone": "Checked in — notification consent",
       "titleBlocked": "Cannot check in room {{room}} yet",
       "consequenceShort": "The room becomes In-house and room charges start.",

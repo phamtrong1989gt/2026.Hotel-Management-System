@@ -1,7 +1,7 @@
 // =============================================================================
 // basic-screens-uniform-20261231.test.mjs — canh đợt 3 «đồng nhất» của rà soát màn nghiệp vụ cơ bản (dev 2026-12-31, A-259):
 //   (12) chân hộp viết tay cùng kiểu nút với `g-dialog-footer` của lõi, nút thoát đứng đầu (góc trái); (13) trạng thái buồng phòng và chữ «Tải lại» mỗi thứ một tên,
-//   ô lọc chọn nhiều của Sơ đồ phòng để trống = «Tất cả»; (14) cột Folio bỏ ô tìm / lọc khi đơn ít Folio; (15) Folio đóng sổ khoá cả «Tiền phòng» · «Ghi khác» · «Thu chi khác».
+//   ô lọc chọn nhiều của Sơ đồ phòng để trống = «Tất cả»; tên bảng (chỉ trình đọc màn hình đọc) không để lộ «{{n}}»; (14) cột Folio bỏ ô tìm / lọc khi đơn ít Folio; (15) Folio đóng sổ khoá cả «Tiền phòng» · «Ghi khác» · «Thu chi khác».
 //   Mẫu HTML của Folio được VẼ bằng bộ dựng mẫu của Sơ đồ phòng, quyết định khoá nút là hàm THẬT. Không dựng Angular — vị trí nút, bề rộng phải xem màn thật.
 // =============================================================================
 import test, { after, before } from 'node:test';
@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+import typescript from 'typescript';
 import { box, code, html } from './_box-harness.mjs';
 import { renderSource } from './_rp-harness.mjs';
 
@@ -230,4 +231,43 @@ test('việc trong nhãn «Hôm nay» không bị khoá theo Folio đang xem: h�
     assert.match(body, new RegExp(`!this\\.hasRole\\(this\\.data\\.roleKey\\.${role}\\)`), name);
     assert.doesNotMatch(body, /postState|moreWriteState|morePayState|isClosed/, name);
   }
+});
+
+// ───────────── tên bảng cho trình đọc màn hình ─────────────
+
+/** Các khoá câu chữ trong một biểu thức của mẫu, kèm tên tham số được truyền (rỗng = không truyền; `undefined` = truyền bằng biến, không đọc được tên). */
+function keysIn(expr) {
+  const out = [];
+  const walk = (n) => {
+    if (typescript.isObjectLiteralExpression(n)) {
+      const prop = (name) => n.properties.find((p) => p.name?.text === name)?.initializer;
+      const key = prop('key');
+      const params = prop('params');
+      if (key && typescript.isStringLiteralLike(key)) { out.push([key.text, params && typescript.isObjectLiteralExpression(params) ? params.properties.map((p) => p.name.text) : params ? undefined : []]); return; }
+    }
+    if (typescript.isStringLiteralLike(n)) out.push([n.text, []]);
+    typescript.forEachChild(n, walk);
+  };
+  walk(typescript.createSourceFile('x.ts', `(${expr})`, typescript.ScriptTarget.Latest, true));
+  return out;
+}
+
+test('tên bảng: câu chữ có «{{x}}» thì phải truyền đúng tham số x dạng { key, params }, không viết thẳng khoá', () => {
+  const SAMPLE = join(APP, 'features', 'sample');
+  const pages = [...files(MAIN), ...files(SAMPLE)];
+  const text = {};
+  for (const mod of readdirSync(MAIN)) {
+    let raw;
+    try { raw = ['vi', 'en'].map((lang) => JSON.parse(read(mod, 'i18n', `${lang}.json`))); } catch { continue; }
+    for (const one of raw) for (const [key, value] of flat(one)) (text[key] ??= []).push(value);
+  }
+  let seen = 0;
+  const leaked = pages.flatMap((path) => [...code(readFileSync(path, 'utf8')).matchAll(/<g-simple-table\b(?:"[^"]*"|'[^']*'|[^'">])*>/g)].flatMap(([tag]) =>
+    [...tag.matchAll(/\s(\[?)(?:caption|ariaLabel)\]?="([^"]+)"/g)].flatMap(([, bound, value]) => (bound ? keysIn(value) : [[value, []]])).filter(([key, given]) => {
+      if (text[key]) seen++;
+      // `params` là biến (không đọc được tên) ⇒ bỏ qua
+      return given && text[key]?.some((v) => [...v.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].some(([, name]) => !given.includes(name)));
+    }).map(([key]) => `${relative(APP, path)}: ${key}`)));
+  assert.ok(seen > 40, `chỉ dò được ${seen} tên bảng — bộ dò hỏng`);
+  assert.deepEqual(leaked, []);
 });

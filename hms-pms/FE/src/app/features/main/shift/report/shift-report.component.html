@@ -63,7 +63,7 @@
             }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.reversals' | translate: { count: report.reversals.realCount, total: money(report.reversals.realTotal) } }}</p>
               @if (report.reversals.settles.length) {
-                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" caption="shift.report.reversals" dense class="pms-table-bordered" [trackBy]="trackRow" />
+                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" [caption]="{ key: 'shift.report.reversals', params: { count: report.reversals.realCount, total: money(report.reversals.realTotal) } }" dense class="pms-table-bordered" [trackBy]="trackRow" />
               }
             </section>
           }

@@ -221,6 +221,7 @@ screens:
     uses: [GetCheckInPrecheck, CheckIn]
     # v3-Đ2 (2026-12-09): dải «Phòng · Lưu trú»; thứ tự khối = ghi chú VIP › cảnh báo › thẻ «Giờ nhận phòng» (ô giờ + chú thích tĩnh) › thẻ bảng khách (tick từng khách) › câu hệ quả ngắn.
     # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ nhận thực tế» (ct-field time, ngày = ngày thao tác) mặc định giờ máy chủ, sửa được (không sau hiện tại, không trước ngày hệ thống), so giờ chuẩn nhận; bấm Check-in ⇒ hộp xác nhận tóm tắt rồi mới ghi (CheckInCommand.ActualCheckInTime).
+    # ĐỔI 2026-12-31 theo dev (decisions #197): hộp này đã là bước xác nhận ⇒ bấm «Check-in phòng ‹mã›» là ghi luôn; CHỈ hỏi lại bằng hộp tóm tắt khi đang có điều cần lưu ý (cảnh báo mềm · thuê NGÀY đến sớm quá ân hạn · đã qua nửa đêm chưa Đóng ngày); ghi xong báo đúng một câu «Đã Check-in phòng ‹mã›».
     # A-233 (2026-12-26): mặc định và cận của ô lấy từ TimeMarks của máy chủ (không đọc đồng hồ máy trạm); thuê NGÀY đã qua ngày hệ thống ⇒ mặc định 23:59 và hiện câu nhắc «Đã qua nửa đêm nhưng chưa Đóng ngày…» (reservation.dlg.clockPastNote); thuê giờ giữ giờ hiện tại.
     # THÊM 2026-12-13 theo dev (R-06-05-31): đến sớm quá ân hạn, phòng thuê ngày, có quyền Folio/PostRoomCharge ⇒ một dòng báo trước; Check-in xong đọc Folio/RoomChargePreview (EAL_IN), có số tiền ⇒ mở ReservationEarlyFeeDialog.
 
