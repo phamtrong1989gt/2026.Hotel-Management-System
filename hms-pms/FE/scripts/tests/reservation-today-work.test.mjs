@@ -25,7 +25,7 @@ before(async () => { const loaded = await loadTs(join(DIR, 'detail/parts/today-w
 after(() => cleanup());
 
 test('mọi loại việc đều có tiêu đề và nhãn nút', () => {
-  for (const kind of ['overdue', 'checkOut', 'notArrived', 'roomCharge', 'assign', 'guestArriving', 'checkIn', 'guestStaying', 'hold', 'unsettled', 'declaration']) {
+  for (const kind of ['overdue', 'checkOut', 'notArrived', 'roomCharge', 'assign', 'guestArriving', 'checkIn', 'guestStaying', 'hold', 'unsettled', 'declaration', 'roomMoney']) {
     const r = row(kind, { since: '2026-12-27T18:00' });
     assert.ok(r.title && r.action && r.icon && r.actionIcon, kind);
   }
@@ -37,6 +37,26 @@ test('tiền đêm ghi ngày hệ thống và tổng tiền; đến hạn trả 
   assert.equal(charge.detail, 'P.201, P.203 · 1.700.000');
   assert.equal(row('checkOut', { amount: 1200000 }).detail, 'P.201 · còn thiếu 1.200.000');
   assert.equal(row('checkOut', { amount: 0 }).detail, 'P.201');
+});
+
+test('đến hạn trả đã hết nợ mà còn dư tiền khách: tiêu đề và số nói rõ còn dư, nút Check-out vẫn chỉ nói về phòng', () => {
+  const credit = row('checkOut', { amount: -300000, sharedFolio: true });
+  assert.deepEqual([credit.title, credit.detail, credit.action, credit.actionAria], ['Đến hạn trả hôm nay, còn dư tiền khách', 'P.201 · còn dư 300.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
+  const late = row('overdue', { amount: -1, since: '2026-12-26T12:00:00' });
+  assert.deepEqual([late.title, late.detail], ['Quá hạn trả từ 26/12, còn dư tiền khách', 'P.201 · còn dư 1']);
+  assert.equal(row('roomCharge', { amount: -1 }).title, 'Chưa ghi tiền đêm 28/12', 'việc không nói về số dư thì tiêu đề không đổi');
+});
+
+test('trả các phòng cuối cùng của đơn: tiền có cả sổ quỹ chung thì ghi rõ; nút Check-out vẫn chỉ nói về phòng', () => {
+  const last = row('checkOut', { amount: 700000, sharedFolio: true, closesOrder: true });
+  assert.deepEqual([last.detail, last.action, last.actionAria], ['P.201 · còn thiếu 700.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
+});
+
+test('màn khác đặt nút riêng cho việc: nhãn, biểu tượng, câu nhắc theo màn đó; sổ quỹ chung được gọi tên như một nơi phải thu', () => {
+  const pay = row('checkOut', { amount: 700000, sharedFolio: true, button: { op: 'pay', label: 'reservation.today.postRoom', icon: 'payments' } });
+  assert.deepEqual([pay.action, pay.actionIcon, pay.icon, pay.actionAria], ['Ghi tiền phòng', 'payments', 'logout', 'Ghi tiền phòng: Sổ quỹ chung, P.201']);
+  const named = u.workRow(item('checkOut', { amount: 1, sharedFolio: true, button: { op: 'pay', label: 'a', icon: 'b', hint: 'c' } }), '2026-12-28', (key, p) => (key === 'c' ? `nhắc ${p.name}` : key === 'reservation.tx.mainFund' ? 'SQC' : key === 'reservation.label.room' ? `P.${p.code}` : key));
+  assert.equal(named.detail, 'SQC, P.201 · reservation.today.due · nhắc SQC', 'câu nhắc nhận tên đứng đầu dòng');
 });
 
 test('đã trả / huỷ phòng mà sổ chưa về 0: nêu còn thiếu hay còn dư, nút «Hoàn tác»; không rõ phòng nào thì «Mở Folio»', () => {
@@ -51,6 +71,20 @@ test('đã trả / huỷ phòng mà sổ chưa về 0: nêu còn thiếu hay cò
   assert.equal(row('unsettled', { amount: 1, rooms: [{ ...room(1, '201'), undo: null }, room(2, '202')] }).action, 'Hoàn tác', 'còn một phòng hoàn tác được');
   const many = row('unsettled', { amount: 1, sharedFolio: true, rooms: ['301', '302', '303', '304', '305'].map((c, i) => room(i + 1, c)) });
   assert.equal(many.detail, 'Sổ quỹ chung, P.301, P.302, P.303 và 2 phòng khác · còn thiếu 1 · hoàn tác để mở lại sổ', 'sổ quỹ chung không tính là phòng');
+});
+
+test('tiền thu chưa khớp theo phòng: mỗi phòng một số thiếu / thừa, không cộng chung; cách gỡ theo chiều lệch và theo việc trả xong có hết đơn không', () => {
+  const off = (dues, more) => row('roomMoney', { rooms: dues.map((due, i) => ({ ...room(i + 1, String(201 + i)), due })), ...more });
+  const short = off([500000]);
+  assert.deepEqual([short.title, short.detail, short.action, short.actionAria], ['Phòng phải trả, tiền thu chưa khớp', 'P.201 thiếu 500.000 · chia khoản đã thu cho phòng, chưa đủ thì thu thêm', 'Mở Folio', 'Mở Folio: P.201 thiếu 500.000']);
+  assert.equal(off([-100000]).detail, 'P.201 thừa 100.000 · chia sang phòng khác hoặc hoàn cho khách');
+  assert.equal(off([500000, -100000], { closesOrder: true }).detail, 'P.201 thiếu 500.000, P.202 thừa 100.000 · chia lại khoản đã thu giữa các phòng');
+  assert.equal(off([500000, 1], { closesOrder: true }).detail, 'P.201 thiếu 500.000, P.202 thiếu 1 · chia khoản đã thu cho phòng', 'mọi bill đã về 0: không mời thu thêm');
+  assert.equal(off([-100000], { closesOrder: true }).detail, 'P.201 thừa 100.000 · huỷ phiếu tính sai phòng rồi ghi lại', 'mọi bill đã về 0: không mời hoàn');
+  assert.equal(row('roomMoney', { rooms: [{ ...room(1, null), due: 5 }] }).detail.split(' · ')[0], '1 phòng Deluxe thiếu 5');
+  const many = off([1, 2, 3, 4, 5, 6]);
+  assert.ok(many.detail.startsWith('P.201 thiếu 1, P.202 thiếu 2, P.203 thiếu 3, P.204 thiếu 4 và 2 phòng khác'), many.detail);
+  assert.ok(many.fullRooms.endsWith('P.206 thiếu 6'));
 });
 
 test('khai báo lưu trú: tiêu đề theo hạn (quá hạn, còn hạn, chưa có hạn); nêu số khách; có khách chưa có hồ sơ thì chỉ đúng nút «Làm mới dữ liệu» của màn Khai báo', () => {
@@ -91,7 +125,7 @@ test('chia nhóm: phải xong trước, nên làm sau; nhóm rỗng không vẽ'
 
 // ───────────── Nối vào hộp chi tiết đơn (detail/reservation-today-work.ts) ─────────────
 
-const KINDS = ['overdue', 'checkOut', 'notArrived', 'roomCharge', 'assign', 'guestArriving', 'checkIn', 'guestStaying', 'hold', 'unsettled', 'declaration'];
+const KINDS = ['overdue', 'checkOut', 'notArrived', 'roomCharge', 'assign', 'guestArriving', 'checkIn', 'guestStaying', 'hold', 'unsettled', 'declaration', 'roomMoney'];
 const dtoOf = (...items) => ({ reservationId: 9, systemDate: '2026-12-28T00:00:00', isRelevant: true, items });
 const dtoItem = (kind, ids = [1], more = {}) => ({ kind: KINDS.indexOf(kind), required: true, amount: null, since: null, rooms: ids.map((id) => ({ reservationRoomId: id, roomCode: `20${id}`, roomTypeName: 'Deluxe', status: kind === 'unsettled' ? 4 : 3, statusDateSystem: '2026-12-28' })), ...more });
 
@@ -109,6 +143,13 @@ test('số của loại việc khớp enum máy chủ; đơn không có gì đ�
   assert.equal(u.toTodayWork(dtoOf(dtoItem('unsettled', [], { amount: 5, sharedFolio: true })), yes).items[0].sharedFolio, true);
   assert.deepEqual(work.items, [{ kind: 'roomCharge', required: true, amount: 500000, since: null, allowed: false, rooms: [{ reservationRoomId: 1, roomCode: '201', roomTypeName: 'Deluxe' }] }]);
   assert.deepEqual(u.toTodayWork(dtoOf(dtoItem('declaration', [1], { required: false, since: '2026-12-28T23:00:00', late: true, guestCount: 2, needsRefresh: true })), yes).items[0], { kind: 'declaration', required: false, amount: null, since: '2026-12-28T23:00:00', allowed: true, late: true, guestCount: 2, needsRefresh: true, rooms: [{ reservationRoomId: 1, roomCode: '201', roomTypeName: 'Deluxe' }] });
+  const due = u.toTodayWork(dtoOf({ ...dtoItem('checkOut', [1, 2], { closesOrder: true }), rooms: [{ reservationRoomId: 1, due: 0 }, { reservationRoomId: 2, due: null }] }), yes).items[0];
+  assert.deepEqual([due.closesOrder, due.rooms.map((r) => r.due), due.held], [true, [0, undefined], undefined], 'số 0 vẫn là số; máy chủ không trả thì không có');
+  assert.deepEqual([true, false].map((refundable) => u.toTodayWork(dtoOf(dtoItem('checkOut', [1], { amount: -9, refundable })), yes).items[0].refundable), [true, undefined]);
+  const heldOf = (more) => u.toTodayWork(dtoOf(dtoItem('checkOut', [1], { amount: 9, ...more })), yes).items[0].held;
+  assert.deepEqual([heldOf({ held: 7 }), heldOf({ held: 7, heldFolioReservationRoomId: 3 }), heldOf({ held: null })], [{ amount: 7, folio: 0 }, { amount: 7, folio: 3 }, undefined]);
+  const offOf = (more) => u.toTodayWork(dtoOf({ ...dtoItem('roomMoney', [1], { closesOrder: true, ...more }), rooms: [{ reservationRoomId: 1, due: -7 }] }), yes).items[0];
+  assert.deepEqual([offOf({}).folio, offOf({ folioReservationRoomId: null }).folio, offOf({ folioReservationRoomId: 3 }).folio, offOf({}).rooms[0].due, offOf({}).closesOrder, due.folio], [0, 0, 3, -7, true, undefined], 'trống = sổ quỹ chung; việc khác không mang Folio');
   const undoOf = (status, statusDateSystem) => u.toTodayWork(dtoOf({ ...dtoItem('unsettled'), rooms: [{ reservationRoomId: 1, status, statusDateSystem }] }), yes).items[0].rooms[0].undo;
   assert.deepEqual([undoOf(4, '2026-12-28'), undoOf(2, '2026-12-28'), undoOf(0, '2026-12-28'), undoOf(4, '2026-12-27'), undoOf(4, null)], ['UndoCheckOut', 'UndoCancel', 'UndoCancel', null, null], 'chỉ phòng đóng trong ngày hệ thống mới hoàn tác được');
 });
@@ -214,6 +255,14 @@ test('còn nợ sau khi trả phòng: không rõ phòng nào, hoặc phòng đó
   const undone = await owing([{ id: 7, status: 4 }], { rights: [...ALL_RIGHTS, 'UndoCheckIn'] }); assert.deepEqual(undone.press([{ id: 7, status: 3 }]).at(-1), ['warn', 'reservation.today.openFailed'], 'lưới còn ghi đã trả nhưng phòng vừa về đang ở: không mở nhầm Hoàn tác Check-in');
 });
 
+test('tiền thu chưa khớp theo phòng ⇒ mở đúng Folio máy chủ chỉ ra, chỉ cần quyền xem Folio, không đọc lại phòng', async () => {
+  const open = async (more, over = {}) => { const b = await box({ known: [], rights: ['Folio.Index'], reply: { status: true, data: dtoOf(dtoItem('roomMoney', [7, 8], more)) }, ...over }); b.today.act(b.item('roomMoney')); return b.calls; };
+  assert.deepEqual(await open({ folioReservationRoomId: 8 }), [['folio', 8]]);
+  assert.deepEqual(await open({ folioReservationRoomId: null }), [['folio', 0]], 'sổ quỹ chung, không phải Folio của phòng đứng đầu');
+  assert.deepEqual(await open({}, { readOnly: true }), [['folio', 0]], 'chỉ xem nên đơn chỉ xem vẫn mở được');
+  assert.deepEqual(await open({}, { rights: ['CheckOut'] }), []);
+});
+
 test('việc có nhiều phòng: mở hộp hàng loạt đúng loại và đúng phòng; không có quyền lô ⇒ làm từng phòng', async () => {
   for (const [kind, call] of [['overdue', ['batch', 1, [1, 3]]], ['checkOut', ['batch', 1, [1, 3]]], ['notArrived', ['batch', 3, [1, 3]]], ['checkIn', ['batch', 0, [1, 3]]], ['assign', ['autoAssign']], ['guestArriving', ['room', 'guestNew', 1]]]) {
     const b = await box({ status: STATUS[kind] }); b.today.act(b.item(kind, [1, 3])); assert.deepEqual(b.calls, [call], kind);
@@ -277,14 +326,14 @@ test('đơn quá 100 phòng ⇒ đọc tiếp trang sau tới khi đủ phòng c
   assert.deepEqual(broken.calls.at(-1), ['warn', 'reservation.today.openFailed'], 'lỗi giữa chừng ⇒ không mở hộp thiếu phòng'); assert.equal(broken.host.opening, null);
 });
 
-test('quyền từng việc theo đúng quyền của thao tác; đơn chỉ xem ⇒ chỉ còn việc «còn nợ sau khi trả phòng» và khai báo lưu trú; đang Sửa giá / chờ mở hộp ⇒ khoá', async () => {
-  const need = { overdue: 'CheckOut', checkOut: 'CheckOut', notArrived: 'NoShow', roomCharge: 'Folio.PostRoomCharge', assign: 'AssignRoom', guestArriving: 'ManageGuest', checkIn: 'CheckIn', guestStaying: 'ManageGuest', hold: 'Edit', unsettled: 'UndoCheckOut', declaration: 'Declaration.Index' };
+test('quyền từng việc theo đúng quyền của thao tác; đơn chỉ xem ⇒ chỉ còn việc «còn nợ sau khi trả phòng», khai báo lưu trú và mở Folio của phòng lệch tiền; đang Sửa giá / chờ mở hộp ⇒ khoá', async () => {
+  const need = { overdue: 'CheckOut', checkOut: 'CheckOut', notArrived: 'NoShow', roomCharge: 'Folio.PostRoomCharge', assign: 'AssignRoom', guestArriving: 'ManageGuest', checkIn: 'CheckIn', guestStaying: 'ManageGuest', hold: 'Edit', unsettled: 'UndoCheckOut', declaration: 'Declaration.Index', roomMoney: 'Folio.Index' };
   for (const right of ALL_RIGHTS) {
     const b = await box({ rights: [right] });
     assert.deepEqual(b.today.work.items.filter((x) => x.allowed).map((x) => x.kind), KINDS.filter((k) => need[k] === right), right);
   }
   const allowedOf = (b) => b.today.work.items.filter((x) => x.allowed).map((x) => x.kind);
-  assert.deepEqual(allowedOf(await box({ readOnly: true })), ['unsettled', 'declaration']);
+  assert.deepEqual(allowedOf(await box({ readOnly: true })), ['unsettled', 'declaration', 'roomMoney']);
   assert.deepEqual(allowedOf(await box({ readOnly: true, hotelChanged: true })), [], 'đổi khách sạn ⇒ không việc nào');
   const denied = await box({ rights: [] }); denied.today.act(denied.item('checkOut')); assert.deepEqual(denied.calls, []);
   for (const over of [{ editing: true }, { opening: 'edit' }, { hotelChanged: true }]) { const b = await box(over); b.today.act(b.item('checkOut')); b.today.act(b.item('hold')); assert.deepEqual(b.calls, [], JSON.stringify(over)); }

@@ -63,6 +63,14 @@ public sealed partial class ReservationTodayWorkTests : IDisposable
 
     private void Pay(int reservation, int? folio, decimal amount, DateTime day) => _rig.SeedTransaction(reservation, folio, folio, -amount, dateSystem: day, nature: 1, paymentKind: 0);
 
+    /// <summary>Các việc trả phòng: loại, số tiền, có sổ quỹ chung không, tiền đơn đang giữ.</summary>
+    private async Task<List<(EReservationTodayWork Kind, decimal? Amount, bool Shared, decimal? Held)>> CheckoutsAsync(int reservation)
+        => (await WorkAsync(reservation)).Items.Where(x => x.Kind is EReservationTodayWork.Overdue or EReservationTodayWork.CheckOut).Select(x => (x.Kind, x.Amount, x.SharedFolio, x.Held)).ToList();
+
+    /// <summary>Từng việc trả phòng: hoàn thẳng số dư được không.</summary>
+    private async Task<List<bool>> RefundableAsync(int reservation)
+        => (await WorkAsync(reservation)).Items.Where(x => x.Kind is EReservationTodayWork.Overdue or EReservationTodayWork.CheckOut).Select(x => x.Refundable).ToList();
+
     private void Hold(int reservation, DateTime until) => _rig.Base.Execute($"UPDATE \"Reservation\" SET IsHold = 1, HoldUntil = '{ReservationRig.Text(until)}' WHERE Id = {reservation}");
 
     [Fact]
@@ -144,6 +152,384 @@ public sealed partial class ReservationTodayWorkTests : IDisposable
         var item = (await WorkAsync(reservation)).Items.Should().ContainSingle().Subject;
         item.Rooms.Select(x => x.ReservationRoomId).Should().Equal(owes, prepaid);
         item.Amount.Should().Be(1_200_000m, "mỗi phòng trả ở Folio của nó, tiền dư phòng này không trả nợ phòng kia");
+        item.Rooms.Select(x => x.Due).Should().Equal(1_200_000m, 0m);
+        item.Held.Should().BeNull("tiền dư của phòng kia có thể là của khách khác, không gợi ý chuyển");
+        (item.ClosesOrder, item.SharedFolio).Should().Be((true, false), "hai phòng cuối cùng của đơn, sổ quỹ chung không nợ");
+    }
+
+    /// <summary>R-06-07-14: chỉ khi trả hết các phòng còn mở thì Check-out mới đòi sổ quỹ chung về 0. Còn phòng ở lại hoặc phòng chưa đến ⇒ nợ của sổ quỹ chung chưa phải việc hôm nay.</summary>
+    [Fact]
+    public async Task TraPhong_LaCacPhongCuoiCungThiTinhCaSoQuyChung()
+    {
+        var (reservation, late) = Order("BK-2026-00001", Checkin, D.AddDays(-3).AddHours(14), 2);
+        var due = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 1);
+        var booked = Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        _rig.SeedTransaction(reservation, due, due, 200_000m, "ROOM_DAY", D.AddDays(-1));
+        _rig.SeedTransaction(reservation, null, null, 5_000_000m, dateSystem: D);
+
+        var open = (await WorkAsync(reservation)).Items;
+        open.Select(x => (x.Kind, x.Amount, x.SharedFolio, x.ClosesOrder)).Should().Equal(
+            (EReservationTodayWork.Overdue, null, false, false), (EReservationTodayWork.CheckOut, 200_000m, false, false));
+
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET Status = {Cancel} WHERE Id = {booked}");
+        var last = (await WorkAsync(reservation)).Items.Where(x => x.Kind is EReservationTodayWork.Overdue or EReservationTodayWork.CheckOut).ToList();
+        last.Select(x => (x.Kind, x.Amount, x.SharedFolio, x.ClosesOrder)).Should().Equal(
+            (EReservationTodayWork.Overdue, 5_000_000m, true, true), (EReservationTodayWork.CheckOut, 200_000m, false, true));
+        last.SelectMany(x => x.Rooms).Select(x => (x.ReservationRoomId, x.Due)).Should().Equal((late, 0m), (due, 200_000m));
+        last.Should().OnlyContain(x => x.Held == null);
+
+        Pay(reservation, null, 6_000_000m, D);
+        (await WorkAsync(reservation)).Items.Where(x => x.ClosesOrder).Select(x => (x.Amount, x.SharedFolio, x.Held, x.HeldFolioReservationRoomId)).Should().Equal(
+            [(null, false, null, null), (200_000m, false, 1_000_000m, null)], "sổ quỹ chung dư tiền không trả nợ phòng, nhưng phải nêu để khỏi thu hai lần");
+    }
+
+    /// <summary>Cổng Check-out chặn cả khi khách còn DƯ: hết nợ thì việc trả phòng nêu số phải hoàn (âm), gồm sổ quỹ chung khi là các phòng cuối; còn nơi nợ thì tiền ở sổ quỹ chung chuyển sang đó trước.</summary>
+    [Fact]
+    public async Task TraPhong_HetNoConDuTienKhach_NeuSoPhaiHoan()
+    {
+        var (reservation, late) = Order("BK-2026-00001", Checkin, D.AddDays(-2).AddHours(14), 1);
+        var due = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, late, late, 500_000m, "ROOM_DAY", D.AddDays(-2));
+        Pay(reservation, late, 500_000m, D);
+        _rig.SeedTransaction(reservation, due, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, due, 800_000m, D);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.Overdue, null, false, null), (EReservationTodayWork.CheckOut, -300_000m, false, null));
+        (await WorkAsync(reservation)).Items.SelectMany(x => x.Rooms).Select(x => (x.ReservationRoomId, x.Due)).Should().Equal((late, 0m), (due, -300_000m));
+        (await RefundableAsync(reservation)).Should().Equal(false, true);
+
+        Pay(reservation, null, 200_000m, D);
+        (await CheckoutsAsync(reservation)).Should().Equal([(EReservationTodayWork.Overdue, -200_000m, true, null), (EReservationTodayWork.CheckOut, -300_000m, false, null)], "sổ quỹ chung tính một lần, ở việc đứng trước");
+        (await RefundableAsync(reservation)).Should().Equal([false, true], "phòng quá hạn phải gia hạn trước, tiền dư có thể là của đêm ở thêm");
+
+        _rig.SeedTransaction(reservation, due, due, 50_000m, dateSystem: D, page: 2);
+        (await CheckoutsAsync(reservation)).Should().Equal([(EReservationTodayWork.Overdue, null, false, null), (EReservationTodayWork.CheckOut, 50_000m, false, 500_000m)], "còn nơi nợ: chuyển tiền đang giữ sang đó trước, chưa hoàn");
+    }
+
+    /// <summary>Cổng trả phòng đòi cả tiền ĐÍNH phòng khớp nhau: tiền phòng ghi ở sổ quỹ chung, tiền thu nằm ở Folio phòng ⇒ hoàn ở Folio phòng là hoàn rồi phải thu lại.</summary>
+    [Fact]
+    public async Task TraPhong_DuOFolioMaTienDinhPhongDaDu_KhongHoanThang()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        _rig.SeedTransaction(reservation, null, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, due, 500_000m, D);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -500_000m, false, null));
+        (await RefundableAsync(reservation)).Should().Equal(false);
+
+        Pay(reservation, due, 100_000m, D);
+        (await RefundableAsync(reservation)).Should().Equal([false], "chỉ thừa 100.000 trong 600.000");
+    }
+
+    /// <summary>Trần hoàn là tiền thật đã thu: phần dư do ghi công nợ đối tác thì hộp Hoàn tiền không cho hoàn.</summary>
+    [Fact]
+    public async Task TraPhong_DuDoCongNoDoiTac_KhongHoanThang()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, due, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        _rig.SeedTransaction(reservation, due, due, -700_000m, dateSystem: D, nature: 1, paymentKind: 3);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -200_000m, false, null));
+        (await RefundableAsync(reservation)).Should().Equal(false);
+    }
+
+    /// <summary>Đơn sắp hết, sổ quỹ chung còn dư: hoàn thẳng chỉ khi mọi phòng phải trả đã đủ tiền đính phòng; phòng còn thiếu thì chia khoản thu cho phòng trước.</summary>
+    [Fact]
+    public async Task TraPhong_SoQuyChungDu_HoanThangKhiCacPhongDaDuTienDinhPhong()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, null, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, null, 600_000m, D);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -100_000m, true, null));
+        (await RefundableAsync(reservation)).Should().Equal([false], "khoản thu chưa đính phòng nào");
+
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET UseReservationRoomId = {due} WHERE ReservationId = {reservation} AND Nature = 1");
+        (await RefundableAsync(reservation)).Should().Equal(true);
+
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET PaymentKind = 3 WHERE ReservationId = {reservation} AND Nature = 1");
+        (await RefundableAsync(reservation)).Should().Equal([false], "công nợ đối tác ở sổ quỹ chung");
+    }
+
+    /// <summary>Phòng còn thu thừa nhiều hơn số dư ở Folio của nó (phần kia nằm ở sổ quỹ chung): hoàn đúng số dư của Folio xong cổng vẫn chặn, nên không hứa «hoàn là xong».</summary>
+    [Fact]
+    public async Task TraPhong_PhongThuThuaNhieuHonSoDuFolio_KhongHoanThang()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        _rig.SeedTransaction(reservation, due, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, due, 600_000m, D);
+        (await RefundableAsync(reservation)).Should().Equal(true);
+
+        _rig.SeedTransaction(reservation, null, due, -200_000m, dateSystem: D, nature: 1, paymentKind: 0);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -100_000m, false, null));
+        (await RefundableAsync(reservation)).Should().Equal(false);
+    }
+
+    /// <summary>Hoàn ở sổ quỹ chung: hộp Hoàn tiền tự chọn phòng được tính (R-08-03-41). Chọn sẵn sai phòng hoặc phải chia cho nhiều phòng thì không hoàn thẳng được.</summary>
+    [Fact]
+    public async Task TraPhong_SoQuyChungDu_HoanThangTheoPhongHopChonSan()
+    {
+        var (reservation, first) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        var second = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 1);
+        foreach (var room in new[] { first, second })
+        {
+            _rig.SeedTransaction(reservation, room, room, 500_000m, "ROOM_DAY", D.AddDays(-1));
+            Pay(reservation, room, 500_000m, D);
+        }
+
+        Pay(reservation, null, 300_000m, D);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -300_000m, true, null));
+        (await RefundableAsync(reservation)).Should().Equal([true], "cọc không gắn phòng, còn hai phòng: hộp chọn sẵn «Không gắn phòng»");
+
+        void Attach(int amount, int room) => _rig.SeedTransaction(reservation, null, room, -amount, dateSystem: D, nature: 1, paymentKind: 0);
+        _rig.Base.Execute($"DELETE FROM \"Transaction\" WHERE ReservationId = {reservation} AND UseReservationRoomId IS NULL");
+        Attach(100_000, first);
+        (await RefundableAsync(reservation)).Should().Equal([true], "một phòng thu thừa đúng bằng số hoàn");
+        Pay(reservation, first, 40_000m, D);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -140_000m, true, null));
+        (await RefundableAsync(reservation)).Should().Equal([true], "hoàn ở hai nơi, cùng một phòng thu thừa");
+        Pay(reservation, second, 30_000m, D);
+        (await RefundableAsync(reservation)).Should().Equal([false], "phòng kia thừa ngay ở Folio của nó: hộp ở sổ quỹ chung thấy hai phòng thừa nên không gắn phòng");
+        Attach(200_000, second);
+        (await RefundableAsync(reservation)).Should().Equal([false], "hai phòng cùng thu thừa: phải chia khoản hoàn");
+    }
+
+    /// <summary>Phòng cuối của đoàn đã cân, cọc còn thừa không gắn phòng: hộp chọn sẵn «Không gắn phòng» (dev 2026-12-29), hoàn xong là trả phòng được; gắn vào phòng đang cân thì cổng trả phòng lại chặn.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TraPhong_PhongCuoiDaCan_CocThuaKhongGanPhong_HoanKhongGanPhongThiTraDuoc(bool toRoom)
+    {
+        var (reservation, last) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, last, last, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, last, 500_000m, D);
+        Pay(reservation, null, 300_000m, D);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -300_000m, true, null));
+        (await RefundableAsync(reservation)).Should().Equal(true);
+
+        _rig.SeedTransaction(reservation, null, toRoom ? last : null, 300_000m, dateSystem: D, nature: 1, paymentKind: 2);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, null, false, null));
+        var blocks = await _rig.Request().Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation, last));
+        blocks.Select(x => x.Code).Should().Equal(toRoom ? ["LECH_THANH_TOAN_PHONG"] : []);
+    }
+
+    /// <summary>Việc «tiền thu chưa khớp theo phòng»: phòng và số lệch, trả xong có hết đơn không, Folio nên mở. Không có việc đó ⇒ null.</summary>
+    private async Task<(List<(int Room, decimal? Due)> Rooms, bool ClosesOrder, int? Folio)?> RoomMoneyAsync(int reservation)
+    {
+        var item = (await WorkAsync(reservation)).Items.SingleOrDefault(x => x.Kind == EReservationTodayWork.RoomMoney);
+        return item is null ? null : (item.Rooms.ConvertAll(x => (x.ReservationRoomId, x.Due)), item.ClosesOrder, item.FolioReservationRoomId);
+    }
+
+    /// <summary>Đơn bật «Tự chuyển ghi sang sổ quỹ chung», còn phòng ở lại: Folio phòng trống nên không có gì phải thu / hoàn, mà cổng trả phòng vẫn chặn vì tiền ĐÍNH phòng lệch ⇒ phải nêu, đúng những phòng cổng chặn.</summary>
+    [Fact]
+    public async Task TienDinhPhongLech_MoiBillDaCan_NeuDungPhongCongChan()
+    {
+        var (reservation, a) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1, _rig.Room101);
+        var b = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 1);
+        var staying = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 3);
+        _rig.SeedPrice(staying, D, 700_000m);
+        void Main(int room, decimal total, string? binding = null) => _rig.SeedTransaction(reservation, null, room, total, binding, D.AddDays(-1), nature: (byte)(total < 0 ? 1 : 0), paymentKind: total < 0 ? 0 : null);
+        async Task SameAsGateAsync()
+        {
+            var off = (await RoomMoneyAsync(reservation))?.Rooms.ConvertAll(x => x.Room) ?? [];
+            foreach (var room in new[] { a, b })
+                (await _rig.Request().Gate.CheckCheckoutAsync(new FolioCheckoutGateRequest(reservation, room))).Select(x => x.Code).Should().Equal(off.Contains(room) ? ["LECH_THANH_TOAN_PHONG"] : [], $"phòng {room}");
+        }
+
+        foreach (var room in new[] { a, b, staying })
+            Main(room, 500_000m, "ROOM_DAY");
+        var items = (await WorkAsync(reservation)).Items;
+        items.Select(x => (x.Kind, x.Required, x.Amount)).Should().Equal([(EReservationTodayWork.CheckOut, true, null), (EReservationTodayWork.RoomMoney, true, null), (EReservationTodayWork.RoomCharge, true, (decimal?)700_000m)], "đứng ngay sau việc trả phòng");
+        items[1].Rooms.Select(x => (x.ReservationRoomId, x.RoomCode, x.Due)).Should().Equal((a, "101", 500_000m), (b, null, 500_000m));
+        items[0].Rooms.Select(x => x.Due).Should().Equal([0m, 0m], "số ở việc trả phòng vẫn là số dư Folio của phòng");
+        (items[1].ClosesOrder, items[1].FolioReservationRoomId).Should().Be((false, null), "phí nằm ở sổ quỹ chung");
+        await SameAsGateAsync();
+
+        Main(a, -600_000m);
+        (await RoomMoneyAsync(reservation))!.Value.Rooms.Should().Equal([(a, -100_000m), (b, 500_000m)], "phòng thừa và phòng thiếu, không bù trừ");
+        await SameAsGateAsync();
+
+        Main(b, -500_000m);
+        (await RoomMoneyAsync(reservation))!.Value.Rooms.Should().Equal((a, -100_000m));
+        await SameAsGateAsync();
+
+        Main(a, 100_000m);
+        (await RoomMoneyAsync(reservation)).Should().BeNull("phòng ở lại còn thiếu 500.000 nhưng chưa đến hạn trả");
+        await SameAsGateAsync();
+    }
+
+    /// <summary>Còn bill khác 0 thì đã có việc thu / hoàn: làm xong mới xét tiền đính phòng, không nêu một khoản hai lần.</summary>
+    [Fact]
+    public async Task TienDinhPhongLech_ConBillKhacKhong_ChuaNeu()
+    {
+        var (reservation, last) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, last, last, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, 500_000m, false, null));
+        (await RoomMoneyAsync(reservation)).Should().BeNull("Folio phòng còn nợ: việc là thu tiền");
+
+        _rig.SeedTransaction(reservation, last, null, -500_000m, dateSystem: D, nature: 1, paymentKind: 0);
+        Pay(reservation, null, 40_000m, D);
+        (await RoomMoneyAsync(reservation)).Should().BeNull("phòng cuối của đơn mà sổ quỹ chung còn dư: việc là hoàn tiền");
+
+        _rig.Base.Execute($"DELETE FROM \"Transaction\" WHERE ReservationId = {reservation} AND FolioReservationRoomId IS NULL");
+        var (rooms, closes, folio) = (await RoomMoneyAsync(reservation))!.Value;
+        rooms.Should().Equal((last, 500_000m));
+        (closes, folio).Should().Be((true, last), "khoản thu ở Folio phòng không gắn phòng nào: mở chính Folio đó");
+
+        var staying = Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        Pay(reservation, null, 40_000m, D);
+        (await RoomMoneyAsync(reservation))!.Value.ClosesOrder.Should().BeFalse($"còn phòng {staying}: tiền ở sổ quỹ chung chưa phải việc hôm nay, không che việc này");
+    }
+
+    /// <summary>Thu thừa chỉ là thật khi phòng đã ghi đủ tiền phòng và không phải gia hạn; còn THIẾU thì nêu ngay.</summary>
+    [Fact]
+    public async Task TienDinhPhongThua_ChuaGhiDuTienPhongHoacQuaHan_ChuaNeu()
+    {
+        var (reservation, hourly) = Order("BK-2026-00001", Checkin, D.AddHours(8), 0, rental: 1);
+        var late = Stay(reservation, Checkin, D.AddDays(-2).AddHours(14), 1);
+        Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        void Prepay(int room, decimal amount) => _rig.SeedTransaction(reservation, null, room, -amount, dateSystem: D, nature: 1, paymentKind: 0);
+        _rig.SeedTransaction(reservation, null, late, 500_000m, "ROOM_DAY", D.AddDays(-2));
+        Prepay(late, 600_000m);
+        Prepay(hourly, 300_000m);
+        (await RoomMoneyAsync(reservation)).Should().BeNull("phòng giờ chưa tính tiền giờ; phòng quá hạn phải gia hạn, khoản thừa có thể là của đêm ở thêm");
+
+        _rig.Base.Execute($"UPDATE \"Transaction\" SET CreatedDate = '{D.AddHours(9):yyyy-MM-dd HH:mm:ss}' WHERE Id = {_rig.SeedTransaction(reservation, null, hourly, 200_000m, "ROOM_HOUR", D)}");
+        (await RoomMoneyAsync(reservation))!.Value.Rooms.Should().Equal([(hourly, -100_000m)], "đã tính tiền giờ");
+
+        _rig.SeedTransaction(reservation, null, late, 250_000m, dateSystem: D);
+        (await RoomMoneyAsync(reservation))!.Value.Rooms.Should().Equal([(late, 150_000m), (hourly, -100_000m)], "phòng quá hạn còn thiếu thì nêu");
+    }
+
+    /// <summary>Phí của phòng này nằm ở Folio phòng khác (phòng trả hộ): mở nơi đang chứa khoản đó, không mở Folio trống của phòng.</summary>
+    [Fact]
+    public async Task TienDinhPhongLech_PhiNamOFolioPhongKhac_MoFolioDangChua()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        var payer = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 4);
+        _rig.SeedTransaction(reservation, payer, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        _rig.SeedTransaction(reservation, null, due, 20_000m, dateSystem: D);
+        Pay(reservation, payer, 500_000m, D);
+
+        var (rooms, _, folio) = (await RoomMoneyAsync(reservation))!.Value;
+        rooms.Should().Equal((due, 520_000m));
+        folio.Should().Be(payer);
+    }
+
+    /// <summary>Đơn còn phòng ở lại thì tiền ở sổ quỹ chung (cọc của cả đơn) chưa phải khoản phải hoàn.</summary>
+    [Fact]
+    public async Task TraPhong_ConPhongOLai_KhongMoiHoanSoQuyChung()
+    {
+        var (reservation, due) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        _rig.SeedTransaction(reservation, due, due, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, due, 500_000m, D);
+        Pay(reservation, null, 2_000_000m, D);
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, null, false, null));
+        (await RefundableAsync(reservation)).Should().Equal([false], "không có gì để hoàn");
+    }
+
+    /// <summary>Phòng thuê giờ trả trước, tiền giờ chỉ ghi lúc trả phòng; phòng thuê ngày còn đêm chưa ghi: khoản «dư» còn chờ trừ vào tiền phòng nên KHÔNG mời hoàn, kể cả tiền ở sổ quỹ chung.</summary>
+    [Fact]
+    public async Task TraPhong_ChuaGhiDuTienPhong_KhongMoiHoan()
+    {
+        var (reservation, hourly) = Order("BK-2026-00001", Checkin, D.AddHours(8), 0, rental: 1);
+        var daily = Stay(reservation, Checkin, D.AddDays(-2).AddHours(14), 2);
+        Pay(reservation, hourly, 500_000m, D);
+        Pay(reservation, daily, 900_000m, D);
+        Pay(reservation, null, 100_000m, D);
+        _rig.SeedTransaction(reservation, daily, daily, 400_000m, "ROOM_DAY", D.AddDays(-2));
+
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, null, false, null));
+
+        _rig.SeedTransaction(reservation, daily, daily, 400_000m, "ROOM_DAY", D.AddDays(-1));
+        (await CheckoutsAsync(reservation)).Should().Equal([(EReservationTodayWork.CheckOut, -100_000m, false, null)], "phòng ngày đã đủ đêm; phòng giờ và sổ quỹ chung còn chờ tiền giờ");
+
+        HourFee(reservation, hourly, 450_000m);
+        (await CheckoutsAsync(reservation)).Should().Equal([(EReservationTodayWork.CheckOut, -250_000m, true, null)], "đủ tiền phòng: 100.000 + 50.000 + 100.000 ở sổ quỹ chung");
+    }
+
+    /// <summary>Tiền trả trước nằm ở sổ quỹ chung, Folio phòng chưa có gì: phòng thuê giờ chưa tính tiền giờ thì khoản đó còn chờ trừ, kể cả khi phòng khác đã đủ tiền phòng và đang dư.</summary>
+    [Fact]
+    public async Task TraPhong_TraTruocOSoQuyChung_ChuaTinhTienGio_KhongMoiHoan()
+    {
+        var (reservation, hourly) = Order("BK-2026-00001", Checkin, D.AddHours(8), 0, rental: 1);
+        Pay(reservation, null, 500_000m, D);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, null, false, null));
+
+        var daily = Stay(reservation, Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, daily, daily, 400_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, daily, 450_000m, D);
+        (await CheckoutsAsync(reservation)).Should().Equal([(EReservationTodayWork.CheckOut, -50_000m, false, null)], "chỉ phòng ngày; sổ quỹ chung còn chờ tiền giờ");
+
+        HourFee(reservation, hourly, 0m);
+        (await CheckoutsAsync(reservation)).Should().Equal((EReservationTodayWork.CheckOut, -550_000m, true, null));
+    }
+
+    /// <summary>Đơn một phòng: phí ở sổ quỹ chung, tiền ở Folio phòng là của cùng khách ⇒ nêu tiền đơn đang giữ, không mời vừa thu vừa hoàn.</summary>
+    [Fact]
+    public async Task TraPhong_DonMotPhong_NoOSoQuyChung_NeuTienDangGiuOPhong()
+    {
+        var (reservation, room) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        _rig.SeedTransaction(reservation, room, room, 500_000m, "ROOM_DAY", D.AddDays(-1));
+        Pay(reservation, room, 700_000m, D);
+        _rig.SeedTransaction(reservation, null, null, 200_000m, dateSystem: D);
+
+        var item = (await WorkAsync(reservation)).Items.Single(x => x.Kind == EReservationTodayWork.CheckOut);
+        (item.Amount, item.SharedFolio, item.Held, item.HeldFolioReservationRoomId).Should().Be((200_000m, true, 200_000m, room));
+    }
+
+    /// <summary>Ghi tiền giờ SAU lúc nhận phòng (dòng gài mặc định có giờ tạo cố định, sớm hơn giờ nhận: cổng trả phòng không tính là đã ghi).</summary>
+    private void HourFee(int reservation, int room, decimal total)
+        => _rig.Base.Execute($"UPDATE \"Transaction\" SET CreatedDate = '{D.AddHours(9):yyyy-MM-dd HH:mm:ss}' WHERE Id = {_rig.SeedTransaction(reservation, room, room, total, "ROOM_HOUR", D)}");
+
+    /// <summary>Phần đọc theo lô phải ra đúng kết luận của cổng trả phòng cho từng phòng, và chỉ trả phòng của đơn đang hỏi.</summary>
+    [Fact]
+    public async Task PhongChuaDuTienPhong_DoiChieu_CungKetLuanVoiCongTraPhong()
+    {
+        var (reservation, missing) = Order("BK-2026-00001", Checkin, D.AddDays(-2).AddHours(14), 2);
+        var full = Stay(reservation, Checkin, D.AddDays(-2).AddHours(14), 2);
+        var free = Stay(reservation, Checkin, D.AddDays(-2).AddHours(14), 2);
+        var hourly = Stay(reservation, Checkin, D.AddHours(8), 0, rental: 1);
+        var hourlyPaid = Stay(reservation, Checkin, D.AddHours(8), 0, rental: 1);
+        var (_, other) = Order("BK-2026-00002", Checkin, D.AddDays(-2).AddHours(14), 2);
+        foreach (var room in new[] { missing, full, free })
+            _rig.SeedTransaction(reservation, room, room, 400_000m, "ROOM_DAY", D.AddDays(-2));
+        _rig.SeedTransaction(reservation, null, full, 400_000m, "ROOM_DAY", D.AddDays(-1));
+        _rig.SeedTransaction(reservation, missing, missing, 400_000m, "ROOM_DAY", D.AddDays(-1), page: FolioRules.CancelledPage);
+        _rig.SeedPrice(free, D.AddDays(-1), 0m);
+        HourFee(reservation, hourlyPaid, 100_000m);
+        _rig.SeedTransaction(reservation, hourly, hourly, 100_000m, "ROOM_HOUR", D);   // ghi trước lần nhận phòng này
+
+        int[] rooms = [missing, full, free, hourly, hourlyPaid];
+        var view = _rig.Request().BalanceView;
+        var batch = await view.GetRoomsMissingFeeAsync(reservation, [.. rooms, other]);
+        batch.Should().BeEquivalentTo([missing, hourly]);
+        foreach (var room in rooms)
+            batch.Contains(room).Should().Be(!(await view.GetRoomFactsAsync(room))!.RoomFeeEnough, $"phòng {room}");
+        (await view.GetRoomsMissingFeeAsync(reservation, [])).Should().BeEmpty();
+    }
+
+    /// <summary>R-08-09-34: cổng Check-out xét TỪNG bill. Cọc nằm ở sổ quỹ chung hay tiền thu nhầm trang đều không tự trả nợ, và không được mời thu thêm mà không nói đơn đang giữ tiền.</summary>
+    [Fact]
+    public async Task TraPhong_TinhTheoTungBill_NeuTienDonDangGiu()
+    {
+        var (reservation, room) = Order("BK-2026-00001", Checkin, D.AddDays(-1).AddHours(14), 1);
+        Stay(reservation, Booked, D.AddDays(3).AddHours(14), 2);
+        _rig.SeedTransaction(reservation, room, room, 1_500_000m, "ROOM_DAY", D.AddDays(-1));
+        _rig.SeedTransaction(reservation, room, room, -1_500_000m, dateSystem: D, page: 2, nature: 1, paymentKind: 0);
+        _rig.SeedTransaction(reservation, room, room, 90_000m, dateSystem: D, page: FolioRules.CancelledPage);   // trang đã huỷ không tính
+
+        var own = (await WorkAsync(reservation)).Items.Single(x => x.Kind == EReservationTodayWork.CheckOut);
+        (own.Amount, own.Held, own.HeldFolioReservationRoomId).Should().Be((1_500_000m, 1_500_000m, room), "Folio cộng lại bằng 0 nhưng trang 1 còn nợ, Check-out vẫn bị chặn");
+
+        Pay(reservation, null, 2_000_000m, D.AddDays(-1));
+        var both = (await WorkAsync(reservation)).Items.Single(x => x.Kind == EReservationTodayWork.CheckOut);
+        (both.Amount, both.Held, both.HeldFolioReservationRoomId, both.SharedFolio).Should().Be((1_500_000m, 3_500_000m, null, false), "sổ quỹ chung giữ tiền thì nêu cả khi đơn còn phòng ở lại, và đứng trước");
     }
 
     [Fact]

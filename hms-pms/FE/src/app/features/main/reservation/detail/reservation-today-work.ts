@@ -141,11 +141,12 @@ export class ReservationTodayWork {
     this.host.subscriptions.push(this.service.todayWork(this.host.data.id).subscribe({ next: done, error: () => done(null) }));
   }
 
-  /** Có quyền làm việc này (khoá chưa seed ⇒ false); đơn chỉ xem ⇒ không — TRỪ «còn nợ sau khi trả phòng»: đơn đã trả hết phòng là đơn chỉ xem, mà hoàn tác và mở Folio vẫn làm được; và «khai báo lưu trú»: làm ở màn khác, khách đã rời vẫn phải khai. */
+  /** Có quyền làm việc này (khoá chưa seed ⇒ false); đơn chỉ xem ⇒ không — TRỪ «còn nợ sau khi trả phòng»: đơn đã trả hết phòng là đơn chỉ xem, mà hoàn tác và mở Folio vẫn làm được; «khai báo lưu trú»: làm ở màn khác, khách đã rời vẫn phải khai; và «tiền thu chưa khớp»: chỉ mở Folio. */
   private allowed(kind: TodayWorkKind, rooms: readonly TodayWorkRoom[]): boolean {
     if (this.host.hotelChanged) return false;
     if (kind === 'unsettled') { const undoable = undoableRooms(rooms); return undoable.length === 0 ? this.host.folioRight : undoable.some((r) => this.can(r.undo!)); }
     if (kind === 'declaration') return canOpenDeclaration(this.host);
+    if (kind === 'roomMoney') return this.host.folioRight;
     if (this.host.readOnly) return false;
     if (kind === 'hold') return this.can('Edit');
     if (kind === 'roomCharge') return this.hasRole(roleKeyOf(this.host.roleContext, 'Folio', 'PostRoomCharge') ?? '__no-role-Folio-PostRoomCharge__');
@@ -159,6 +160,7 @@ export class ReservationTodayWork {
     if (item.kind === 'roomCharge') return this.openRoomDue();
     if (item.kind === 'unsettled') return this.reopen(item.rooms);
     if (item.kind === 'declaration') return this.openDeclaration();
+    if (item.kind === 'roomMoney') return this.openFolio(item.folio ?? 0);
     const ids = item.rooms.map((r) => r.reservationRoomId);
     const onPage = new Set(this.host.roomsFailed ? [] : this.host.rooms.map((r) => r.id));
     if (ids.every((id) => onPage.has(id))) return this.openRooms(item.kind, ids);

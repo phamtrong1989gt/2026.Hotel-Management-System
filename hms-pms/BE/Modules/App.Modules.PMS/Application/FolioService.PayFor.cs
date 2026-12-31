@@ -34,7 +34,7 @@ public partial class FolioService
     private async Task<Dictionary<int, decimal>> RoomDuesAsync(int reservationId, CancellationToken ct)
     {
         var order = await _balanceView.GetOrderBalanceAsync(reservationId, null, ct);
-        return order?.RoomMoney.ToDictionary(x => x.Key, x => x.Value.Charges + x.Value.Paid) ?? [];   // khoản thu ghi âm trong sổ
+        return order?.RoomMoney.ToDictionary(x => x.Key, x => x.Value.Due) ?? [];
     }
 
     /// <summary>

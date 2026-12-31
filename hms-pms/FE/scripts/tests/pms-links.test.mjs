@@ -47,6 +47,25 @@ test('fail-closed: không có quyền module đích ⇒ canOpen = false, không 
   assert.equal(links.openInvoiceCreate(host('EInvoice/Index', 'EInvoice/CreateDraft'), {}, ''), false);
 });
 
+test('hoàn tác phòng: chỉ phòng đóng trong ngày hệ thống và có quyền của ĐÚNG loại; hộp mang phòng, mã đơn, khoá quyền Reservation', async () => {
+  const calls = fakeLoaders();
+  const room = (status, statusDateSystem = '2026-12-29') => ({ id: 7, status, statusDateSystem });
+  const order = { bookingReference: 'BK-1', systemDate: '2026-12-29' };
+  let done = 0;
+  const h = host('Reservation/UndoCheckOut');
+  for (const no of [room(2), room(0), room(3), room(1), room(4, '2026-12-28'), room(4, null)]) assert.equal(links.openReservationUndo(h, no, order, () => {}), false, JSON.stringify(no));
+  assert.equal(links.openReservationUndo(h, room(4), { ...order, systemDate: null }, () => {}), false, 'chưa có ngày hệ thống');
+  assert.deepEqual([calls, h.opened], [[], []]);
+  assert.equal(links.openReservationUndo(h, room(4), order, () => { done++; }), true);
+  await tick();
+  const [{ component, config, close }] = h.opened;
+  assert.deepEqual([component, config.panelClass, config.disableClose, config.data.room.id, config.data.bookingReference, config.data.modulePrefix, config.data.roleKey.UndoCheckOut], ['hộp:undo', ['dialog-md'], true, 7, 'BK-1', 'reservation', 'Reservation/UndoCheckOut']);
+  close();
+  assert.equal(done, 0, 'đóng mà chưa hoàn tác thì màn gọi không nạp lại');
+  config.data.onChanged();
+  assert.equal(done, 1);
+});
+
 test('hộp đơn: một cỡ, mang Id + khoá quyền của Reservation; đóng ⇒ màn gốc nạp lại', async () => {
   fakeLoaders();
   const h = host('Reservation/Detail');

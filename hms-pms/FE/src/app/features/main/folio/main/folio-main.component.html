@@ -12,6 +12,8 @@
         </span>
       }
       @if (overview.autoMoveToMain) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+      <!-- R-08-01-39: các việc về tiền phải làm hôm nay; đứng CUỐI hàng nhãn vì về sau đơn, đứng trước thì đẩy các nhãn khác -->
+      <app-today-work [work]="today.work" [state]="today.state" [wait]="{ shown: today.gate.shown }" [locked]="today.locked" headingKey="folio.today.heading" (act)="today.act($event)" (retry)="today.retry()" />
     </span>
   }
   <!-- In phiếu: việc cấp ĐƠN, chỉ đọc ⇒ nút viền ở đầu hộp (rời khỏi thanh ghi); cần CẢ ReceiptView và Index (decisions #35) -->

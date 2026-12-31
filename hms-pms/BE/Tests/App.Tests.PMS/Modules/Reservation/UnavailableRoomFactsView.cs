@@ -20,6 +20,7 @@ public sealed class UnavailableRoomFactsView : IFolioBalanceView
     public Task<IReadOnlyDictionary<int, IReadOnlySet<DateTime>>> GetChargedNightsAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default)
         => _inner.GetChargedNightsAsync(reservationId, reservationRoomIds, ct);
 
+    public Task<IReadOnlySet<int>> GetRoomsMissingFeeAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default) => _inner.GetRoomsMissingFeeAsync(reservationId, reservationRoomIds, ct);
     public Task<IReadOnlyList<int>> GetRoomsMissingNightAsync(int reservationId, DateTime night, CancellationToken ct = default) => _inner.GetRoomsMissingNightAsync(reservationId, night, ct);
 
     public Task<IReadOnlyList<FolioBillBalance>> GetUnsettledFinalBillsAsync(int reservationId, DateTime date, CancellationToken ct = default) => _inner.GetUnsettledFinalBillsAsync(reservationId, date, ct);

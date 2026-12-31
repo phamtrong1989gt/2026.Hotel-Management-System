@@ -118,7 +118,7 @@ test('Khối «Điều kiện trả phòng» (M24): chỉ khi có quyền + Foli
   const main = ts('main/folio-main.component.ts');
   assert.match(main, /get conditionShown\(\): boolean \{ return conditionVisible\(this\.card, this\.hasRole\(this\.data\.roleKey\.CheckoutCondition\)\); \}/);
   assert.match(code(raw(DIR, 'main', 'folio-main.component.html')), /@if \(conditionShown && card\) \{\s*<app-folio-checkout-condition/);
-  assert.match(main, /refresh\(all: boolean\): void \{\s*if \(all\) this\.conditionReload\+\+;/);
+  assert.match(main, /refresh\(all: boolean\): void \{\s*if \(all\) \{\s*this\.conditionReload\+\+;/);
   const block = ts('checkout-condition/folio-checkout-condition.component.ts');
   assert.match(block, /changes\['reservationId'\] \|\| changes\['folioKey'\]/);
   assert.match(block, /else if \(!dto\.applicable\) \{\s*this\.dto = null;\s*this\.state = 'hidden';/);

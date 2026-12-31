@@ -1775,3 +1775,22 @@ Chạy bởi `pt-dev` cụm C (Folio + PartnerReceipt) trong đợt `ux-fix-2026
 
 Giữ nguyên có chủ ý (dev 2026-12-24): D16 — Id giao dịch / phiếu chỉ còn làm SỐ CHỨNG TỪ ở báo cáo giao dịch (không làm chữ chính trên màn); D17 — GIỮ «Điều chỉnh sau Check-out» (M21). Tên menu / nút «Tiền phòng (hệ thống)» là tên chức năng, không phải cột tiền, nên giữ.
 Test: `FE/scripts/tests/folio-ux-20261224.test.mjs` (27 ca) và `partner-receipt-ux-20261224.test.mjs` (5 ca); đợt sau review độc lập (decisions #91): `folio-review-20261224-r2.test.mjs` (22 ca, câu máy chủ lấy từ mã nguồn BE) và `partner-receipt-review-20261224-r2.test.mjs` (5 ca), 20 đột biến thử trên bản sao đều làm test đỏ; đột biến thử trên bản sao đều làm test đỏ.
+
+## Vòng 8 — Nhãn «Hôm nay: n việc» ở Màn Folio (dev 2026-12-29 «làm nhãn «Hôm nay» cho màn Folio luôn đi», decisions #107; thêm việc hoàn tiền: dev «thêm việc «còn dư tiền khách, cần hoàn» luôn đi», #108; thêm phòng lệch tiền: dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», #110)
+
+Dùng lại nguyên khối nhãn + bảng nổi dev đã chốt ở hộp chi tiết đơn (`Reservation/ui-design.md` mục v5), nên không dựng bản mẫu riêng. Khác hộp đơn ở các điểm sau.
+
+| Phần | Màn Folio |
+|---|---|
+| Chỗ đặt | cuối hàng nhãn sau tiêu đề, sau «Ngày HT» và «Tự chuyển ghi sang sổ quỹ chung»; nhãn về sau đơn nên đứng cuối thì không đẩy nhãn khác |
+| Việc nêu | chỉ việc về tiền: chưa ghi tiền đêm · quá hạn / đến hạn trả mà còn nợ · quá hạn / đến hạn trả, hết nợ mà còn dư tiền khách (#108) · phòng phải trả, bill đã cân mà tiền tính cho phòng còn lệch (#110) · đã trả hoặc huỷ phòng mà sổ chưa về 0. Tiêu đề bảng nổi «Việc về tiền hôm nay · T3 29/12» |
+| Phòng nêu tên | chỉ Folio CÒN NỢ (việc hoàn: chỉ Folio còn dư); sổ quỹ chung gọi tên khi trả xong là hết đơn (Check-out đòi mọi bill về 0) |
+| Nút | «Ghi tiền phòng» · «Thanh toán» (tới đúng Folio, đúng trang còn nợ rồi mở hộp) · «Thanh toán cả đơn» (từ hai Folio nợ và trả xong là hết đơn) · «Hoàn tiền» (tới đúng Folio, đúng trang còn dư rồi mở hộp Hoàn tiền) · «Hoàn tác» · «Xem Folio» |
+| Nhiều phòng nợ mà đơn còn phòng ở lại | thu lần lượt, ghi «thu lần lượt, bắt đầu từ P.101»; không dùng hộp cả đơn vì hộp đó thu luôn phòng chưa đến hạn |
+| Đơn đang giữ tiền của khách ở bill khác (cọc ở sổ quỹ chung, thu nhầm trang) | «P.101 · còn thiếu 1.500.000 · đơn đang giữ 2.000.000 của khách · chuyển sang nơi còn nợ trước khi thu thêm», nút «Xem Folio» tới nơi đang giữ; không mời thu vì bấm theo là thu hai lần |
+| Hết nợ mà còn dư tiền khách | «Đến hạn trả hôm nay, còn dư tiền khách» · «P.101 · còn dư 100.000 · hoàn xong mới trả phòng được»; đơn còn phòng ở lại thì «hoàn hoặc chuyển sang phòng khác xong mới trả phòng được»; từ hai nơi thì «hoàn lần lượt, bắt đầu từ …». Còn phòng nợ thì nêu việc thu trước. Phòng chưa ghi đủ tiền phòng (thuê giờ chưa tính tiền giờ) thì chưa mời hoàn. Phòng quá hạn trả: nút «Xem Folio», «gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm». Phần dư là công nợ đối tác hoặc tiền phải chuyển / chia lại cho phòng: nút «Xem Folio», «chưa hoàn thẳng được, xem lại các khoản đã thu» |
+| Bill đã cân mà tiền tính cho phòng còn lệch (#110) | dòng riêng «Phòng phải trả, tiền thu chưa khớp» · «P.101 thừa 100.000, P.102 thiếu 500.000», mỗi phòng một số, không cộng chung. Nút «Xem Folio» tới nơi chứa phần lệch (thường là sổ quỹ chung), không mở hộp. Nhắc cách gỡ: thiếu «chia khoản đã thu cho phòng, chưa đủ thì thu thêm» · thừa «chia sang phòng khác hoặc hoàn cho khách» · cả hai «chia lại khoản đã thu giữa các phòng»; trả xong là hết đơn thì không nhắc thu / hoàn vì mọi bill đã về 0 |
+| Hết việc | KHÔNG hiện nhãn (không ghi «đã xong» vì đơn có thể còn việc khác) |
+| Lần đầu đang đọc | chưa hiện gì, không khung chờ; lỗi thì «Hôm nay: chưa tải được», bấm để tải lại |
+
+Mã: `main/folio-today-work.ts` (nối), `main/folio-today-work.util.ts` (lọc việc, chọn nút, chọn trang).

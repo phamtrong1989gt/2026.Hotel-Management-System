@@ -1,4 +1,4 @@
-// parts/today-work.component.ts — nhãn «Hôm nay: n việc» cạnh tên đơn (đầu hộp chi tiết, F-06-01 M2) + bảng nổi liệt kê việc, mỗi dòng một nút làm ngay. KHỐI HIỂN THỊ thuần: nhận dữ liệu, phát việc được bấm;
+// parts/today-work.component.ts — nhãn «Hôm nay: n việc» cạnh tên đơn (đầu hộp chi tiết, F-06-01 M2; đầu Màn Folio, F-08-01 R-08-01-39) + bảng nổi liệt kê việc, mỗi dòng một nút làm ngay. KHỐI HIỂN THỊ thuần: nhận dữ liệu, phát việc được bấm;
 // nơi chứa mở đúng hộp đang có (Tiền phòng, Check-out, Xếp phòng, Khách, Check-in, Sửa đơn). Ví dụ lõi: popover/popover-basic, badge/badge-basic, lists/lists-meta-list.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -29,6 +29,9 @@ export class TodayWorkComponent {
   /** Khoá mọi nút của danh sách (đang Sửa giá, hoặc một hộp đang chờ mở). */
   readonly locked = input(false);
 
+  /** Khoá dịch của tiêu đề bảng nổi (có `{{day}}`). */
+  readonly headingKey = input('reservation.today.heading');
+
   /** Người dùng bấm nút của một việc (bảng nổi đã tự đóng). */
   readonly act = output<TodayWorkItem>();
   readonly retry = output<void>();
@@ -40,6 +43,6 @@ export class TodayWorkComponent {
   readonly groups = computed(() => { this.lang(); return workGroups(this.work(), this.t); });
   readonly heading = computed(() => {
     this.lang();
-    return this.t('reservation.today.heading', { day: systemDayText(this.work()?.date, (i) => this.t(`reservation.grid.dow.${i}`)) ?? '' });
+    return this.t(this.headingKey(), { day: systemDayText(this.work()?.date, (i) => this.t(`reservation.grid.dow.${i}`)) ?? '' });
   });
 }

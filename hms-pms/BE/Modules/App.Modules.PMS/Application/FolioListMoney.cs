@@ -9,4 +9,8 @@ namespace App.Modules.PMS.Application;
 /// <param name="Paid">Tổng tiền đã thu = mọi giao dịch THANH TOÁN (<c>Nature</c> 1: thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), giữ dấu sổ (thu âm, hoàn dương).</param>
 /// <param name="Deposit">Phần đặt cọc trong <paramref name="Paid"/> (PaymentKind 1, giữ dấu).</param>
 /// <param name="Receivable">Phần công nợ đối tác trong <paramref name="Paid"/> (PaymentKind 3, giữ dấu).</param>
-public sealed record FolioListMoney(decimal Charges, decimal RoomPosted, decimal Paid, decimal Deposit, decimal Receivable);
+public sealed record FolioListMoney(decimal Charges, decimal RoomPosted, decimal Paid, decimal Deposit, decimal Receivable)
+{
+    /// <summary>Phí trừ tiền đã thu, làm tròn 2 số lẻ: dương = còn thiếu, âm = thu thừa. MỘT định nghĩa «phòng lệch tiền» (Reservation decisions #148) cho cổng trả phòng, ô «Trả cho phòng» và «Việc hôm nay».</summary>
+    public decimal Due => Math.Round(Charges + Paid, 2, MidpointRounding.AwayFromZero);
+}

@@ -18,6 +18,7 @@
 | 3 | Chốt theo mặc định, nối vào màn thật | 2026-12-28 («chốt theo mặc định, nối vào màn thật đi») | đạt — xem v5.8 |
 | 4 | Thêm loại việc «còn nợ sau khi trả phòng» | 2026-12-28 («thêm loại việc … luôn đi») | đạt — xem v5.9 |
 | 5 | Đưa khai báo lưu trú vào nhãn | 2026-12-29 («đưa khai báo lưu trú vào nhãn «Hôm nay» luôn đi») | đạt — xem v5.10 |
+| 6 | Nêu thêm phòng còn lệch tiền | 2026-12-30 («nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi») | đạt — xem v5.11 |
 
 ### v5.2 Người dùng và việc chính
 Lễ tân mở đơn tại quầy, nhất là ca tối trước khi Đóng ngày. Việc: biết đơn còn thiếu bước nào và làm luôn, không phải đọc từng dòng phòng, từng cột tiền. Lỗi hay gặp: quên ghi tiền đêm, quên Check-out phòng đến hạn, tới lúc Đóng ngày bị chặn mới đi tìm.
@@ -99,6 +100,13 @@ Mã: `detail/reservation-today-work.ts` (lớp tách của hộp), khối hiển
 | Nhóm | «Nên làm»: Đóng ngày chỉ cảnh báo, không chặn. Phòng đang ở chưa nhập khách chỉ nêu ở «Đang ở nhưng chưa nhập khách» |
 | Nút «Khai báo» | mở màn Khai báo lưu trú ở tab mới, ô tìm điền sẵn mã đơn; đơn chỉ xem vẫn bấm được (quyền `Declaration/Index`) |
 | Quay về tab của đơn | nhãn tự đọc lại, giữ chữ cũ tới khi có kết quả; đọc lỗi thì giữ nguyên |
+
+### v5.11 Việc «tiền thu chưa khớp theo phòng» (2026-12-30, decisions #192)
+| Phần | Làm |
+|---|---|
+| Khi nào | phòng quá hạn / đến hạn trả, mọi bill của Folio nó đã về 0 mà tiền tính cho phòng còn thiếu hoặc thừa: Check-out vẫn chặn. Còn bill khác 0 thì nêu việc thu / hoàn trước |
+| Chữ | «Phòng phải trả, tiền thu chưa khớp» · «P.201 thiếu 500.000, P.202 thừa 100.000 · chia lại khoản đã thu giữa các phòng»; dòng riêng ngay dưới việc trả phòng, nhóm «Phải xong» |
+| Nút «Mở Folio» | mở Folio chứa phần lệch (thường là sổ quỹ chung), quyền `Folio/Index`; đơn chỉ xem vẫn bấm được |
 
 Ảnh bản mẫu: `.local/ui-snap/20261229-khaibao-busy`, `20261229-khaibao-late` (ngoài git).
 

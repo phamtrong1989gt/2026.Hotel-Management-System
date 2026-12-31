@@ -1,3 +1,5 @@
+using App.Modules.PMS.Persistence;
+
 namespace App.Modules.PMS.Application;
 
 /// <summary>VW-06 theo ĐƠN (F-08-09 R-08-09-4…8, 16, 17, 20): <c>Balance</c> của đơn và từng Folio, đơn đã hoàn tất theo DC-16 chưa, và công nợ đối tác treo. Số dư luôn tính ra, KHÔNG có cột lưu.</summary>
@@ -16,4 +18,10 @@ public sealed record FolioOrderBalance(int ReservationId, decimal Balance, IRead
     /// «Phí − thu» của một phòng KHÔNG nhất thiết bằng số dư Folio của phòng đó.
     /// </summary>
     public IReadOnlyDictionary<int, FolioListMoney> RoomMoney { get; init; } = new Dictionary<int, FolioListMoney>();
+
+    /// <summary>Folio chứa phần lớn nhất của chênh lệch tiền đính phòng (khoá: phòng-đơn như <see cref="RoomMoney"/>; giá trị trống = sổ quỹ chung): nơi mở ra khi phòng lệch tiền (<see cref="FolioListMoney.Due"/> khác 0).</summary>
+    public IReadOnlyDictionary<int, int?> RoomMoneyFolios { get; init; } = new Dictionary<int, int?>();
+
+    /// <summary>Số dư từng bill (Folio, trang) của đơn, từ CÙNG lần đọc của <see cref="Balance"/>: đúng số GATE-03 xét khi trả phòng (R-08-09-34: không bù trừ giữa các bill, không tính trang 100). KHÔNG áp <c>AsOfDate</c>.</summary>
+    public IReadOnlyList<FolioBillTotal> Bills { get; init; } = [];
 }

@@ -122,7 +122,7 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
         if (order is null || !order.RoomMoney.TryGetValue(reservationRoomId, out var money))
             return null;
         var paid = 0m - money.Paid;   // khoản thu ghi âm trong sổ
-        var due = Math.Round(money.Charges - paid, 2, MidpointRounding.AwayFromZero);
+        var due = money.Due;
         if (due == 0)
             return null;
         var head = due > 0 ? $"Phòng còn thiếu {FolioRules.FormatMoney(due)} tiền thanh toán" : $"Phòng đang thu thừa {FolioRules.FormatMoney(0m - due)} tiền thanh toán";

@@ -18,13 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-29 (FIX) · `fp` = `0062f32030714ec7`
+- Lần kiểm cuối: 2026-12-30 (VIBE) · `fp` = `f1262f1e10b50708`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE đã làm ở lượt sau.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-30 (dev «nêu thêm phòng còn lệch tiền vào nhãn «Hôm nay» luôn đi», decisions #110, A-256): nhãn «Hôm nay» ở Màn Folio có việc «Phòng phải trả, tiền thu chưa khớp», nút «Xem Folio» tới nơi chứa phần lệch. API dev phải dựng lại. Đã commit 2026-12-31.
+- 2026-12-29 (dev «đổi mặc định hoàn tiền sang «Không gắn phòng» luôn đi», decisions #109, A-254): hộp Hoàn tiền ở sổ quỹ chung chọn sẵn «Không gắn phòng», trừ khi đúng một phòng thu thừa hoặc chính cọc của phòng duy nhất đang nằm ở đó. API dev phải dựng lại thì nhãn «Hôm nay» mới mời hoàn theo. Đã commit 2026-12-31.
+- 2026-12-29 (dev «thêm việc «còn dư tiền khách, cần hoàn» luôn đi», decisions #108, A-253): nhãn «Hôm nay» ở Màn Folio có việc hoàn tiền, nút «Hoàn tiền» mở đúng Folio và trang còn dư; máy chủ báo chưa hoàn thẳng được thì nút là «Xem Folio». API dev phải dựng lại. Đã commit 2026-12-31. Chờ dev: có nêu phòng lệch tiền đính phòng không (backlog).
+- 2026-12-29 (dev «làm nhãn «Hôm nay» cho màn Folio luôn đi», decisions #107, A-252): Màn Folio có nhãn «Hôm nay: n việc» về tiền, dùng lại `Reservation/GetTodayWork`. API dev phải dựng lại mới có việc «còn nợ khi đến hạn trả». Đã commit 2026-12-31. Phòng còn dư tiền khách: đã thêm ở #108.
 - 2026-12-28 (Reservation #185, A-247): VW-06 thêm `GetRoomsMissingNightAsync` (phòng của MỘT đơn thiếu tiền đêm), gọi chung hàm `FolioRoomChargeNightAuditCheck.MissingAsync` với NA-06 — đổi điều kiện ở đó thì nhãn «Hôm nay» của đơn đổi theo. Hộp «Tiền phòng» nay mở được từ hộp chi tiết đơn. Thêm `GetUnsettledFinalBillsAsync` (bill chưa về 0 của phòng đã trả / huỷ của MỘT đơn, chung hàm phạm vi với NA-07 / NA-19; Reservation #186, A-248).
 - 2026-12-28 (dev «sửa luôn hai mục «nên sửa» còn lại trong backlog đi», decisions #106): lỗi hệ thống ở một dòng của lô lưu `ERR-ROW`; xem trước tiền giờ và phụ phí tra giá một lượt cho cả tập phòng (`QuoteRoomChargesAsync` ở `FolioService.RoomCharge.cs`, `LookupManyAsync` ở hai bộ tra giá). Giá không đổi; chỉ máy chủ, không đổi API, không đổi CSDL. API dev phải dựng lại mới có.
 - 2026-12-28 (dev «sửa luôn lỗi gửi lại đó kèm test đi», decisions #105): gửi lại / Thử lại lô tiền phòng và lô dịch vụ theo số phòng trả đúng khoản đã ghi trong sổ, không ghi lần hai. Khung lô ở `FolioService.Batch.cs`; tham số lô ở `FolioBatchParams`. Chỉ máy chủ, không đổi CSDL, không đổi giao diện. API dev phải dựng lại mới có. Hai mục «nên sửa» còn lại của lượt /review: đã sửa ở #106.

@@ -1,5 +1,6 @@
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence;
 using PTCore.Application;
 using PTCore.Common;
 using PTCore.Domain.Core;
@@ -32,14 +33,15 @@ public partial class ReservationDetailService
             var reopen = RoomsToReopen(all, unsettled, date);
             var declaration = await DeclarationWorkAsync(reservation.Id, all, work, date, ct);
             var labels = await TodayRoomsAsync([.. work.Select(x => x.Room).Concat(reopen).Concat(declaration?.Rooms ?? []).Distinct()], ct);
-            var folios = work.Exists(x => IsCheckout(x.Kind)) ? (await _folioBalance.GetOrderBalanceAsync(reservation.Id, null, ct))?.Folios ?? [] : [];   // MỘT lượt cho cả hai việc trả phòng
+            var money = work.Exists(x => IsCheckout(x.Kind)) ? await _folioBalance.GetOrderBalanceAsync(reservation.Id, null, ct) : null;   // MỘT lượt cho cả hai việc trả phòng
             var nightPrices = await NightPricesAsync(work.Where(x => x.Kind == EReservationTodayWork.RoomCharge).Select(x => x.Room.Id).ToList(), date, ct);
             foreach (var group in work.GroupBy(x => x.Kind))
                 result.Items.Add(new ReservationTodayWorkItemDTO
                 {
                     Kind = group.Key, Required = ReservationDayWorkRules.BlocksDayClose(group.Key), Since = SinceOf(group.Key, group.Select(x => x.Room)),
-                    Amount = AmountOf(group.Key, group.Select(x => x.Room.Id).ToList(), folios, nightPrices), Rooms = group.Select(x => labels[x.Room.Id]).ToList(),
+                    Amount = group.Key == EReservationTodayWork.RoomCharge ? NightTotal(group.Select(x => x.Room.Id).ToList(), nightPrices) : null, Rooms = group.Select(x => labels[x.Room.Id]).ToList(),
                 });
+            await SetCheckoutMoneyAsync(reservation.Id, result.Items, rooms.Count, money, ct);
 
             if (unsettled.Count > 0)
                 result.Items.Add(new ReservationTodayWorkItemDTO
@@ -59,7 +61,7 @@ public partial class ReservationDetailService
             if (rooms.Exists(x => x.Status == EReservationRoomStatus.Booked) && new[] { reservation }.AsQueryable().Any(ReservationDayWorkRules.HoldExpired(businessNow)))
                 result.Items.Add(new ReservationTodayWorkItemDTO { Kind = EReservationTodayWork.HoldExpired, Since = reservation.HoldUntil });
 
-            result.Items = [.. result.Items.OrderBy(x => x.Kind)];
+            result.Items = [.. result.Items.OrderBy(x => x.Kind == EReservationTodayWork.RoomMoney ? EReservationTodayWork.CheckOut : x.Kind)];   // tiền lệch của phòng phải trả: ngay sau việc trả phòng (đã thêm sau nên đứng sau)
             result.IsRelevant = result.Items.Count > 0 || rooms.Exists(x => x.Status == EReservationRoomStatus.Checkin);
             return APIResponseWith<ReservationTodayWorkDTO>.StatusOk(result);
         }
@@ -175,16 +177,103 @@ public partial class ReservationDetailService
             select: x => new { x.ReservationRoomId, x.Price }, cancellationToken: ct)).ToDictionary(x => x.ReservationRoomId, x => x.Price);
     }
 
+    /// <summary>Tổng giá chốt đêm nay của các phòng; một phòng chưa có giá ⇒ trống, không hiện tổng thiếu.</summary>
+    private static decimal? NightTotal(List<int> roomIds, Dictionary<int, decimal> nightPrices) => roomIds.TrueForAll(nightPrices.ContainsKey) ? roomIds.Sum(x => nightPrices[x]) : null;
+
     /// <summary>
-    /// Tiền của việc: ghi tiền phòng = tổng giá chốt đêm nay (một phòng chưa có giá ⇒ trống, không hiện tổng thiếu); trả phòng = tổng số dư các Folio phòng CÒN NỢ, không nợ ⇒ trống. Việc khác không có tiền.
+    /// Tiền của việc trả phòng, tính theo TỪNG bill như cổng Check-out (R-08-09-34). Các phòng phải trả là những phòng còn mở cuối cùng thì tính cả sổ quỹ chung (R-06-07-14), một lần ở việc đứng trước.
+    /// Còn nợ ⇒ số DƯƠNG, chỉ cộng bill nợ; tiền đơn đang giữ ở bill khác nêu riêng (<see cref="ReservationTodayWorkItemDTO.Held"/>), trừ tiền dư ở phòng không nợ vì có thể là của khách khác.
+    /// Hết nợ mà còn dư ⇒ số ÂM: cổng vẫn chặn; hoàn thẳng được hay phải xem lại trước thì xem <see cref="CanRefund"/>. Phòng chưa ghi đủ tiền phòng (thuê giờ chưa tính giờ) thì chưa gọi là dư: khoản đó còn chờ trừ.
+    /// Mọi bill đã về 0 mà tiền ĐÍNH phòng còn lệch ⇒ thêm việc riêng <see cref="EReservationTodayWork.RoomMoney"/> (<see cref="RoomsOff"/>).
     /// </summary>
-    private static decimal? AmountOf(EReservationTodayWork kind, List<int> roomIds, IReadOnlyCollection<FolioFolioBalance> folios, Dictionary<int, decimal> nightPrices)
+    private async Task SetCheckoutMoneyAsync(int reservationId, List<ReservationTodayWorkItemDTO> items, int openRooms, FolioOrderBalance? money, CancellationToken ct)
     {
-        if (kind == EReservationTodayWork.RoomCharge)
-            return roomIds.TrueForAll(nightPrices.ContainsKey) ? roomIds.Sum(x => nightPrices[x]) : null;
-        if (!IsCheckout(kind))
-            return null;
-        var owed = folios.Where(x => x.FolioReservationRoomId is { } id && roomIds.Contains(id) && x.Balance > 0).Sum(x => x.Balance);
-        return owed > 0 ? owed : null;
+        var checkouts = items.Where(x => IsCheckout(x.Kind)).OrderBy(x => x.Kind).ToList();
+        if (checkouts.Count == 0 || money is null)
+            return;
+        var roomIds = checkouts.SelectMany(x => x.Rooms).Select(x => x.ReservationRoomId).ToList();
+        var folios = money.Bills.ToLookup(x => x.FolioReservationRoomId ?? 0, x => x.Total);   // 0 = sổ quỹ chung
+        var closesOrder = roomIds.Count == openRooms;
+        var shared = closesOrder ? DueIn(folios[0]) : 0m;
+        if (shared < 0 && roomIds.Exists(x => DueIn(folios[x]) > 0))
+            shared = 0m;   // còn phòng nợ thì tiền ở sổ quỹ chung phải chuyển sang đó trước, chưa hoàn
+        var credits = roomIds.FindAll(x => DueIn(folios[x]) < 0);
+        List<int> off = closesOrder && DueIn(folios[0]) != 0 ? [] : RoomsOff(checkouts, folios, money);
+        List<int> unsure = shared < 0 ? roomIds : [.. credits, .. off.Where(x => money.RoomMoney[x].Due < 0)];   // tiền dư / thu thừa chỉ là thật khi phòng đã ghi đủ tiền phòng
+        var waiting = unsure.Count > 0 ? await _folioBalance.GetRoomsMissingFeeAsync(reservationId, unsure, ct) : new HashSet<int>();
+        off.RemoveAll(x => money.RoomMoney[x].Due < 0 && waiting.Contains(x));
+        if (shared < 0 && waiting.Count > 0)
+            shared = 0m;
+        foreach (var item in checkouts)
+        {
+            item.Rooms.ForEach(x => x.Due = DueIn(folios[x.ReservationRoomId]) is var due && due < 0 && waiting.Contains(x.ReservationRoomId) ? 0m : due);
+            item.ClosesOrder = closesOrder;
+            item.SharedFolio = shared != 0 && item == checkouts[0];
+            var dues = item.Rooms.Select(x => x.Due ?? 0m).Append(item.SharedFolio ? shared : 0m).ToList();
+            var amount = DueIn(dues);
+            item.Amount = amount == 0 ? null : amount;
+            item.Refundable = amount < 0 && CanRefund(item, money);
+            if (amount <= 0)
+                continue;
+            var held = item.Rooms.Where(x => x.Due > 0 || closesOrder && openRooms == 1).Select(x => x.ReservationRoomId).Prepend(0).Select(x => (Folio: x, Money: HeldIn(folios[x]))).Where(x => x.Money > 0).ToList();
+            if (held.Count == 0)
+                continue;
+            item.Held = held.Sum(x => x.Money);
+            item.HeldFolioReservationRoomId = held[0].Folio == 0 ? null : held[0].Folio;
+        }
+
+        if (off.Count > 0)
+            items.Add(RoomMoneyItem(off, checkouts, closesOrder, money));
     }
+
+    /// <summary>
+    /// Phòng phải trả mà mọi bill của Folio nó đã về 0 nhưng tiền ĐÍNH phòng còn lệch: cổng trả phòng vẫn chặn (<see cref="FolioListMoney.Due"/>, cùng số với cổng). Còn bill khác 0 thì đã có việc thu / hoàn, làm xong mới xét tới đây.
+    /// Phòng quá hạn trả đang thu thừa thì chưa nêu: phải gia hạn trước, khoản thừa có thể là của đêm ở thêm.
+    /// </summary>
+    private static List<int> RoomsOff(List<ReservationTodayWorkItemDTO> checkouts, ILookup<int, decimal> folios, FolioOrderBalance money)
+        => checkouts.SelectMany(item => item.Rooms.Select(room => (Id: room.ReservationRoomId, item.Kind)))
+            .Where(x => DueIn(folios[x.Id]) == 0 && money.RoomMoney.GetValueOrDefault(x.Id)?.Due is { } due && (due > 0 || due < 0 && x.Kind != EReservationTodayWork.Overdue))
+            .Select(x => x.Id).ToList();
+
+    /// <summary>Dựng việc «tiền thu chưa khớp theo phòng»: mỗi phòng một số lệch, kèm Folio nên mở của phòng đứng đầu.</summary>
+    private static ReservationTodayWorkItemDTO RoomMoneyItem(List<int> off, List<ReservationTodayWorkItemDTO> checkouts, bool closesOrder, FolioOrderBalance money) => new()
+    {
+        Kind = EReservationTodayWork.RoomMoney, Required = ReservationDayWorkRules.BlocksDayClose(EReservationTodayWork.RoomMoney), ClosesOrder = closesOrder, FolioReservationRoomId = money.RoomMoneyFolios.GetValueOrDefault(off[0]),
+        Rooms = checkouts.SelectMany(x => x.Rooms).Where(x => off.Contains(x.ReservationRoomId)).Select(x => new ReservationTodayWorkRoomDTO
+        {
+            ReservationRoomId = x.ReservationRoomId, RoomCode = x.RoomCode, RoomTypeName = x.RoomTypeName, Status = x.Status, StatusDateSystem = x.StatusDateSystem, Due = money.RoomMoney[x.ReservationRoomId].Due,
+        }).ToList(),
+    };
+
+    /// <summary>
+    /// Hoàn thẳng đúng số tiền dư của việc là xong. Không, khi: phòng QUÁ HẠN trả (phải gia hạn trước mới trả phòng được, tiền dư có thể là của đêm ở thêm) · phần dư không phải tiền thật đã thu (công nợ đối tác — trần hoàn <see cref="FolioMoney.RefundableMax"/>)
+    /// · hoàn theo mặc định «Trả cho phòng» của hộp Hoàn tiền xong mà tiền ĐÍNH phòng chưa về 0 (Reservation decisions #148, cổng trả phòng vẫn chặn: phải chuyển / chia lại, hoặc tự chọn phòng được hoàn).
+    /// </summary>
+    private static bool CanRefund(ReservationTodayWorkItemDTO item, FolioOrderBalance money)
+    {
+        if (item.Kind != EReservationTodayWork.CheckOut)
+            return false;
+        var credits = item.Rooms.Where(x => x.Due < 0).ToDictionary(x => x.ReservationRoomId, x => 0m - (x.Due ?? 0m));
+        var from = money.Bills.Where(x => x.FolioReservationRoomId is { } room ? credits.ContainsKey(room) : item.SharedFolio).ToList();
+        if (from.Exists(x => x.Money.RefundableMax < 0m - x.Total))
+            return false;
+        var dues = money.RoomMoney.ToDictionary(x => x.Key, x => x.Value.Due);
+        // R-08-03-41: hoàn ở Folio phòng ⇒ phòng đó; ở sổ quỹ chung ⇒ phòng DUY NHẤT thu thừa, còn lại không gắn phòng. (Hộp còn chọn phòng khi Folio phòng nợ mà cọc của nó ở sổ quỹ chung: khi đó việc là thu / chuyển, không tới đây.)
+        var over = dues.Where(x => x.Value < 0).Select(x => x.Key).ToList();
+        var sharedTo = over.Count == 1 ? over[0] : 0;   // 0 = không gắn phòng
+        var shared = 0m - from.Where(x => x.FolioReservationRoomId is null).Sum(x => x.Total);
+        return item.Rooms.Select(x => x.ReservationRoomId).Where(x => item.SharedFolio || credits.ContainsKey(x))
+            .All(x => Math.Round(dues.GetValueOrDefault(x) + credits.GetValueOrDefault(x) + (x == sharedTo ? shared : 0m), 2, MidpointRounding.AwayFromZero) == 0);
+    }
+
+    /// <summary>Số phải xử lý của các bill, KHÔNG bù trừ hai phía: còn bill nợ ⇒ tổng nợ (dương); hết nợ ⇒ tổng tiền dư của khách (âm); đã cân ⇒ 0.</summary>
+    private static decimal DueIn(IEnumerable<decimal> bills)
+    {
+        var all = bills.ToList();
+        var owed = all.Where(x => x > 0).Sum();
+        return owed > 0 ? owed : all.Sum();
+    }
+
+    /// <summary>Tổng tiền dư của khách ở các bill đang dư, số dương.</summary>
+    private static decimal HeldIn(IEnumerable<decimal> bills) => 0m - bills.Where(x => x < 0).Sum();
 }

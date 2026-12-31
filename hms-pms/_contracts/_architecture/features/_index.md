@@ -68,7 +68,7 @@
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
 |---|---|---|---|---|---|
-| [F-06-01](F-06-01-xem-va-tim-don.md) | Xem và tìm đơn | chot | da-sinh | 20 | — |
+| [F-06-01](F-06-01-xem-va-tim-don.md) | Xem và tìm đơn | chot | da-sinh | 22 | — |
 | [F-06-02](F-06-02-tao-don.md) | Tạo đơn | chot | da-sinh | 24 | — |
 | [F-06-03](F-06-03-xep-phong-va-gan-phong.md) | Xếp phòng và gán phòng | chot | da-sinh | 12 | — |
 | [F-06-04](F-06-04-sua-don.md) | Sửa đơn | chot | da-sinh | 23 | — |
@@ -91,7 +91,7 @@
 | [F-07-01](F-07-01-danh-sach-khach-can-khai-bao.md) | Danh sách khách cần khai báo | chot | da-sinh | 11 | Q-05 |
 | [F-07-02](F-07-02-xuat-file-khai-bao.md) | Xuất file khai báo | chot | da-sinh | 9 | Q-05 |
 | [F-07-03](F-07-03-xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md) | Xác nhận đã khai báo, xử lý lỗi và khai báo lại | chot | da-sinh | 9 | Q-05 |
-| [F-07-04](F-07-04-nhac-khai-bao-qua-han.md) | Nhắc khai báo quá hạn | chot | da-sinh | 7 | Q-05 |
+| [F-07-04](F-07-04-nhac-khai-bao-qua-han.md) | Nhắc khai báo quá hạn | chot | da-sinh | 9 | Q-05 |
 | [F-07-05](F-07-05-han-khai-bao-va-thoi-han-luu.md) | Hạn khai báo và thời hạn lưu | chot | da-sinh | 4 | — |
 | [F-07-06](F-07-06-du-lieu-ca-nhan-khi-an-danh-hoa-va-gop.md) | Dữ liệu cá nhân khi ẩn danh hoá và gộp khách | chot | da-sinh | 6 | Q-05 |
 | [F-07-07](F-07-07-danh-sach-khach-luu-tru-giao-cong-an.md) | Danh sách khách lưu trú giao cơ quan công an | chot | da-sinh | 8 | — |
@@ -106,7 +106,7 @@
 | [F-08-04](F-08-04-huy-giao-dich.md) | Huỷ giao dịch | chot | da-sinh | 18 | — |
 | [F-08-05](F-08-05-chuyen-trang-va-chuyen-folio.md) | Chuyển trang và chuyển Folio | chot | da-sinh | 8 | — |
 | [F-08-06](F-08-06-tinh-tien-phong-hang-loat.md) | Tính tiền phòng hàng loạt | chot | da-sinh | 21 | — |
-| [F-08-07](F-08-07-phieu-thanh-toan-folio.md) | Phiếu thanh toán Folio | chot | da-sinh | 9 | — |
+| [F-08-07](F-08-07-phieu-thanh-toan-folio.md) | Phiếu thanh toán Folio | chot | da-sinh | 7 | — |
 | [F-08-08](F-08-08-dieu-chinh-sau-check-out-hoac-sau-dong.md) | Điều chỉnh sau Check-out hoặc sau đóng ngày | chot | da-sinh | 15 | — |
 | [F-08-09](F-08-09-so-du-va-kiem-tra-dieu-kien-cua-folio.md) | Số dư và kiểm tra điều kiện của Folio | chot | da-sinh | 16 | — |
 | [F-08-10](F-08-10-so-trang-folio-toi-da.md) | Số trang Folio tối đa | chot | da-sinh | 4 | — |

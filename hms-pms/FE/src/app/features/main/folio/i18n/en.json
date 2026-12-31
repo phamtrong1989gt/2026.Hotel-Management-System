@@ -985,6 +985,20 @@
       "backToPreview": "Back to preview",
       "rates": "Tax rate {{tax}} · Service charge {{fee}}"
     },
+    "today": {
+      "heading": "Today's payment tasks · {{day}}",
+      "payAll": "Settle the whole booking",
+      "view": "View folio",
+      "oneByOne": "one at a time, starting with {{name}}",
+      "useHeld": "move it to the unpaid bill before taking more",
+      "extendFirst": "extend the stay first, the credit may cover the extra nights",
+      "reviewCredit": "cannot be refunded directly, review the payments taken",
+      "refundFirst": "refund before check-out",
+      "refundOrMove": "refund or move it to another room before check-out",
+      "refundOneByOne": "refund one at a time, starting with {{name}}",
+      "reopenInOrder": "undo a room in the booking to reopen the ledger",
+      "stale": "Could not load this item, or someone has just done it. The task list has been reloaded"
+    },
     "roomDue": {
       "title": "Room charge",
       "caption": "Room charges still to post for this booking",

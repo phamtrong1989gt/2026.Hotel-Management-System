@@ -1,4 +1,4 @@
-// pms-links.ts — LỐI TẮT dùng chung giữa các màn (A-238, K4-5): mở hộp đơn · Folio · ghi khiếu nại · lập hoá đơn của module đích từ màn khác, và mở màn Ca làm việc, màn Khai báo lưu trú ở tab mới.
+// pms-links.ts — LỐI TẮT dùng chung giữa các màn (A-238, K4-5): mở hộp đơn · hoàn tác phòng · Folio · ghi khiếu nại · lập hoá đơn của module đích từ màn khác, và mở màn Ca làm việc, màn Khai báo lưu trú ở tab mới.
 // Luật của tệp:
 //   · mỗi lối tắt tự kiểm quyền của module ĐÍCH (khoá thiếu ⇒ `__no-role-<Controller>-<Action>__`, fail-closed); nơi gọi dùng `canOpen…` để KHÔNG vẽ nút khi không có quyền;
 //   · hộp nạp bằng `import()` động (không kéo mã module đích vào màn gọi); đổi khách sạn, sang màn khác hoặc đóng hộp đang gọi trong lúc nạp ⇒ bỏ; bấm lặp trước khi hộp mở ⇒ bỏ;
@@ -13,7 +13,8 @@ import { openInNewTab } from '../main/night-audit/night-audit.util';
 import { COMPLAINT_ROLE_ACTIONS } from '../main/complaint/complaint.model';
 import { EINVOICE_ROLE_ACTIONS } from '../main/e-invoice/e-invoice.model';
 import { FOLIO_ROLE_ACTIONS } from '../main/folio/folio.model';
-import { RESERVATION_ROLE_ACTIONS } from '../main/reservation/reservation.model';
+import { RESERVATION_ROLE_ACTIONS, type ReservationRoomDTO } from '../main/reservation/reservation.model';
+import { canUndo } from '../main/reservation/reservation.undo.util';
 
 /** Nơi mở hộp: MatDialog + ngữ cảnh vai trò + hàm kiểm quyền của màn gọi (`hasRole` của lớp nền — CÙNG nguồn với directive [roles-is]). */
 export interface PmsLinkHost {
@@ -28,6 +29,7 @@ export type PmsScreenHost = Pick<PmsLinkHost, 'roleContext' | 'hasRole'>;
 /** Hộp của module đích — test thay từng mục; ứng dụng nạp bằng `import()`. */
 export const PMS_LOADERS = {
   reservation: (): Promise<any> => import('../main/reservation/detail/reservation-detail.component').then((m) => m.ReservationDetailComponent),
+  undo: (): Promise<any> => import('../main/reservation/undo/reservation-undo-form.component').then((m) => m.ReservationUndoFormComponent),
   folio: (): Promise<any> => import('../main/folio/main/folio-main.component').then((m) => m.FolioMainComponent),
   complaint: (): Promise<any> => import('../main/complaint/edit/complaint-edit.component').then((m) => m.ComplaintEditComponent),
   invoice: (): Promise<any> => import('./pms-links.invoice').then((m) => m.openInvoiceFlow),
@@ -36,6 +38,7 @@ export const PMS_LOADERS = {
 /** Cỡ hộp của từng lối tắt (một nơi khai, mọi nơi mở dùng chung). */
 export const RESERVATION_DIALOG_SIZE = ['dialog-fullscreen'];
 export const FOLIO_DIALOG_SIZE = ['dialog-fullscreen'];
+export const UNDO_DIALOG_SIZE = ['dialog-md'];
 export const COMPLAINT_DIALOG_SIZE = ['dialog-lg'];
 
 /** Bảng khoá quyền của một controller khác (thiếu ⇒ `__no-role-<Controller>-<Action>__`, không khớp quyền nào). */
@@ -115,6 +118,20 @@ export function openReservation(host: PmsLinkHost, reservationId: number, onChan
       data: { id: reservationId, modulePrefix: 'reservation', moduleName: 'Reservation', roleKey, onChanged },
       autoFocus: false, panelClass: RESERVATION_DIALOG_SIZE,
     }).afterClosed().subscribe(() => onChanged());
+  });
+  return true;
+}
+
+/** Mở hộp hoàn tác của MỘT phòng-đơn (Check-out, Huỷ, Khách không đến); loại do trạng thái phòng quyết. `onChanged` chạy khi đã hoàn tác. false = phòng không hoàn tác được hôm nay, hoặc thiếu quyền của loại đó. */
+export function openReservationUndo(host: PmsLinkHost, room: ReservationRoomDTO, order: { bookingReference: string; systemDate: string | null }, onChanged: () => void): boolean {
+  const roleKey = reservationRoleKey(host.roleContext);
+  const kind = canUndo(room, order.systemDate);
+  if (!kind || !host.hasRole(roleKey[kind])) return false;
+  lazyOpen(host, 'undo', (component) => {
+    host.dialog.open(component, {
+      data: { room, bookingReference: order.bookingReference, modulePrefix: 'reservation', moduleName: 'Reservation', roleKey, onChanged },
+      autoFocus: false, panelClass: UNDO_DIALOG_SIZE, disableClose: true,
+    });
   });
   return true;
 }

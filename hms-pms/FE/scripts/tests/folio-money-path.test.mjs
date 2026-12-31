@@ -141,7 +141,7 @@ test('Thu chi: màn còn hiện nợ nhưng máy khác vừa thu xong ⇒ vẫn 
 });
 
 // ── (2) M1: chốt bill vừa đổi ──────────────────────────────────────────────
-const MAIN_MEMBERS = ['loadOverview', 'apply', 'loadTransactions', 'selectCard', 'selectTab', 'dropStaleRows', 'billPending', 'refresh', 'openChild', 'writeData', 'openPostService', 'openPayment',
+const MAIN_MEMBERS = ['loadOverview', 'apply', 'loadTransactions', 'selectCard', 'showCard', 'showFolio', 'payBill', 'selectTab', 'dropStaleRows', 'billPending', 'refresh', 'openChild', 'writeData', 'openPostService', 'openPayment', 'refundState',
   'openCompensation', 'openDiscount', 'openOnBehalf', 'currentTab', 'elsewhereRoutes', 'openElsewhere'];
 const pageTab = (page, count) => ({ page, count, balance: count * 1000, hasInfo: false });
 /** Folio 10 có giao dịch ở Trang 2; Folio 11 chỉ có ở Trang 1 (nhưng cũng trả thẻ Trang 2 trống). */
@@ -162,7 +162,7 @@ function mainScreen() {
   const roleKey = { PostService: 1, PostPayment: 2, PostCompensation: 3, PostDiscount: 4, PostPaymentOnBehalf: 5 };
   const screen = Object.assign(new Main(), {
     data: { reservationId: 9, roleKey }, roleContext: { currentDepartment: 1 }, destroyed: false, subscriptions: [], overviewSeq: 0, txSeq: 0, lastListAt: Date.now(), childOpen: 0, conditionReload: 0,
-    overview: overviewOf(10), selectedKey: 10, page: 2, tabs: [], lastCard: null, knownCards: [], billStale: false, rowPage: 1, rowPageSize: 50, selectedIds: [7], pickLocked: false,
+    overview: overviewOf(10), selectedKey: 10, page: 2, tabs: [], lastCard: null, knownCards: [], billStale: false, afterBill: null, today: { loads: 0, load() { this.loads++; } }, rowPage: 1, rowPageSize: 50, selectedIds: [7], pickLocked: false,
     txPage: { rows: [{ id: 7 }] }, txState: 'ready', form: { getRawValue: () => ({ useReservationRoomId: -1, serviceId: -1, dateFrom: null, dateTo: null }) },
     service: { overview: request(overview), transactions: request(rows) },
     responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data },
@@ -213,6 +213,87 @@ test('M1: nhịp tự làm mới đè lượt đổi Folio ⇒ lượt im lặng
   assert.deepEqual([screen.page, screen.billStale, screen.listGate.on], [1, false, false]);
   assert.equal(rows.length, 1);
   assert.equal(screen.txGate.on, true, 'bảng nạp theo kiểu thường (lỗi thì báo, không giữ dòng cũ)');
+});
+
+// ── «Hôm nay: n việc» (R-08-01-39): chuyển tới Folio còn nợ rồi mới mở hộp thu ──
+test('M1: việc chờ bill chạy đúng MỘT lần sau khi bill của Folio đích đã về, kể cả khi đích là Folio đang xem', () => {
+  for (const key of [11, 10]) {
+    const { screen, overview, rows } = mainScreen();
+    const seen = [];
+    assert.equal(screen.showFolio(key, () => seen.push([screen.selectedKey, screen.billStale, rows.length])), true);
+    assert.deepEqual([seen, screen.billStale, overview.length], [[], true, 1], 'chưa có bill thì chưa chạy');
+    reply(overview.at(-1), overviewOf(key));
+    assert.deepEqual(seen, [[key, false, 1]]);
+    screen.refresh(true);
+    reply(overview.at(-1), overviewOf(key));
+    assert.equal(seen.length, 1, 'lượt nạp sau không chạy lại');
+  }
+});
+
+test('M1: việc chờ bill bị BỎ khi người dùng chọn Folio khác hoặc nạp lỗi; nhịp tự làm mới đè lượt đổi thì vẫn chạy', () => {
+  const start = () => { const m1 = mainScreen(); const seen = []; m1.screen.showFolio(11, () => seen.push(1)); return { ...m1, seen }; };
+  const moved = start();
+  moved.screen.selectCard({ folioKey: 10 });
+  reply(moved.overview.at(-1), overviewOf(10));
+  assert.deepEqual(moved.seen, [], 'đã sang Folio khác: không tự mở hộp thu ở đó');
+  const failed = start();
+  failed.overview.at(-1).error();
+  failed.screen.refresh(true);
+  reply(failed.overview.at(-1), overviewOf(11));
+  assert.deepEqual(failed.seen, [], 'nạp lỗi rồi mới bấm Làm mới: hộp thu không bật ra muộn');
+  const ticked = start();
+  ticked.screen.refresh(false);
+  reply(ticked.overview.at(-1), overviewOf(11));
+  assert.deepEqual(ticked.seen, [1]);
+  const covered = start();
+  covered.screen.childOpen = 1;
+  reply(covered.overview.at(-1), overviewOf(11));
+  covered.screen.childOpen = 0;
+  covered.screen.refresh(true);
+  reply(covered.overview.at(-1), overviewOf(11));
+  assert.deepEqual(covered.seen, [], 'trong lúc chờ đã mở «In phiếu»: hộp thu không bật chồng lên, cũng không bật ra muộn');
+});
+
+test('M1: Folio ngoài trang thẻ đang lọc vẫn tới được qua danh sách phòng của đơn; Folio lạ ⇒ false, không đổi gì', () => {
+  const { screen, overview } = mainScreen();
+  screen.knownCards = [{ folioKey: 0 }, { folioKey: 12 }];
+  screen.selectCard({ folioKey: 10 });
+  assert.equal(overview.length, 0, 'bấm lại thẻ đang xem thì không nạp lại');
+  assert.equal(screen.showFolio(99), false);
+  assert.deepEqual([screen.selectedKey, overview.length], [10, 0]);
+  assert.equal(screen.showFolio(0), true, 'sổ quỹ chung có khoá 0');
+  assert.deepEqual([screen.selectedKey, overview.length], [0, 1]);
+});
+
+test('M1: mở Thanh toán ở đúng trang được giao; trang không có hoặc sổ đã đóng ⇒ false, không mở hộp', () => {
+  const { screen, opened } = mainScreen();
+  screen.tabs = [{ page: 2, balance: 0 }, { page: 3, balance: 4000 }];
+  assert.equal(screen.payBill(3, false), true);
+  assert.deepEqual(opened.map((o) => [o.component, o.data.folioKey, o.data.page, o.data.kind, o.data.shownBalance]), [['payment', 10, 3, m.FOLIO_PAYMENT_KIND.Payment, 4000]]);
+  assert.equal(screen.payBill(7, false), false);
+  screen.postState = () => ({ enabled: false });
+  assert.equal(screen.payBill(2, false), false);
+  assert.equal(opened.length, 1);
+});
+
+test('M1: mở Hoàn tiền ở đúng trang được giao; trang không còn dư hoặc sổ đã đóng ⇒ false, không mở hộp', () => {
+  const { screen, opened } = mainScreen();
+  delete screen.refundState;   // dùng điều kiện thật của nút «Hoàn tiền»
+  screen.tabs = [{ page: 2, balance: 4000 }, { page: 3, balance: -4000 }, { page: 4, balance: 0 }];
+  assert.equal(screen.payBill(3, true), true);
+  assert.deepEqual(opened.map((o) => [o.component, o.data.folioKey, o.data.page, o.data.kind, o.data.shownBalance]), [['payment', 10, 3, m.FOLIO_PAYMENT_KIND.Refund, -4000]]);
+  for (const page of [2, 4, 7]) assert.equal(screen.payBill(page, true), false, `trang ${page}`);
+  screen.postState = () => ({ enabled: false });
+  assert.equal(screen.payBill(3, true), false);
+  assert.equal(opened.length, 1);
+});
+
+test('M1: «Hôm nay» đọc lại khi bấm Làm mới và sau lệnh ghi, KHÔNG theo nhịp tự làm mới', () => {
+  const { screen } = mainScreen();
+  screen.refresh(false);
+  assert.equal(screen.today.loads, 0);
+  screen.refresh(true);
+  assert.equal(screen.today.loads, 1);
 });
 
 test('M1: nạp lỗi sau khi đổi Folio ⇒ bỏ dòng Folio cũ; mọi hộp ghi vẫn bị chặn; «Thử lại» nạp cả đơn', () => {
@@ -413,6 +494,27 @@ test('v2.8: loại dịch vụ gom từ ngữ cảnh «service» đã gọi; l�
   const services = [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, name: 'S' + n, serviceTypeId: n, serviceTypeName: 'L' + n }));
   calls[2].next({ ok: true, data: { rooms: [], services } });
   assert.deepEqual([screen.typesPhase, screen.serviceTypes.length, screen.typeButtons.map((t) => t.id), screen.typeMore.map((t) => t.id)], ['ready', 6, [1, 2, 3, 4], [5, 6]]);
+  screen.loadFilterContext(); calls[3].next({ ok: false });
+  screen.loadFilterContext(); calls[4].error();
+  assert.deepEqual([screen.typesPhase, screen.typeButtons.length], ['ready', 4], 'đọc lại ngầm mà lỗi: giữ các nút đang dùng được');
+});
+
+test('M1: đọc lại Folio của đơn: Folio đang xem ngoài trang thẻ nhận trạng thái sổ mới; có trong trang thẻ hoặc đang chờ bill thì không đụng', () => {
+  const Main = probe('main/folio-main.component.ts', ['loadFilterContext'], { ALL: -1 });
+  const run = (more) => {
+    let handlers;
+    const screen = Object.assign(new Main(), {
+      data: { reservationId: 9 }, roleContext: { currentDepartment: 1 }, destroyed: false, subscriptions: [], typesPhase: 'ready', selectedKey: 12, billStale: false, lastCard: { folioKey: 12, isClosed: true, balance: 5 }, get card() { return this.lastCard; },
+      overview: { folios: [{ folioKey: 10 }], pages: [{ page: 1, balance: 700 }] }, syncRail() {}, syncBill() {},
+      service: { postContext: () => ({ subscribe: (h) => { handlers = h; return {}; } }) }, responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data }, translate: { instant: (k) => k }, cdr: { markForCheck() {} }, ...more,
+    });
+    screen.loadFilterContext();
+    handlers.next({ ok: true, data: { rooms: [{ folioKey: 12, isClosed: false }], services: [] } });
+    return [screen.lastCard.isClosed, screen.lastCard.balance];
+  };
+  assert.deepEqual(run({}), [false, 700]);
+  assert.deepEqual(run({ billStale: true }), [true, 5]);
+  assert.deepEqual(run({ overview: { folios: [{ folioKey: 12 }], pages: [] } }), [true, 5]);
 });
 
 test('v2.8: loại chỉ có MỘT dịch vụ ⇒ tự chọn đúng dịch vụ đó (không đánh dấu đã chạm); loại nhiều dịch vụ / không loại / đã có dịch vụ ⇒ không đụng', () => {

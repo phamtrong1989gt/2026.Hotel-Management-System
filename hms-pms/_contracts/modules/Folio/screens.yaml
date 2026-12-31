@@ -35,6 +35,7 @@ screens:
   # ─── M1: Màn Folio của đơn (detail-dialog fullscreen; khung 1·2 = danh sách thẻ Folio + bảng giao dịch) ───
   # Đầu hộp: mã đặt phòng, tên đặt phòng, người đặt; bốn ô tổng hợp (Người đặt · Tiền dịch vụ · Đã thanh toán · Dư nợ — dev 2026-12-11: tiền phòng là tiền dịch vụ, không tách ô); dải ngày hệ thống trễ (≥ 2 ngày); ô Tìm + lọc Trạng thái + ba công tắc dư nợ; thẻ Folio (10 mỗi trang); thẻ Trang (CHƯA TẠO / TRANG n / HỦY); bảng giao dịch nhóm theo loại dịch vụ (50 mỗi trang).
   # Tự làm mới: danh sách Folio 20 giây, tổng hợp 5 giây (đơn ≥ 20 phòng-đơn: 60 / 30 giây); dừng khi đóng. Menu Hành động: Xem chi tiết (M2) · Thông tin khách (M3) · Xoá thông tin khách của đơn (M4) · Huỷ giao dịch (M13). Điều chỉnh một phần (M6): dev 2026-12-08 gỡ lối vào.
+  # «Hôm nay: n việc» (dev 2026-12-29, R-08-01-39, decisions #107, #108, #110): nhãn cuối hàng nhãn sau tiêu đề, dùng lại khối app-today-work của Reservation và API Reservation/GetTodayWork (quyền Reservation/Detail; thiếu quyền ⇒ không gọi, không vẽ). Chỉ việc về tiền: chưa ghi tiền đêm ⇒ hộp «Tiền phòng»; đến hạn / quá hạn trả còn nợ ⇒ chuyển tới Folio còn nợ rồi mở M10 (từ hai Folio nợ mà trả xong là hết đơn ⇒ M12 cả đơn; đơn đang giữ tiền của khách ở bill khác ⇒ «Xem Folio» tới nơi đang giữ, không mời thu); hết nợ mà còn dư tiền khách ⇒ «Hoàn tiền» chuyển tới Folio còn dư rồi mở M10 loại Hoàn (chưa hoàn thẳng được — phòng quá hạn, công nợ đối tác, tiền đính phòng lệch — ⇒ «Xem Folio»); đã trả / huỷ phòng mà sổ chưa về 0 ⇒ hộp Hoàn tác của Reservation, không hoàn tác được ⇒ «Xem Folio»; phòng phải trả, mọi bill đã cân mà tiền tính cho phòng còn lệch ⇒ «Xem Folio» tới nơi chứa phần lệch, thường là sổ quỹ chung (A-256). Hết việc ⇒ không vẽ nhãn. Đọc lại khi mở, Làm mới, sau lệnh ghi.
   - name: FolioMain
     type: detail-dialog
     ui: { goal: "Xem số dư các Folio và bill của một đơn và mở các hộp ghi tiền.", emphasis: [totalBalance, totalPaid] }
@@ -195,7 +196,7 @@ screens:
           - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: page, control: number }
           - { field: amount, control: number }
-          - { field: payFor, control: select, key: payForRooms }   # [2026-12-11] «Trả cho phòng» (R-08-03-41): các phòng còn thiếu · từng phòng · không gắn phòng
+          - { field: payFor, control: select, key: payForRooms }   # [2026-12-11] «Trả cho phòng» (R-08-03-41): các phòng còn thiếu · từng phòng · không gắn phòng. [2026-12-29, A-254] Hoàn ở sổ quỹ chung: không phòng nào thu thừa thì chọn sẵn «Không gắn phòng»
           - { field: paymentRef, control: text }
           - { field: note, control: textarea, rows: 2 }
 

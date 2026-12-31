@@ -79,11 +79,11 @@ public sealed class FolioBalanceView : IFolioBalanceView
         // Reservation decisions #113: khối tiền TỪNG phòng-đơn từ CÙNG lần đọc trên (không thêm truy vấn) — công thức chung SumMoney của danh sách đơn (#94.6: không trang 100); không áp asOfDate.
         // #145 · #147: ba số của phòng-đơn = các giao dịch ĐÍNH phòng đó (UseReservationRoomId), dù Folio nào chịu ghi. Khoản không đính phòng (kể cả khoản thu ở sổ quỹ chung) không tính cho phòng nào ⇒ phòng còn thiếu.
         var ownRooms = rooms.Select(x => x.Id).ToHashSet();
-        var roomMoney = rows.Where(x => x.Page != FolioRules.CancelledPage && x.UseReservationRoomId is { } used && ownRooms.Contains(used))
-            .GroupBy(x => x.UseReservationRoomId!.Value)
-            .ToDictionary(g => g.Key, g => SumMoney(g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList()));
+        var attached = rows.Where(x => x.Page != FolioRules.CancelledPage && x.UseReservationRoomId is { } used && ownRooms.Contains(used)).ToLookup(x => x.UseReservationRoomId!.Value);
+        var roomMoney = attached.ToDictionary(g => g.Key, g => SumMoney(g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList()));
+        var roomMoneyFolios = attached.ToDictionary(g => g.Key, g => g.GroupBy(x => x.FolioReservationRoomId).OrderByDescending(f => Math.Abs(f.Sum(x => x.Total))).ThenBy(f => f.Key ?? 0).First().Key);
         return new FolioOrderBalance(reservationId, counted.Sum(x => x.Total), folios, FolioRules.IsOrderCompleted(statuses, bills),
-            receivableOutstanding, everHadReceivable) { RoomMoney = roomMoney };
+            receivableOutstanding, everHadReceivable) { RoomMoney = roomMoney, RoomMoneyFolios = roomMoneyFolios, Bills = bills.Where(x => x.Page != FolioRules.CancelledPage).ToList() };
     }
 
     /// <inheritdoc />
@@ -131,24 +131,8 @@ public sealed class FolioBalanceView : IFolioBalanceView
         var setting = await _settings.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
         var systemDate = (await _timeSystem.GetAsync(ct))?.Date;
 
-        // Giao dịch GỐC tiền phòng: hiệu lực, không phải dòng điều chỉnh một phần, không phải dòng bổ sung F-08-08 (R-08-09-12).
-        bool IsRoot(TxRow x) => x.ReferentType != 2 && x.PostMode != 1;
-        var missing = new List<DateTime>();
-        var chargedNights = new List<DateTime>();   // công bố cho module khác (decisions #35): CÙNG tập «đã trả» của MissingNights
-        bool enough;
-        if (room.RentalType == ERentalType.Hour)
-        {
-            enough = rows.Any(x => x.BindingCode == RoomHour && IsRoot(x) && (room.ActualCheckInTime is not { } checkedIn || x.CreatedDate > checkedIn));   // R-08-09-14
-        }
-        else
-        {
-            var priceRows = await _prices.GetAllAsync(x => x.ReservationRoomId == reservationRoomId, ct);
-            var paid = rows.Where(x => x.BindingCode == RoomDay && IsRoot(x)).Select(x => x.DateSystem.Date).ToHashSet();
-            chargedNights = paid.OrderBy(x => x).ToList();
-            var exempt = priceRows.GroupBy(x => x.Date.Date).Where(g => g.All(x => !x.IsEffective) || g.Any(x => x.IsEffective && x.Price == 0)).Select(g => g.Key).ToHashSet();
-            missing = FolioRules.MissingNights(room.CheckInTime, checkoutDate ?? room.CheckOutTime, systemDate ?? DateTime.MaxValue, sameDayCheckout, paid, exempt);
-            enough = missing.Count == 0;
-        }
+        var priceRows = room.RentalType == ERentalType.Hour ? [] : await _prices.GetAllAsync(x => x.ReservationRoomId == reservationRoomId, ct);
+        var (enough, missing, chargedNights) = RoomFee(room, rows, priceRows, checkoutDate ?? room.CheckOutTime, systemDate, sameDayCheckout);
 
         var hourRows = rows.Where(x => x.BindingCode == RoomHour).ToList();
         var charged = rows.Where(x => x.BindingCode is RoomHour or EalOut && x.ChargedToTime != null).Select(x => x.ChargedToTime).DefaultIfEmpty().Max();
@@ -158,6 +142,39 @@ public sealed class FolioBalanceView : IFolioBalanceView
         return new FolioRoomFacts(reservationRoomId, !FolioRules.IsOpenGroup(room.Status), enough, missing, effective, charged, hourRows.Sum(x => x.Total),
             rows.Any(x => x.BindingCode is RoomHour or EalIn or EalOut), rows.Any(x => x.BindingCode == EalOut), setting?.AllowManualHourPrice ?? false, chargedNights,
             hourRows.Count > 0, cancelFees.Count > 0 ? cancelFees.Sum(x => x.Total) : null);
+    }
+
+    /// <summary>
+    /// Tiền phòng của MỘT phòng-đơn đã ghi đủ chưa (R-08-09-10…14), một công thức cho cổng trả phòng và cho nhiều phòng một lần. <paramref name="rows"/> = giao dịch còn hiệu lực đính phòng này. Thuê giờ: có tiền giờ GỐC ghi sau giờ nhận thực;
+    /// thuê ngày: mọi đêm tới <paramref name="checkoutDate"/> đã có tiền phòng GỐC hoặc được miễn. <c>Charged</c> = các đêm đã có tiền phòng, tăng dần (công bố cho module khác, decisions #35; thuê giờ ⇒ rỗng).
+    /// </summary>
+    private static (bool Enough, List<DateTime> Missing, List<DateTime> Charged) RoomFee(ReservationRoom room, IReadOnlyCollection<TxRow> rows, IEnumerable<ReservationRoomPrice> priceRows, DateTime checkoutDate, DateTime? systemDate, bool sameDayCheckout)
+    {
+        // Giao dịch GỐC tiền phòng: hiệu lực, không phải dòng điều chỉnh một phần, không phải dòng bổ sung F-08-08 (R-08-09-12).
+        static bool IsRoot(TxRow x) => x.ReferentType != 2 && x.PostMode != 1;
+        if (room.RentalType == ERentalType.Hour)
+            return (rows.Any(x => x.BindingCode == RoomHour && IsRoot(x) && (room.ActualCheckInTime is not { } checkedIn || x.CreatedDate > checkedIn)), [], []);   // R-08-09-14
+        var paid = rows.Where(x => x.BindingCode == RoomDay && IsRoot(x)).Select(x => x.DateSystem.Date).ToHashSet();
+        var exempt = priceRows.GroupBy(x => x.Date.Date).Where(g => g.All(x => !x.IsEffective) || g.Any(x => x.IsEffective && x.Price == 0)).Select(g => g.Key).ToHashSet();
+        var missing = FolioRules.MissingNights(room.CheckInTime, checkoutDate, systemDate ?? DateTime.MaxValue, sameDayCheckout, paid, exempt);
+        return (missing.Count == 0, missing, paid.OrderBy(x => x).ToList());
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-08-09-10…14, R-06-01-30: gọi <see cref="RoomFee"/> như <see cref="GetRoomFactsAsync"/>, đọc theo lô. [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlySet<int>> GetRoomsMissingFeeAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(reservationRoomIds);
+        var ids = reservationRoomIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new HashSet<int>();
+        var rooms = await _reservationRooms.GetAllAsync(x => x.ReservationId == reservationId && ids.Contains(x.Id), ct);
+        var rows = await _transactions.SearchAsync(x => x.ReservationId == reservationId && x.UseReservationRoomId != null && ids.Contains(x.UseReservationRoomId.Value) && (x.BindingCode == RoomDay || x.BindingCode == RoomHour) && x.Page != FolioRules.CancelledPage, null,
+            x => new TxRow(x.Id, x.FolioReservationRoomId, x.UseReservationRoomId, x.BindingCode, x.Nature, x.PaymentKind, x.Page, x.DateSystem, x.Total, x.ReferentId, x.ReferentType, x.PostMode, x.ChargedToTime, x.CreatedDate), ct);
+        var prices = await _prices.GetAllAsync(x => ids.Contains(x.ReservationRoomId), ct);
+        var systemDate = (await _timeSystem.GetAsync(ct))?.Date;
+        return rooms.Where(room => !RoomFee(room, rows.Where(x => x.UseReservationRoomId == room.Id).ToList(), prices.Where(x => x.ReservationRoomId == room.Id), room.CheckOutTime, systemDate, false).Enough)
+            .Select(x => x.Id).ToHashSet();
     }
 
     /// <inheritdoc />

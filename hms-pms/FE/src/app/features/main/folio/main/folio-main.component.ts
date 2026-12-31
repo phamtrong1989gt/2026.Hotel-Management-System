@@ -14,7 +14,7 @@
 // [dev 2026-12-10, bản mẫu folio-adjust-preview v2.8 «áp vào thật đi»] (1) «+ Trang mới» = TAB GIẢ «+» cuối dải tab Trang (nét đứt, nhạt, ngoài role=tablist); (2) «Thêm dịch vụ» = MỘT nút RỜI cho MỖI loại dịch vụ ghi được
 // (loại gom từ ngữ cảnh «service» mà `loadFilterContext` ĐÃ gọi — không API mới; > 5 loại ⇒ 4 nút + «Khác (n) ▾»; bill rỗng ⇒ MỘT nút menu); bấm nút loại mở hộp M5 đã chốt loại (hai cột, hoặc một cột khi loại chỉ có một dịch vụ);
 // (5) dải tab Trang CAO ĐỀU dù có hay không tab «Đã huỷ» (hộp icon trong tab = cỡ glyph 16 px) + tab «Đã huỷ» nhạt; (6) mũi tên cuối nút menu theo khuôn icon của nút (`--_icon`), thẳng tâm chữ.
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
 import { AbstractControl, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -64,6 +64,9 @@ import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
 import { PmsLinkHost, canCreateInvoice, openInvoiceCreate } from '../../../shared/pms-links';
 import { RESERVATION_STATUS } from '../../reservation/reservation.model';
+import { ReservationService } from '../../reservation/reservation.service';
+import { TodayWorkComponent } from '../../reservation/detail/parts/today-work.component';
+import { FolioTodayWork } from './folio-today-work';
 
 export interface FolioMainData {
   reservationId: number;
@@ -85,8 +88,8 @@ const TX_FILTER_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-folio-main',
   templateUrl: './folio-main.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, FolioCheckoutConditionComponent],
-  providers: [FolioService],
+  imports: [SharedModule, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, FolioCheckoutConditionComponent, TodayWorkComponent],
+  providers: [FolioService, ReservationService],   // ReservationService: «Hôm nay: n việc» đọc việc của đơn
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   // Style RIÊNG của màn (v2.3 #2, #7, #11; dev 2026-12-08) — chỉ phần lõi chưa có: thân hộp = cột flex (dải cố định, khung 2 cột GIÃN tới đáy, cuộn BÊN TRONG — như rv-content / rv-fill của Reservation v2);
@@ -188,6 +191,17 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   private childOpen = 0;
   private lastSearch: string | null = null;
   private cancelOpening: (() => void) | null = null;
+  /** Việc chờ bill của Folio vừa chọn về rồi mới làm (nút «Thanh toán» của «Hôm nay: n việc»); chọn Folio khác hoặc nạp lỗi ⇒ bỏ. */
+  private afterBill: (() => void) | null = null;
+
+  /** Nhãn «Hôm nay: n việc» về tiền của đơn (R-08-01-39). */
+  readonly today = new FolioTodayWork({
+    service: inject(ReservationService), links: () => this.links, roleKey: () => this.data.roleKey, reservationId: () => this.data.reservationId, bookingReference: () => this.overview?.bookingReference ?? '',
+    destroyed: () => this.destroyed, busy: () => this.childOpen > 0 || this.cancelOpening !== null || this.billStale, pages: () => this.overview?.pages ?? [], page: () => this.page,
+    read: <T>(res: unknown): T | null => (this.responseAdapter.mutation(res as never).ok ? this.responseAdapter.payload<T>(res as never) : null),
+    warn: (key) => { this.gSnack.warn({ title: this.translate.instant(key) }); }, changed: () => this.cdr.markForCheck(),
+    openRoomDue: () => this.openRoomDue(), openPayAll: () => this.openPayAll(), showFolio: (key, then) => this.showFolio(key, then), payBill: (page, refund) => this.payBill(page, refund), reloadFolios: () => this.loadFilterContext(), written: () => this.afterWrite(),
+  });
 
   /** Dựng form lọc (ô Tìm · trạng thái · ba ô dư nợ của chip · bốn ô lọc bảng giao dịch) — tên ô = khoá tham số của BE (lessons #23); hai ô ngày mang luật khoảng ngày (R-08-01-10). */
   constructor(
@@ -214,6 +228,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       this.loadGate.dispose();
       this.listGate.dispose();
       this.txGate.dispose();
+      this.today.dispose();
       this.subscriptions.forEach((s) => s.unsubscribe());
     });
   }
@@ -235,6 +250,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.loadGate.start();
     this.loadOverview({ first: true });
     this.loadFilterContext();
+    this.today.load();
   }
 
   /** Nạp lại sau lỗi lần mở («Thử lại»): khung xương đúng chỗ như lần mở. */
@@ -593,6 +609,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
         if (seq === this.overviewSeq && (!opts.silent || this.billStale)) {
           this.listGate.stop();
           this.setPickLocked(false);
+          this.afterBill = null;
           if (this.billStale) this.dropStaleRows();
         }
         if (opts.first) { this.loadGate.stop(); this.loadState = 'error'; }
@@ -628,7 +645,11 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     this.syncSelection();
     this.loadState = 'ready';
     this.schedule(plan.totalsMs);
-    if (list) this.loadTransactions({ silent: opts.silent === true && !stale });
+    if (!list) return;
+    this.loadTransactions({ silent: opts.silent === true && !stale });
+    const then = this.afterBill;
+    this.afterBill = null;
+    if (this.childOpen === 0) then?.();   // trong lúc chờ đã mở hộp khác (vd «In phiếu») ⇒ không bật hộp thu chồng lên
   }
 
   /** Nạp bill của Folio vừa đổi bị hỏng: bỏ bảng / hàng Trang của Folio cũ (không còn dòng nào chọn được dưới tiêu đề mới), hiện lỗi kèm «Thử lại». */
@@ -715,7 +736,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const ctx = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<FolioPostContextDTO>(res) : null;
         if (!ctx) {
-          this.typesPhase = 'error';
+          if (this.typesPhase !== 'ready') this.typesPhase = 'error';   // đọc lại mà lỗi thì giữ các nút đang dùng được
           this.cdr.markForCheck();
           return;
         }
@@ -729,7 +750,9 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
         this.txRoomOptions = [{ id: ALL, name: all }, ...ctx.rooms.filter((r) => r.folioKey !== 0).map((r) => ({ id: r.folioKey, name: folioRoomName(r, noRoom) }))];
         this.txServiceOptions = [{ id: ALL, name: all }, ...ctx.services.map((s) => ({ id: s.id, name: s.name }))];
         this.knownCards = ctx.rooms;
-        if (this.overview && !this.card) {
+        // Folio đang xem nằm ngoài trang thẻ ⇒ lấy bản vừa đọc (sổ có thể vừa đóng / mở lại); đang chờ bill thì bill về sẽ dựng lại.
+        const listed = !!this.overview?.folios.some((c) => c.folioKey === this.selectedKey);
+        if (this.overview && (!this.card || (!listed && !this.billStale))) {
           this.lastCard = cardOfSelected(this.overview.folios, this.selectedKey, ctx.rooms, this.overview.pages) ?? this.lastCard;
           this.syncRail();
           this.syncBill();
@@ -738,7 +761,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       },
       error: () => {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
-        this.typesPhase = 'error';
+        if (this.typesPhase !== 'ready') this.typesPhase = 'error';
         this.cdr.markForCheck();
       },
     }));
@@ -754,9 +777,12 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   /** Tên đọc của nút loại («Thêm dịch vụ loại Ăn uống») — chứa đúng chữ hiện trên nút. */
   typeAria(type: FolioServiceType): string { return this.translate.instant('folio.btn.addServiceType', { type: type.name }); }
 
-  /** Nạp lại: `all` = bấm nút Làm mới (áp luôn danh sách); tự động = chỉ ô tổng hợp trừ khi đủ chu kỳ danh sách. */
+  /** Nạp lại: `all` = bấm nút Làm mới (áp luôn danh sách, đọc lại «Hôm nay»); tự động = chỉ ô tổng hợp trừ khi đủ chu kỳ danh sách. */
   refresh(all: boolean): void {
-    if (all) this.conditionReload++;
+    if (all) {
+      this.conditionReload++;
+      this.today.load();
+    }
     this.loadOverview({ silent: !all, applyList: all });
   }
 
@@ -812,7 +838,19 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
 
   /** Chọn một thẻ Folio: nạp lại đơn theo thẻ (thẻ Trang của thẻ đó) rồi giao dịch. */
   selectCard(card: FolioCardDTO): void {
-    if (card.folioKey === this.selectedKey) return;
+    if (card.folioKey !== this.selectedKey) this.showCard(card);
+  }
+
+  /** Chuyển tới một Folio của đơn theo khoá thẻ (0 = sổ quỹ chung), LUÔN đọc lại bill của nó rồi chạy `then`; màn không biết Folio đó ⇒ false. */
+  private showFolio(folioKey: number, then?: () => void): boolean {
+    const card = [...(this.overview?.folios ?? []), ...this.knownCards].find((c) => c.folioKey === folioKey);
+    if (card) this.showCard(card, then);
+    return !!card;
+  }
+
+  /** Đặt thẻ đang xem rồi nạp bill của nó; `then` chạy khi bill đã về. */
+  private showCard(card: FolioCardDTO, then?: () => void): void {
+    this.afterBill = then ?? null;
     this.selectedKey = card.folioKey;
     this.lastCard = card;
     this.billStale = true;
@@ -1157,6 +1195,16 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     if (this.billPending()) return;   // trước khi xét «Hoàn tiền»: số dư đang hiện còn là của Folio cũ
     if (kind === FOLIO_PAYMENT_KIND.Refund && !this.refundState().enabled) return;
     this.openChild(FolioPaymentFormComponent, { ...this.writeData(), kind, shownBalance: this.currentTab?.balance ?? 0 }, 'dialog-lg');
+  }
+
+  /** Mở M10 Thanh toán (`refund`: Hoàn tiền) ở một trang của Folio đang xem (nút của «Hôm nay: n việc»); trang không có hoặc không ghi được ⇒ false, không mở. */
+  private payBill(page: number, refund: boolean): boolean {
+    const tab = this.tabs.find((x) => x.page === page);
+    if (!tab) return false;
+    this.selectTab(tab);
+    if (!(refund ? this.refundState() : this.postState(this.data.roleKey.PostPayment)).enabled) return false;
+    this.openPayment(refund ? FOLIO_PAYMENT_KIND.Refund : FOLIO_PAYMENT_KIND.Payment);
+    return true;
   }
 
   /** Mở M13 Huỷ giao dịch cho các dòng đang chọn. */

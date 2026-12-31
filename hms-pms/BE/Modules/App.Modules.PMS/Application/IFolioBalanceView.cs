@@ -70,6 +70,16 @@ public interface IFolioBalanceView
     Task<IReadOnlyList<int>> GetRoomsMissingNightAsync(int reservationId, DateTime night, CancellationToken ct = default);
 
     /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-29 cho «Việc hôm nay» của đơn — F-06-01 R-06-01-30) trong các phòng-đơn đã cho, phòng nào CHƯA ghi đủ tiền phòng tới ngày trả của nó: CÙNG công thức <see cref="FolioRoomFacts.RoomFeeEnough"/>
+    /// của cổng trả phòng (thuê ngày: mọi đêm; thuê giờ: có tiền giờ). Dùng để biết tiền khách đang dư là phải hoàn hay còn chờ trừ vào tiền phòng. Tác dụng phụ: chỉ đọc, số câu truy vấn không tăng theo số phòng.
+    /// </summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="reservationRoomIds">Các phòng-đơn cần xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn chưa ghi đủ tiền phòng.</returns>
+    Task<IReadOnlySet<int>> GetRoomsMissingFeeAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default);
+
+    /// <summary>
     /// Hàm làm gì: (THÊM 2026-12-28 cho «Việc hôm nay» của đơn — F-06-01 R-06-01-30) các bill CHƯA VỀ 0 của phòng đã trả / huỷ / No-show của MỘT đơn, đúng phạm vi NA-19 (R-08-09-55) và NA-07 (R-08-09-43:
     /// cả đơn đã đóng thì tính luôn bill ở sổ quỹ chung). Tham số: đơn; ngày xét; token huỷ. Trả về: bill khác 0 (dương = khách còn nợ, âm = còn dư tiền của khách). Tác dụng phụ: chỉ đọc.
     /// </summary>

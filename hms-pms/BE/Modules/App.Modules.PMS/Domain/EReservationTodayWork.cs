@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Loại «việc hôm nay» của một đơn (F-06-01 R-06-01-30). Giá trị là THỨ TỰ hiện trong danh sách; giao diện ánh xạ theo SỐ (<c>TODAY_WORK_KINDS</c> ở FE) — không đổi số đã có, việc mới lấy số mới.
+/// Loại «việc hôm nay» của một đơn (F-06-01 R-06-01-30). Giá trị là THỨ TỰ hiện trong danh sách (trừ <see cref="RoomMoney"/>); giao diện ánh xạ theo SỐ (<c>TODAY_WORK_KINDS</c> ở FE) — không đổi số đã có, việc mới lấy số mới.
 /// </summary>
 public enum EReservationTodayWork : byte
 {
@@ -37,4 +37,7 @@ public enum EReservationTodayWork : byte
 
     /// <summary>Chưa khai báo lưu trú xong: khách có hồ sơ chưa khai báo (NA-05 khi đã quá hạn), hoặc khách đã nhận phòng mà chưa có hồ sơ (NA-31). Không chặn Đóng ngày.</summary>
     Declaration = 10,
+
+    /// <summary>Phòng phải trả, mọi bill đã về 0 mà tiền ĐÍNH phòng còn thiếu hoặc thu thừa (R-08-09-34, Reservation #148): Check-out vẫn chặn. Hiện NGAY SAU việc trả phòng, không theo số.</summary>
+    RoomMoney = 11,
 }

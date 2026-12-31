@@ -97,6 +97,22 @@ test('Lỗi 2: hoàn tiền không có «Các phòng còn thiếu»; đúng mộ
   assert.equal(p.payForDefault(p.payForOptions(none, m.FOLIO_PAYMENT_KIND.Refund, 0, t), none, m.FOLIO_PAYMENT_KIND.Refund, 0), 'NONE');
 });
 
+// Dev 2026-12-29 «đổi mặc định hoàn tiền sang «Không gắn phòng» luôn đi»: trước đó đơn còn một phòng mở luôn chọn sẵn phòng ấy, hoàn cọc thừa xong phòng đang cân thành thiếu.
+test('Hoàn tiền ở sổ quỹ chung, đơn còn một phòng mở: cọc thừa không của phòng nào ⇒ «Không gắn phòng»; chính cọc của phòng đó ⇒ phòng đó', () => {
+  const pick = (rooms, kind = m.FOLIO_PAYMENT_KIND.Refund, folioKey = 0) => p.payForDefault(p.payForOptions(rooms, kind, folioKey, t), rooms, kind, folioKey);
+  const loose = { ...main, balance: -300000 };
+  assert.equal(pick([loose, room(1)]), 'NONE', 'phòng cuối đã cân');
+  assert.equal(pick([loose, room(1), room(2, { roomStatus: 4 })]), 'NONE', 'phòng khác đã trả, đã cân');
+  assert.equal(pick([loose, room(1, { balance: 200000, roomDue: 200000 })]), 'NONE', 'phòng còn nợ, tiền ở sổ quỹ chung chưa tính cho phòng nào');
+  assert.equal(pick([loose, room(1, { roomDue: 300000 })]), 'NONE', 'tiền phòng ghi ở sổ quỹ chung, chưa có khoản nào tính cho phòng');
+  assert.equal(pick([loose, room(1, { balance: 1000000, roomDue: 700000 })]), '1', 'cọc 300.000 tính cho phòng: trả lại cọc để khách trả đủ ở Folio phòng');
+  assert.equal(pick([loose, room(1, { balance: 300000 })]), '1', 'cọc vừa đủ tiền phòng: phòng cân nhưng Folio phòng còn nợ');
+  assert.equal(pick([loose, room(1, { balance: 300000 }), room(2)]), 'NONE', 'hai phòng mở: không đoán');
+  assert.equal(pick([loose, room(1, { roomDue: -300000 })]), '1', 'phòng thu thừa ⇒ phòng đó');
+  assert.equal(pick([main, room(1, { balance: -50000 })], m.FOLIO_PAYMENT_KIND.Refund, 1), '1', 'hoàn ở Folio phòng ⇒ phòng đó');
+  assert.equal(pick([loose, room(1)], m.FOLIO_PAYMENT_KIND.Payment), '1', 'thu tiền không đổi');
+});
+
 test('Lỗi 2: phòng đã trả còn lệch tiền vẫn chọn được; phòng đã trả đã cân thì ẩn; đơn không phòng ⇒ ẩn ô', () => {
   const rooms = [main, room(1, { roomStatus: 4, roomDue: 300000 }), room(2, { roomStatus: 4 }), room(3)];
   assert.deepEqual(p.payForRooms(rooms).map((r) => r.folioKey), [1, 3]);

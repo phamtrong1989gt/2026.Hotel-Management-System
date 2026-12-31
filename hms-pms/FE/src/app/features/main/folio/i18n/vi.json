@@ -985,6 +985,20 @@
       "backToPreview": "Về xem trước",
       "rates": "Thuế suất {{tax}} · Phí phục vụ {{fee}}"
     },
+    "today": {
+      "heading": "Việc về tiền hôm nay · {{day}}",
+      "payAll": "Thanh toán cả đơn",
+      "view": "Xem Folio",
+      "oneByOne": "thu lần lượt, bắt đầu từ {{name}}",
+      "useHeld": "chuyển sang nơi còn nợ trước khi thu thêm",
+      "extendFirst": "gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm",
+      "reviewCredit": "chưa hoàn thẳng được, xem lại các khoản đã thu",
+      "refundFirst": "hoàn xong mới trả phòng được",
+      "refundOrMove": "hoàn hoặc chuyển sang phòng khác xong mới trả phòng được",
+      "refundOneByOne": "hoàn lần lượt, bắt đầu từ {{name}}",
+      "reopenInOrder": "vào đơn hoàn tác một phòng để mở lại sổ",
+      "stale": "Không đọc được khoản này, hoặc vừa có người làm xong. Danh sách việc đã được tải lại"
+    },
     "roomDue": {
       "title": "Tiền phòng",
       "caption": "Các khoản tiền phòng còn thiếu của đơn",

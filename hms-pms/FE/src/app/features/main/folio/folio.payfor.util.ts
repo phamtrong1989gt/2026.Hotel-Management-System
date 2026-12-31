@@ -38,9 +38,13 @@ export function payForOptions(rooms: readonly FolioCardDTO[], kind: FolioPayment
   return options;
 }
 
+/** Tiền của phòng đang nằm ở nơi khác Folio của nó (cọc thu ở sổ quỹ chung, tính cho phòng): khoản đã tính cho phòng nhiều hơn khoản Folio phòng nhận. */
+function paidElsewhere(room: FolioCardDTO): boolean { return (room.roomDue ?? 0) < room.balance; }
+
 /**
- * Mặc định: đang ở Folio phòng ⇒ phòng đó. Sổ quỹ chung: đơn một phòng đang mở ⇒ phòng đó; còn phòng thiếu ⇒ «Các phòng còn thiếu»
- * (hoàn tiền: đúng một phòng thu thừa ⇒ phòng đó); còn lại ⇒ «Không gắn phòng».
+ * Mặc định: đang ở Folio phòng ⇒ phòng đó. Sổ quỹ chung, khi thu: đơn một phòng đang mở ⇒ phòng đó; còn phòng thiếu ⇒ «Các phòng còn thiếu»; còn lại ⇒ «Không gắn phòng».
+ * Sổ quỹ chung, khi hoàn: đúng một phòng thu thừa ⇒ phòng đó; còn lại ⇒ «Không gắn phòng» (dev 2026-12-29: gắn vào phòng đã cân thì phòng đó thành thiếu, Check-out bị chặn),
+ * TRỪ đơn một phòng đang mở mà chính cọc của phòng đang nằm ở đây ⇒ phòng đó (trả lại cọc để khách trả bằng cách khác). Đổi luật này thì đổi cả `CanRefund` ở `ReservationDetailService.TodayWork.cs`.
  */
 export function payForDefault(options: readonly PayForOption[], rooms: readonly FolioCardDTO[], kind: FolioPaymentKind, folioKey: number | null): string | null {
   if (!options.length) return null;
@@ -50,7 +54,7 @@ export function payForDefault(options: readonly PayForOption[], rooms: readonly 
   if (kind === FOLIO_PAYMENT_KIND.Refund) {
     const over = payForRooms(rooms).filter((r) => (r.roomDue ?? 0) < 0);
     if (over.length === 1) return String(over[0].folioKey);
-    return open.length === 1 && !over.length ? String(open[0].folioKey) : PAY_FOR.None;
+    return open.length === 1 && !over.length && paidElsewhere(open[0]) ? String(open[0].folioKey) : PAY_FOR.None;
   }
   if (open.length === 1) return String(open[0].folioKey);
   return has(PAY_FOR.DueRooms) ? PAY_FOR.DueRooms : PAY_FOR.None;

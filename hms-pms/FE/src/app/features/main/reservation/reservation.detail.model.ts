@@ -56,11 +56,13 @@ export interface ReservationMoneySummaryDTO {
 }
 
 /** Một phòng-đơn của «Việc hôm nay». */
-export interface ReservationTodayWorkRoomDTO { reservationRoomId: number; roomCode?: string | null; roomTypeName?: string | null; status: number; statusDateSystem?: string | null }
+export interface ReservationTodayWorkRoomDTO { reservationRoomId: number; roomCode?: string | null; roomTypeName?: string | null; status: number; statusDateSystem?: string | null; due?: number | null }
 
-/** Một việc của «Việc hôm nay»: `kind` = số của EReservationTodayWork; `required` = còn thì Đóng ngày bị chặn; `sharedFolio` = việc có cả sổ quỹ chung của đơn (chỉ loại 9).
+/** Một việc của «Việc hôm nay»: `kind` = số của EReservationTodayWork; `required` = còn thì Đóng ngày bị chặn; `sharedFolio` = tiền của việc có cả sổ quỹ chung của đơn (loại 9; loại 0 / 1 khi `closesOrder` và sổ quỹ chung còn nợ).
+ * Chỉ loại 0 / 1 (trả phòng): `closesOrder` = các phòng phải trả là những phòng còn mở cuối cùng của đơn; `amount` và `rooms[].due` DƯƠNG = khách còn nợ, ÂM = hết nợ mà còn dư tiền phải hoàn cho khách (`refundable` = hoàn thẳng đúng số đó được); `held` = tiền của khách đơn đang giữ ở bill khác khi việc còn nợ, nằm ở `heldFolioReservationRoomId` (trống = sổ quỹ chung).
+ * Chỉ loại 11 (mọi bill đã cân, tiền tính cho phòng còn lệch): `rooms[].due` = số lệch của từng phòng (DƯƠNG = còn thiếu, ÂM = thu thừa), `folioReservationRoomId` = Folio nên mở (trống = sổ quỹ chung), `closesOrder` như loại 0 / 1.
  * Chỉ loại 10 (khai báo lưu trú): `since` = hạn sớm nhất, `late` = đã quá hạn đó, `guestCount` = khách chưa khai báo, `needsRefresh` = có khách chưa có hồ sơ (phải «Làm mới dữ liệu» ở màn Khai báo). */
-export interface ReservationTodayWorkItemDTO { kind: number; required: boolean; amount?: number | null; since?: string | null; rooms: ReservationTodayWorkRoomDTO[]; sharedFolio?: boolean; late?: boolean; guestCount?: number; needsRefresh?: boolean }
+export interface ReservationTodayWorkItemDTO { kind: number; required: boolean; amount?: number | null; since?: string | null; rooms: ReservationTodayWorkRoomDTO[]; sharedFolio?: boolean; closesOrder?: boolean; refundable?: boolean; held?: number | null; heldFolioReservationRoomId?: number | null; folioReservationRoomId?: number | null; late?: boolean; guestCount?: number; needsRefresh?: boolean }
 
 /** `GetTodayWork/{id}` — nhãn «Hôm nay: n việc» ở đầu hộp (quyền Reservation/Detail — R-06-01-30). `isRelevant` false ⇒ không vẽ nhãn. */
 export interface ReservationTodayWorkDTO { reservationId: number; systemDate?: string | null; isRelevant: boolean; items: ReservationTodayWorkItemDTO[] }
