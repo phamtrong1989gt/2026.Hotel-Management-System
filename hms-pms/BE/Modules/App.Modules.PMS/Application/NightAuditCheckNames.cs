@@ -38,7 +38,7 @@ public static class NightAuditCheckNames
         ["NA-28"] = "Tồn kho âm",
         ["NA-29"] = "Kho lệch giao dịch bán",
         ["NA-31"] = "Khách chưa có hồ sơ khai báo lưu trú",
-        ["NA-32"] = "Đủ bộ kiểm của các module",
+        ["NA-32"] = "Đủ bộ kiểm của các nghiệp vụ",
         ["NA-33"] = "Sự kiện hệ thống chưa chuyển",
         ["NA-34"] = "Số liệu ngày đã đóng bị đổi",
         ["NA-35"] = "Khoá phòng quá hạn",

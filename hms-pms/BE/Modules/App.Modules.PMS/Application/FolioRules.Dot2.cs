@@ -72,7 +72,7 @@ public static partial class FolioRules
         => $"Chuyển làm bill ({(names ?? PmsRoomLabels.Empty).Folio(folioRoomId)}, trang {page}) vi phạm điều kiện hoàn tiền hoặc đền bù của giao dịch {transactionId}";
 
     public static string MsgBillChanged(int? folioRoomId, int page, decimal expected, decimal actual, PmsRoomLabels? names = null)
-        => $"Số dư của bill ({(names ?? PmsRoomLabels.Empty).Folio(folioRoomId)}, trang {page}) đã đổi từ {FormatMoney(expected)} sang {FormatMoney(actual)}, hãy mở lại hộp thoại";
+        => $"Số dư của bill ({(names ?? PmsRoomLabels.Empty).Folio(folioRoomId)}, trang {page}) đã đổi từ {BalanceWords(expected)} sang {BalanceWords(actual)}, hãy mở lại hộp thoại";
 
     /// <summary>
     /// DC-16 (R-08-09-17, D33): đơn HOÀN TẤT khi mọi phòng-đơn thuộc nhóm Cuối (Checkout, Cancel, NoShow), tổng <c>Total</c> của đơn bằng 0 VÀ MỌI bill của mọi Folio (kể cả sổ quỹ chung) bằng 0 — kiểm theo TỪNG bill, không chỉ theo tổng Folio.

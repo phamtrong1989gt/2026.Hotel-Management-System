@@ -192,7 +192,7 @@ public static partial class FolioRules
     public static string MsgAmountExceeds(decimal remain) => $"Số tiền điều chỉnh vượt phần còn lại {FormatMoney(remain)} của giao dịch gốc";
 
     /// <summary>Câu BILL_NOT_EMPTY (R-08-08-15).</summary>
-    public static string MsgBillNotEmpty(int page, decimal balance) => $"Bill (sổ quỹ chung, trang {page}) đang có số dư {FormatMoney(balance)}, hãy chọn bill có số dư 0 hoặc bill trống";
+    public static string MsgBillNotEmpty(int page, decimal balance) => $"Bill (sổ quỹ chung, trang {page}) đang {BalanceWords(balance)}, hãy chọn bill đã cân hoặc bill trống";
 
     /// <summary>Câu BILL_NOT_ZERO (R-08-08-16).</summary>
     public static string MsgBillNotZero(int page) => $"Số dư của bill (sổ quỹ chung, trang {page}) sau điều chỉnh khác 0, không ghi";

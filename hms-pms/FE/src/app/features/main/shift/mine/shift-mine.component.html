@@ -37,7 +37,10 @@
       <div class="g-cluster">
         <span class="g-status" [class.g-status--info]="!isPending" [class.g-status--warn]="isPending"
           ><mat-icon aria-hidden="true">{{ isPending ? 'hourglass_top' : 'lock_open' }}</mat-icon>{{ (isPending ? 'shift.statusValue.pending' : 'shift.statusValue.open') | translate }}</span>
-        <span>{{ 'shift.openedSince' | translate: { at: (at(current.businessDate, current.openedAt) | date: 'HH:mm dd/MM/yyyy') } }} · {{ 'shift.duration' | translate }} {{ durationText }}</span>
+        <span>{{ 'shift.openedSince' | translate: { at: (current.openedAt | date: 'HH:mm dd/MM/yyyy') } }} · {{ 'shift.duration' | translate }} {{ durationText }}</span>
+        @if (otherSystemDay(current.businessDate, current.openedAt); as day) {
+          <span class="g-text--muted">· {{ 'shift.systemDay' | translate: { date: (day | date: 'dd/MM/yyyy') } }}</span>
+        }
         @if (current.shiftDefinitionName) {
           <span class="g-text--muted">· {{ current.shiftDefinitionName }}</span>
         }

@@ -93,8 +93,8 @@ export interface PriceRowView {
   subText: string; roomTip: string; noGuest: boolean;
   /** «0/2» khách / sức chứa (0 khách ⇒ tông warn + tooltip «Chưa có khách» — không chữ dài bị cắt giữa từ). */
   guestsText: string;
-  /** #111 mục 9: cột «Còn thiếu» — chữ tiền (null ⇒ «—») + lớp tông chữ (folioColumnTone: &gt; 0 warn · &lt; 0 info · 0 / không số muted). */
-  folioText: string; folioClass: string;
+  /** #111 mục 9: cột «Còn nợ» — chữ tiền luôn dương (null ⇒ «—»), chữ «Thừa» đứng trước khi khách thừa tiền + lớp tông chữ (folioColumnTone). */
+  folioText: string; folioWord: string; folioClass: string;
   /** #113 mục 3 · #145: «Tiền DV» và «Tiền thanh toán» (chữ · tông: 0 / không số mờ) — roomMoneyColumns. */
   serviceText: string; serviceClass: string; paidText: string; paidClass: string;
   /** #121: cột «Nhận / Trả» — giờ thực (đậm) hoặc dự kiến (mờ). */
@@ -1096,11 +1096,14 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     return statusLineShown(parts) ? parts.map((x) => this.translate.instant(`reservation.band.statusCount.${x.key}`, { n: x.n })).join(' · ') : '';
   }
 
-  /** Số dư Folio ở dải đầu — CÙNG hàm với cột «Tổng» của danh sách (= số dư Folio theo Transaction, decisions #94.6); màu theo quy ước số dư chung (A-237), chưa phát sinh / chưa tải ⇒ mờ. */
+  /** Số dư của đơn ở dải đầu (số luôn dương, nhãn nói chiều: {@link balanceLabelKey}) — CÙNG hàm với cột «Tổng» của danh sách (= số dư Folio theo Transaction, decisions #94.6); màu theo quy ước số dư chung (A-237), chưa phát sinh / chưa tải ⇒ mờ. */
   get balanceShown() {
     const m = this.moneySummary;
-    return totalView(this.moneyFailed ? null : m?.balance ?? 0, nothingPosted(m?.balance, m?.paidNet));
+    const value = this.moneyFailed ? null : m?.balance ?? 0;
+    return { ...totalView(value, nothingPosted(m?.balance, m?.paidNet)), text: this.money(value === null ? null : Math.abs(value)) };
   }
+  /** Nhãn của ô số dư: khách trả dư ⇒ «Khách thừa», còn lại «Còn nợ» (dev 2026-12-31 — một số dư, một cách gọi ở mọi màn). */
+  get balanceLabelKey(): string { return !this.moneyFailed && (this.moneySummary?.balance ?? 0) < 0 ? 'reservation.band.balance.creditLabel' : 'reservation.band.balance.label'; }
   /** Lớp tông của Số dư Folio (theo {@link balanceShown}). */
   get balanceClass(): string { return this.balanceShown.cls; }
 

@@ -80,7 +80,7 @@ export class FolioAdjustAfterFormComponent extends FolioWriteBase implements OnI
   readonly billColumns: SimpleTableColumn<FolioAdjustBillDTO>[] = [
     // Bill điều chỉnh LUÔN ở sổ quỹ chung: «Sổ quỹ chung · Trang 1» (không còn chữ «MAIN», dev 2026-12-24, S1b).
     { key: 'page', label: 'folio.col.page', value: (b) => `${this.translate.instant('folio.card.main')} · ${this.translate.instant('folio.ctx.page', { n: b.page })}` },
-    { key: 'balanceBefore', label: 'folio.adjustAfter.col.before', type: 'number', format: (v) => folioMoney(v as number) },
+    { key: 'balanceBefore', label: 'folio.adjustAfter.col.before', type: 'number', format: (v) => this.owed(v as number) },
     { key: 'sum', label: 'folio.adjustAfter.col.sum', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'balancingTotal', label: 'folio.adjustAfter.col.balancing', type: 'number', format: (v) => folioMoney(v as number) },
     { key: 'balanceAfter', label: 'folio.adjustAfter.col.after', type: 'number' },

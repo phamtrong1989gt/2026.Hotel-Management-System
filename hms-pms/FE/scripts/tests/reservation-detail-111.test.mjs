@@ -175,16 +175,16 @@ test('Mục 9 → #113 lưới: cột «folio» CUỐI nhóm dính phải (sau t
   assert.match(ts, /\{ key: 'paid', [^\n]*\n\s*\{ key: 'folio', label: 'reservation\.grid\.colDue', width: `\$\{GRID_END_COLS\[2\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colDueTip' \},/);
   assert.match(html, /\[stickyStart\]="\(editing \? 5 : 6\) - \(groupedByType \? 1 : 0\)" \[stickyEnd\]="gridStickyEnd"/, '#114: dính phải theo khung');
   const tpl = html.slice(html.indexOf('<ng-template gSimpleCell="folio"'), html.indexOf('</ng-template>', html.indexOf('<ng-template gSimpleCell="folio"')));
-  assert.match(tpl, /@if \(!row\.filler\) \{ <span class="g-num" \[ngClass\]="row\.folioClass">\{\{ row\.folioText \}\}<\/span> \}/);
+  assert.match(tpl, /@if \(!row\.filler\) \{ <span class="g-num" \[ngClass\]="row\.folioClass">@if \(row\.folioWord\) \{<span class="g-text--xs">\{\{ row\.folioWord \}\}&nbsp;<\/span>\}\{\{ row\.folioText \}\}<\/span> \}/);
   assert.ok(!/\(click\)|editing|ct-money|matTooltip/.test(tpl), 'chỉ đọc: không bấm, không ô nhập khi Sửa giá');
   assert.ok(!html.includes('gSimpleCell="total"'), '#145: bỏ mẫu ô «Tổng»');
   assert.ok(html.indexOf('gSimpleCell="service"') < html.indexOf('gSimpleCell="paid"') && html.indexOf('gSimpleCell="paid"') < html.indexOf('gSimpleCell="folio"'), '#113: mẫu ô theo thứ tự nhóm dính phải');
   assert.match(ts, /const folio = money\.balance;\s*const folioTone = folioColumnTone\(folio, nothingPosted\(/, '#147: cột = DV − đã trả theo phòng, không phải số dư Folio');
   assert.match(ts, /const balance = view\?\.grid\.folioBalance \?\? r\.folioBalance \?\? null;/, 'bảng điều khiển: cùng thứ tự nguồn (lưới trước, phòng-đơn sau)');
-  assert.match(ts, /folioText: this\.money\(folio\), folioClass: folioTone \? `g-text--\$\{folioTone\}` : 'g-text--muted',/);
+  assert.match(ts, /folioText: this\.money\(typeof folio === 'number' \? Math\.abs\(folio\) : folio\), folioWord: \(folio \?\? 0\) < 0 \? this\.translate\.instant\('reservation\.grid\.credit'\) : '', folioClass: folioTone \? `g-text--\$\{folioTone\}` : 'g-text--muted',/);
   assert.match(ts, /const footer: Record<string, number \| null> = \{\};\s*for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng «Tổng theo đêm» không có khoá folio ⇒ ô trống (lõi)');
   assert.ok(!/footer\['folio'\]|footer\.folio/.test(ts));
-  assert.match(ts, /typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioClass: '',/, 'hàng đệm vẽ rỗng');
+  assert.match(ts, /typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioWord: '', folioClass: '',/, 'hàng đệm vẽ rỗng');
   // W1 (#109) vẫn đúng: bỏ đo đặt lại typePx; khối dính khi cuộn tới hôm nay tính theo GRID_ROOM_WIDTH (#113: không còn cột Folio)
   assert.match(ts, /this\.typePx = GRID_LEFT_COLS\[3\]\.width;/);
   assert.match(ts, /const block = GRID_ROOM_WIDTH - GRID_LEFT_COLS\[3\]\.width \+ this\.typePx;/);
@@ -199,8 +199,9 @@ test('i18n vi / en: band.created ({{at}}) · band.service (không band.serviceSu
   assert.equal(vi.list.colService, 'Tiền DV');
   assert.equal(vi.list.colPaid, 'Tiền thanh toán');
   assert.doesNotMatch(vi.list.hourlyTip, /Tiền phòng/, 'tooltip giờ nói «Tiền DV», không «Tiền phòng» (S3)');
-  assert.equal(vi.grid.colDue, 'Còn thiếu');   // #150: cột lưới là DV − đã trả theo phòng, không phải số dư Folio
-  assert.equal(vi.grid.colFolio, 'Số dư Folio', 'cột của danh sách đơn giữ tên: số dư Folio thật');
+  // Dev 2026-12-31: MỘT số dư, MỘT cách gọi — «Còn nợ» ở mọi cột (thay «Còn thiếu» #150 và «Số dư Folio»)
+  assert.equal(vi.grid.colDue, 'Còn nợ');
+  assert.equal(vi.grid.colFolio, 'Còn nợ');
   for (const [lang, r] of [['vi', vi], ['en', en]]) {
     assert.ok(r.band.created?.includes('{{at}}'), `${lang}: band.created`);
     assert.ok(r.band.service?.trim(), `${lang}: band.service`);

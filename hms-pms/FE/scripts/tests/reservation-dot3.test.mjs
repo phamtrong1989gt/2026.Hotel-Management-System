@@ -212,7 +212,7 @@ test('Rút ngày trả: hộp Sửa phòng gửi đủ ngày (có năm) · giờ
   assert.equal(dialog.band[0].value, opened.data.datesText);
   assert.equal(dialog.band[0].sub, `${opened.data.timesText} · P.103 · Deluxe`);
   assert.equal(dialog.band[1].value, '2/3');
-  order(html('shorten'), ['summary-band', 'data.consequence', 'data-field="reason"', "'reservation.cancel'", "'reservation.shorten.ok'"], 'rút ngày');
+  order(html('shorten'), ['summary-band', 'data.consequence', 'data-field="reason"', "'reservation.close'", "'reservation.shorten.ok'"], 'rút ngày');
 });
 
 // ───────────────────────── Đổi đối tác / đổi nhóm / đổi loại ─────────────────────────

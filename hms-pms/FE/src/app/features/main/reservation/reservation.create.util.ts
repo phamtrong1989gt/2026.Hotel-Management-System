@@ -79,14 +79,15 @@ export function stockQuery(rentalType: unknown, checkIn: string | null, checkOut
 /**
  * Thứ tự dòng sau mỗi lần tải lại tồn: MỌI loại trong `stocks` (bỏ trùng Id) — loại CÒN phòng trống (`available` > 0) trước, loại hết phòng xuống cuối (bổ sung 2 dev 2026-12-03),
  * trong mỗi nhóm giữ thứ tự máy chủ (Order, tên) — rồi các loại ĐANG CHỌN (số phòng > 0) không còn trong `stocks` (`stock` = null —
- * giữ để người dùng thấy và tự bỏ; máy chủ chặn loại Ngừng khi lưu). Số lượng đã chọn GIỮ theo RoomTypeId (nơi gọi dùng lại dòng cũ cùng Id).
+ * giữ để người dùng thấy và tự bỏ; máy chủ chặn loại Ngừng khi lưu). Loại KHÔNG có phòng nào dùng được (`totalRooms` = 0) không lên bảng, trừ khi đang chọn (dev 2026-12-31). Số lượng đã chọn GIỮ theo RoomTypeId (nơi gọi dùng lại dòng cũ cùng Id).
  */
-export function planStockRows<S extends { roomTypeId: number; available: number }>(stocks: readonly S[] | null | undefined, selected: readonly { roomTypeId: number; count: unknown }[]): { roomTypeId: number; stock: S | null }[] {
+export function planStockRows<S extends { roomTypeId: number; available: number; totalRooms?: number }>(stocks: readonly S[] | null | undefined, selected: readonly { roomTypeId: number; count: unknown }[]): { roomTypeId: number; stock: S | null }[] {
   const seen = new Set<number>();
+  const picked = new Set(selected.filter((r) => Number(r.count) > 0).map((r) => r.roomTypeId));
   const open: { roomTypeId: number; stock: S | null }[] = [];
   const full: { roomTypeId: number; stock: S | null }[] = [];
   for (const s of stocks ?? []) {
-    if (!s || seen.has(s.roomTypeId)) continue;
+    if (!s || seen.has(s.roomTypeId) || (s.totalRooms === 0 && !picked.has(s.roomTypeId))) continue;
     seen.add(s.roomTypeId);
     (s.available > 0 ? open : full).push({ roomTypeId: s.roomTypeId, stock: s });
   }
@@ -308,8 +309,8 @@ export const CREATE_FIELD_ORDER = [
 ] as const;
 
 /**
- * Bề rộng cột của bảng chọn phòng (g-simple-table `fixed`; bản 2 bỏ cột Sức chứa — thành dòng phụ dưới tên): Còn trống 6rem («n phòng»), Giá 8rem (giá + nút ✎),
- * Còn trống 6rem («n phòng» + thanh %), Giá 9rem (giá + chỗ ✎ LUÔN có), Số phòng 11.5rem (ct-stepper sm ~89 px + câu lỗi NGẮN cùng hàng ≤ ~65 px «Chỉ còn n» / «Chưa có giá» — review #8: lỗi KHÔNG
+ * Bề rộng cột của bảng chọn phòng (g-simple-table `fixed`; bản 2 bỏ cột Sức chứa — thành dòng phụ dưới tên):
+ * Còn trống 6rem («n / tổng» + thanh %; hết hoặc đặt vượt thì chữ NGẮN «Hết phòng» / «Vượt n», tổng số ở tooltip — câu dài hơn là đè sang cột Giá), Giá 9rem (giá + chỗ ✎ LUÔN có), Số phòng 11.5rem (ct-stepper sm ~89 px + câu lỗi NGẮN cùng hàng ≤ ~65 px «Chỉ còn n» / «Chưa có giá» — review #8: lỗi KHÔNG
  * chèn dòng dưới stepper), Số người 9.5rem (ct-stepper sm + chỗ icon vượt sức chứa / lỗi luôn có); Loại phòng lấy phần còn lại (≥ 200 px). Dòng 21: bề rộng cố định — đổi trạng thái không đổi kích thước.
  */
 export const CREATE_COLUMN_WIDTHS = { available: '6rem', price: '9rem', count: '11.5rem', guests: '9.5rem' } as const;

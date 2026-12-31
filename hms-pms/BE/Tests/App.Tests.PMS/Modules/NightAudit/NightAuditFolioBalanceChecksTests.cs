@@ -49,7 +49,7 @@ public sealed class NightAuditFolioBalanceChecksTests : NightAuditCheckTestBase
         var result = await RunAsync("NA-19");
 
         result.Issues.Should().HaveCount(2).And.OnlyContain(x => x.Level == NightAuditIssueLevel.Block && x.FixLink == FolioLink);
-        result.Issues.Single(x => x.IssueCode == "SO_DU_FOLIO_PHONG_CUOI").Message.Should().Contain("500.000").And.Contain("Checked out");
+        result.Issues.Single(x => x.IssueCode == "SO_DU_FOLIO_PHONG_CUOI").Message.Should().Contain("của Folio còn nợ 500.000").And.Contain("Checked out");
         result.Issues.Single(x => x.IssueCode == "THIEU_TIEN_PHONG_PHONG_CUOI").Message.Should().Contain("20/11/2026").And.NotContain("19/11/2026");
 
         var scanned = await RunAsync("NA-19", context: Context(NightAuditCheckMode.Scan, openClose: new NightAuditLog { Date = Today, CreatedDate = Today.AddDays(1) }));
@@ -80,7 +80,7 @@ public sealed class NightAuditFolioBalanceChecksTests : NightAuditCheckTestBase
         issue.IssueCode.Should().Be("SO_DU_DON_KHAC_0");
         issue.Level.Should().Be(NightAuditIssueLevel.ReasonWarning);
         issue.FixLink.Should().Be(FolioLink);
-        issue.Message.Should().Contain("BK-1").And.Contain("50.000");
+        issue.Message.Should().Contain("BK-1").And.Contain("và còn nợ 50.000");
 
         Rig.Folio.SeedTransaction(Order, null, Rig.Folio.WaterService, -50_000m);   // bill MAIN âm: tổng đơn 0 nhưng hai bill khác 0
         (await RunAsync("NA-20")).Issues.Should().ContainSingle().Which.Message.Should().Contain("50.000");

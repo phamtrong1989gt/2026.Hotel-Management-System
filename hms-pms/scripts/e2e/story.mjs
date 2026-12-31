@@ -194,7 +194,7 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   check('và trả phòng đúng là bị chặn vì khoản đó', (await get('kiểm trả phòng khi sổ quỹ chung còn nợ', `Reservation/GetCheckOutPrecheck/${a.roomId}`)).blocks.length > 0);
   await shows('folio', 'folio-danh-sach', ['E2E đơn A']);
   await opens('', 'folio-don-den-han-tra', ['E2E đơn A', 'Hôm nay: 1 việc'], 'E2E đơn A');
-  await opens('Hôm nay: 1 việc', 'folio-viec-ve-tien', ['Việc về tiền hôm nay', 'Đến hạn trả hôm nay', 'Sổ quỹ chung', `còn thiếu ${LAUNDRY.toLocaleString('vi-VN')}`, 'Thanh toán'], '');
+  await opens('Hôm nay: 1 việc', 'folio-viec-ve-tien', ['Việc về tiền hôm nay', 'Đến hạn trả hôm nay', 'Sổ quỹ chung', `còn nợ ${LAUNDRY.toLocaleString('vi-VN')}`, 'Thanh toán'], '');
   await opens('Thanh toán', 'folio-thu-so-quy-chung', ['Sổ quỹ chung', LAUNDRY.toLocaleString('vi-VN')], '');
   await post('thu khoản ở sổ quỹ chung', 'Folio/PostPayment', { ...inMain(pay(a, LAUNDRY, 0, 'TT_CHUYEN_KHOAN')), paymentRef: 'E2E-A', payFor: 'ROOM', payForRoomId: a.roomId });   // ô «Trả cho phòng» hộp chọn sẵn phòng đang mở duy nhất (R-08-03-41)
   equal('thu xong: đơn A chỉ còn việc trả phòng và khai báo', await today(a), [[1, null], [10, null]]);
@@ -206,7 +206,7 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   equal('phòng nợ, đơn đang giữ đủ tiền ở sổ quỹ chung', [held.kind, held.amount, held.held, held.heldFolioReservationRoomId ?? null], [1, LAUNDRY, LAUNDRY, null]);
   await shows('folio', 'folio-danh-sach-3', ['E2E đơn A']);
   await opens('', 'folio-don-dang-giu-tien', ['E2E đơn A', 'Hôm nay: 1 việc'], 'E2E đơn A');
-  await opens('Hôm nay: 1 việc', 'folio-khong-moi-thu', [`còn thiếu ${LAUNDRY.toLocaleString('vi-VN')}`, `đơn đang giữ ${LAUNDRY.toLocaleString('vi-VN')} của khách`, 'Xem Folio'], '');
+  await opens('Hôm nay: 1 việc', 'folio-khong-moi-thu', [`còn nợ ${LAUNDRY.toLocaleString('vi-VN')}`, `đơn đang giữ ${LAUNDRY.toLocaleString('vi-VN')} của khách`, 'Xem Folio'], '');
   await toRoom('chuyển nốt khoản thu sang Folio phòng', moved.find((x) => x.total < 0));
   equal('chuyển xong: hết nợ', await today(a), [[1, null], [10, null]]);
   await shows('folio', 'folio-danh-sach-2', ['E2E đơn A']);
@@ -221,7 +221,7 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   check('và trả phòng đúng là bị chặn vì tiền dư', (await get('kiểm trả phòng khi còn dư tiền khách', `Reservation/GetCheckOutPrecheck/${a.roomId}`)).blocks.length > 0);
   await shows('folio', 'folio-danh-sach-4', ['E2E đơn A']);
   await opens('', 'folio-don-con-du', ['E2E đơn A', 'Hôm nay: 1 việc'], 'E2E đơn A');
-  await opens('Hôm nay: 1 việc', 'folio-viec-hoan-tien', ['Đến hạn trả hôm nay, còn dư tiền khách', `còn dư ${OVER.toLocaleString('vi-VN')}`, 'hoàn xong mới trả phòng được', 'Hoàn tiền'], '');
+  await opens('Hôm nay: 1 việc', 'folio-viec-hoan-tien', ['Đến hạn trả hôm nay, khách còn thừa tiền', `khách thừa ${OVER.toLocaleString('vi-VN')}`, 'hoàn xong mới trả phòng được', 'Hoàn tiền'], '');
   await opens('Hoàn tiền', 'folio-hop-hoan-tien', ['Hoàn tiền', OVER.toLocaleString('vi-VN')], '');
   await byBank('hoàn tiền dư của đơn A', 2, 'HT_CHUYEN_KHOAN');
   equal('hoàn xong: hết việc về tiền', await today(a), [[1, null], [10, null]]);
@@ -232,7 +232,7 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   equal('phòng cuối đã cân, sổ quỹ chung còn dư: hoàn thẳng được', [spare.kind, spare.amount, spare.sharedFolio, spare.refundable], [1, -OVER, true, true]);
   await shows('folio', 'folio-danh-sach-5', ['E2E đơn A']);
   await opens('', 'folio-don-con-du-so-quy-chung', ['E2E đơn A', 'Hôm nay: 1 việc'], 'E2E đơn A');
-  await opens('Hôm nay: 1 việc', 'folio-viec-hoan-so-quy-chung', ['Sổ quỹ chung', `còn dư ${OVER.toLocaleString('vi-VN')}`, 'Hoàn tiền'], '');
+  await opens('Hôm nay: 1 việc', 'folio-viec-hoan-so-quy-chung', ['Sổ quỹ chung', `khách thừa ${OVER.toLocaleString('vi-VN')}`, 'Hoàn tiền'], '');
   await opens('Hoàn tiền', 'folio-hop-hoan-so-quy-chung', ['Sổ quỹ chung', 'Không gắn phòng', OVER.toLocaleString('vi-VN')], '');
   await loose('hoàn khoản thừa, không gắn phòng', 2, 'HT_CHUYEN_KHOAN');
   equal('hoàn xong: lại hết việc về tiền', await today(a), [[1, null], [10, null]]);
@@ -242,8 +242,8 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   const offWork = (await get('việc hôm nay khi tiền tính cho phòng lệch', `Reservation/GetTodayWork/${a.id}`)).items;
   equal('bill đã cân mà phòng còn thiếu: thêm một việc ngay sau việc trả phòng', offWork.map((x) => [x.kind, x.amount ?? null]), [[1, null], [11, null], [10, null]]);
   equal('số lệch theo từng phòng, nơi nên mở là sổ quỹ chung', [offWork[1]?.rooms.map((x) => [x.roomCode, x.due]), offWork[1]?.folioReservationRoomId ?? null], [[['E101', OVER]], null]);
-  equal('và trả phòng đúng là bị chặn vì khoản đó', (await get('kiểm trả phòng khi tiền tính cho phòng lệch', `Reservation/GetCheckOutPrecheck/${a.roomId}`)).blocks.map((x) => x.split(' (')[0]), [`Phòng còn thiếu ${OVER.toLocaleString('vi-VN')} tiền thanh toán`]);
-  const SHORT = `P.E101 thiếu ${OVER.toLocaleString('vi-VN')}`;
+  equal('và trả phòng đúng là bị chặn vì khoản đó', (await get('kiểm trả phòng khi tiền tính cho phòng lệch', `Reservation/GetCheckOutPrecheck/${a.roomId}`)).blocks.map((x) => x.split(' (')[0]), [`Phòng còn nợ ${OVER.toLocaleString('vi-VN')}`]);
+  const SHORT = `P.E101 còn nợ ${OVER.toLocaleString('vi-VN')}`;
   await shows('folio', 'folio-danh-sach-6', ['E2E đơn A']);
   await opens('', 'folio-don-lech-tien-phong', ['E2E đơn A', 'Hôm nay: 1 việc'], 'E2E đơn A');
   const inFolio = async (label, name, title) => check(`bấm «${label}» ⇒ đang ở «${title}»`, (await click(label)) && (await look('mat-dialog-container', name, [title])).includes(title));
@@ -309,11 +309,17 @@ export async function runStory({ api, check, screen, look, click, press, scenari
   await opens('', 'don-da-xong-viec', ['E2E đơn B', 'Hôm nay: đã xong'], 'E2E đơn B');
   await shows('reservation', 'dat-phong-don-da-huy', ['E2E cùng lúc 1']);
   await opens('', 'don-da-huy-con-du', ['E2E cùng lúc 1', 'Hôm nay: 1 việc'], 'E2E cùng lúc 1');
-  await opens('Hôm nay: 1 việc', 'viec-con-du', ['Đã trả hoặc huỷ phòng, còn dư tiền khách', 'còn dư 150.000', 'hoàn tác để mở lại sổ'], '');
+  await opens('Hôm nay: 1 việc', 'viec-con-du', ['Đã trả hoặc huỷ phòng, khách còn thừa tiền', 'khách thừa 150.000', 'hoàn tác để mở lại sổ'], '');
   await opens('Hoàn tác', 'hoan-tac-huy', ['Hoàn tác Huỷ phòng', 'Lý do hoàn tác'], '');
   await post('hoàn tác huỷ phòng đơn C', 'Reservation/UndoCancel', cmd({ reservationRoomId: c.roomId, expectedStatus: STATUS.Cancel, expectedDate: D2, reason: 'Khách quay lại' }));
   equal('hoàn tác xong: đơn C lại chờ xếp phòng', await today(c), [[4, null]]);
   await shows('folio', 'folio', ['E2E đơn B']);
+  // Folio mở sẵn đúng nơi còn nợ (R-08-01-5, A-258): trang 1 của Folio phòng đã cân, khoản nợ nằm ở trang 2.
+  const dueRow = (await get('giao dịch Folio phòng của đơn B', `Folio/SearchTransactions?ReservationId=${b.id}&FolioKey=${b.roomId}&PageIndex=1&PageSize=50`)).rows.find((x) => x.total === LAUNDRY);
+  await post('chuyển một khoản giặt ủi của đơn B sang trang 2', 'Folio/MoveTransaction', cmd({ reservationId: b.id, transactionIds: [dueRow.id], mode: 'page', targetPage: 2, targetFolioKey: null, expectedFolioKey: b.roomId, expectedPage: 1, note: null, expectedDate: at(D2) }));
+  await post('thu hết trang 1 của đơn B', 'Folio/PostPayment', { ...pay(b, (await bill(b.id, b.roomId)).balance, 0, 'TT_CHUYEN_KHOAN'), expectedDate: at(D2), paymentRef: 'E2E-B' });
+  await shows('folio', 'folio-danh-sach-7', ['E2E đơn B']);
+  await opens('', 'folio-mo-dung-trang-con-no', ['P.E202 › Folio 2 › Trang 2', `Trang 2 · Còn nợ ${LAUNDRY.toLocaleString('vi-VN')}`], 'E2E đơn B');
   await shows('shift', 'ca', ['1.200.000']);
   await shows('night-audit', 'dong-ngay', []);
 }

@@ -50,8 +50,8 @@
         </div>
         <div class="g-band-item fo-bi--balance" [ngClass]="'fo-bi--' + (bandUntouched ? 'muted' : toneName(overview.totalBalance))" data-band="balance">
           <span class="fo-bi__ic" aria-hidden="true"><mat-icon class="icon-sm">account_balance_wallet</mat-icon></span>
-          <span class="g-band-item__label">{{ 'folio.band.balance' | translate }}</span>
-          <span class="g-band-item__value"><span class="g-num" [ngClass]="bandUntouched ? 'g-text--muted' : tone(overview.totalBalance)">{{ money(overview.totalBalance) }}</span></span>
+          <span class="g-band-item__label">{{ (overview.totalBalance < 0 ? 'folio.band.credit' : 'folio.band.balance') | translate }}</span>
+          <span class="g-band-item__value"><span class="g-num" [ngClass]="bandUntouched ? 'g-text--muted' : tone(overview.totalBalance)">{{ amountOf(overview.totalBalance) }}</span></span>
           <span class="g-band-item__sub" [class.fo-keep]="!!overview.totalBalance" [ngClass]="bandUntouched ? 'g-text--muted' : tone(overview.totalBalance)">{{ balanceText(overview.totalBalance, 'band') }}</span>
         </div>
       </div>

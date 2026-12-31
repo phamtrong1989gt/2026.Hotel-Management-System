@@ -42,6 +42,6 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   <g-button shape="pill" raised icon="swap_horiz" [disabled]="hotelChanged || busy || locked" (click)="save()">{{ confirmText }}</g-button>
 </mat-dialog-actions>

@@ -389,7 +389,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.ok(tableHtml.indexOf('data-warn="stay"') > tableHtml.indexOf('data-field="onlineCode"'), 'vùng cảnh báo ở CUỐI khối 1 (không đẩy ô của khối)');
   // Dòng 22: cột Còn trống = «n phòng» + thanh % (progress lõi).
   assert.match(tableHtml, /<ng-template gSimpleCell="available" let-row>[\s\S]*?<div class="g-progress-block">[\s\S]*?<mat-progress-bar class="bar-rounded" \[class\.progress-primary\]="bar\.tone === 'primary'" \[class\.progress-warn\]="bar\.tone === 'warn'" mode="determinate" \[value\]="bar\.percent"/, 'thanh % còn trống: rãnh hiện (lớp màu lõi tô track), độ dày mặc định — không giống gạch chân link');
-  assert.match(tableHtml, /<span class="g-progress-block__value"[^>]*>\{\{ 'reservation\.create\.availableOf' \| translate: \{ n: av\.shown, total: av\.total \} \}\}<\/span>/, 'chữ thường «n / tổng phòng» (không đậm; vòng 9: không số âm — availableView)');
+  assert.match(tableHtml, /<span class="g-progress-block__value"[^>]*>\{\{ 'reservation\.create\.availableShort' \| translate: \{ n: av\.shown, total: av\.total \} \}\}<\/span>/, 'chữ thường «n / tổng phòng» (không đậm; vòng 9: không số âm — availableView)');
   // Review #8: Số phòng = stepper sát TRÁI + câu lỗi NGẮN cùng hàng (tiêu đề căn trái cùng trục); Số người = stepper căn giữa + chỗ icon luôn có. Mỗi ô mang data-row (con trỏ đúng dòng — #19).
   for (const [k, align, cls] of [['count', 'start', null], ['guests', 'center', 'g-cluster g-cluster--center']]) {
     assert.match(ts, new RegExp("\\{ key: '" + k + "', label: 'reservation\\.create\\.col\\." + k + "', type: 'number', align: '" + align + "',"), k + ': tiêu đề căn ' + align);

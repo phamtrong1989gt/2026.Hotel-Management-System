@@ -317,7 +317,7 @@ test('Vòng 2 (dev xem màn thật «vỡ nhiều»): A đầu hộp chỉ nút 
   assert.match(html, /<div class="rv-time">\s*@for \(x of stayInfo\.slice\(0, 2\); track \$index\)/, 'G / #144: Nhận → Trả một hàng');
   assert.match(html, /\{\{ stayInfo\[2\]\.value \}\}[\s\S]*?\{\{ stayInfo\[3\]\.label \}\} <strong class="g-num" \[ngClass\]="stayInfo\[3\]\.valueClass">\{\{ panelFolioText \}\}<\/strong>/, 'G: dòng người + dòng Folio phòng');
   assert.match(html, /@if \(folioAllowed\) \{ <g-button class="pms-title-action" type="text" size="sm" icon="open_in_new" \(click\)="openFolio\(\)">\{\{ 'reservation\.panel\.openFolioShort' \| translate \}\}<\/g-button> \}/, 'G: «Mở Folio» cùng hàng Folio phòng, theo quyền');
-  assert.match(ts, /if \(this\.folioAllowed\) \{\s*folio\.value = t\('reservation\.panel\.folioOpen', \{ v: this\.money\(balance\) \}\);\s*folio\.click = \(\) => this\.openFolio\(\);\s*\}/, 'G: Mở Folio cùng hàng Folio phòng (theo quyền)');
+  assert.match(ts, /if \(this\.folioAllowed\) \{\s*folio\.value = t\('reservation\.panel\.folioOpen', \{ v: this\.folioWords\(balance\) \}\);\s*folio\.click = \(\) => this\.openFolio\(\);\s*\}/, 'G: Mở Folio cùng hàng Folio phòng (theo quyền)');
   assert.match(html, /<div class="rv-guests-head">\s*<h4[^>]*>[\s\S]*?reservation\.panel\.guests[\s\S]*?<span class="rv-guests-acts">[\s\S]*?guestDialog\('pick'\)[\s\S]*?guestDialog\('new'\)/, 'G: tiêu đề Khách + hai nút MỘT hàng');
   assert.ok(!/g-note--warn/.test(html.slice(html.indexOf('rv-guests-head'))), 'G: khu Khách không box cam');
   assert.ok(!/ordererEmail \|\| '—'/.test(html), 'B: email trống không hiện «· —»');
@@ -642,7 +642,7 @@ test('Vòng 7 — 4 · 5 · 6 · 7: dải đầu chia theo nội dung, không l�
   assert.equal(u.balanceNoteKey({ balance: 500, roomPlanned: 1, roomPosted: 0 }), 'error');
   assert.equal(u.balanceNoteKey(null), null);
   // dev chốt 2026-12-03: màu / tooltip / dấu trừ của Số dư Folio ở dải đầu = CÙNG hàm balanceView với cột Số dư của danh sách (0 ⇒ muted — «Chưa ghi Folio» không tô xanh)
-  assert.match(ts, /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*return totalView\(this\.moneyFailed \? null : m\?\.balance \?\? 0, nothingPosted\(m\?\.balance, m\?\.paidNet\)\);/, 'dải đầu dùng CÙNG hàm với cột «Tổng» của danh sách (decisions #94.6)');
+  assert.match(ts, /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*const value = this\.moneyFailed \? null : m\?\.balance \?\? 0;\s*return \{ \.\.\.totalView\(value, nothingPosted\(m\?\.balance, m\?\.paidNet\)\), text: this\.money\(value === null \? null : Math\.abs\(value\)\) \};/, 'dải đầu dùng CÙNG hàm với cột «Tổng» của danh sách (decisions #94.6)');
   assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.html')), /\[ngClass\]="balanceClass" \[matTooltip\]="balanceShown\.tipKey \? \(balanceShown\.tipKey \| translate\) : ''">\{\{ balanceShown\.text \}\}/);
   for (const lang of ['vi', 'en']) {
     const b = JSON.parse(raw(DIR, 'i18n', `${lang}.json`)).reservation.band.balance;
@@ -856,7 +856,8 @@ test('Vòng 9 + review 2026-12-04 — nối dây hộp Tạo đơn: validator tr
   assert.ok(!/hint\.orderer'/.test(html) && /data-field="ordererFullName"[^>]*\[labelTooltip\]="'reservation\.create\.hint\.ordererName' \| translate"/.test(html), 'bỏ gợi ý «Tên hoặc SĐT»');
   assert.match(html, /\[max\]="maxCount\(row\)" \[digits\]="countDigits"/);
   assert.match(html, /\[max\]="guestsMaxOf\(row\)" \[digits\]="guestsDigits"/, 'review #2: trần ô Người = số phòng × 100');
-  assert.match(html, /'reservation\.create\.availableOver' \| translate: \{ total: av\.total, over: av\.over \}/);
+  assert.match(html, /'reservation\.create\.availableOver' \| translate: \{ over: av\.over \}/);
+  assert.match(html, /'reservation\.create\.overbookedTip' \| translate: \{ n: av\.over, total: av\.total \}/, 'tổng số phòng nằm ở chú thích, ô chỉ ghi chữ ngắn (dev 2026-12-31)');
   const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json')).reservation.create;
   assert.equal(vi.saveClose, 'Đặt phòng');
   assert.equal(vi.saveOpen, 'Đặt phòng & mở đơn', 'nhãn nói đúng hành vi: lưu rồi mở hộp chi tiết đơn vừa tạo (onCreated(id, true))');

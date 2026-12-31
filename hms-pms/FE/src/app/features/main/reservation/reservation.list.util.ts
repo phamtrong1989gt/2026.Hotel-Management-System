@@ -199,6 +199,14 @@ export function signedMoneyText(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value) && value < 0 ? '−' + moneyText(-value) : moneyText(value);
 }
 
+/**
+ * Số dư trong một ô đã có nhãn «Còn nợ» (dev 2026-12-31): còn nợ ⇒ số trơn; khách trả dư ⇒ «Thừa 950.000» (không dấu «−»); 0 ⇒ «0»; không có số ⇒ «—».
+ * MỘT chỗ cho cột danh sách, lưới phòng của đơn và bảng bill của các hộp Check-out / Huỷ phòng / thao tác nhiều phòng.
+ */
+export function owedText(value: number | null | undefined, t: TranslateFn): string {
+  return typeof value === 'number' && Number.isFinite(value) && value < 0 ? t('reservation.list.creditText', { v: moneyText(-value) }) : moneyText(value);
+}
+
 /** Cột «Đã thu» và tooltip cọc / công nợ (decisions #119, #134): hiện SỐ DƯƠNG (sổ Transaction ghi tiền thu là âm); hoàn nhiều hơn thu ⇒ có dấu «−»; không có số ⇒ «—». */
 export function collectedText(value: number | null | undefined): string {
   return signedMoneyText(typeof value === 'number' ? -value || 0 : value);
@@ -215,9 +223,7 @@ export function totalView(value: number | null | undefined, untouched = false): 
  * Tham số: `value` số dư; `t` hàm dịch. Tác dụng phụ: không.
  */
 export function listTotalView(value: number | null | undefined, t: TranslateFn, untouched = false): BalanceView {
-  const view = totalView(value, untouched);
-  if (typeof value === 'number' && Number.isFinite(value) && value < 0) return { ...view, text: t('reservation.list.creditText', { v: moneyText(-value) }) };
-  return view;
+  return { ...totalView(value, untouched), text: owedText(value, t) };
 }
 
 // ───────────────────────────── Nút chính của dòng (decisions #94.2 mục D) ─────────────────────────────

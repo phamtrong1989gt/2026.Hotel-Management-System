@@ -33,7 +33,7 @@ import { ShiftService } from '../shift.service';
 import { openShiftCashLines } from '../lines/shift-cash-lines-dialog.component';
 import {
   MineActions, buildOpenPayload, cleanText, failClosedRoleKeys, fingerprintOf, isWholeMoney, mineActions, mustStop, openBlocked, openDurationText,
-  openingReasonRequired, outcomeKind, systemAt,
+  openingReasonRequired, otherSystemDay, outcomeKind,
 } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
 import { ShiftActivityBlockComponent } from '../parts/shift-activity-block.component';
@@ -76,7 +76,7 @@ export class ShiftMineComponent extends BaseMainModuleComponent<ShiftDTO, ShiftS
   /** Số yêu cầu chờ duyệt hoặc số khoản chi chờ xác nhận có thể đã đổi (đóng vượt ngưỡng, rút yêu cầu, ghi / huỷ khoản). */
   readonly changed = output<void>();
   /** Ngày hệ thống + giờ trong ngày của giờ mở ca (decisions #43). */
-  readonly at = systemAt;
+  readonly otherSystemDay = otherSystemDay;
   /** «Xem ca chưa đóng» khi việc mở ca bị chặn. */
   readonly viewUnclosed = output<void>();
   /** Mỗi lần nạp xong ca hiện tại (hoặc nạp lỗi): id ca của chính người dùng, `null` = không có ca / lỗi. Trang cha dùng để quyết liên kết `?shiftId=` (D7). */

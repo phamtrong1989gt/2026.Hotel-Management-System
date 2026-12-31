@@ -57,32 +57,32 @@ test('chỉ giữ việc về tiền; không còn việc nào về tiền ⇒ kh
 test('đến hạn trả: chỉ nêu phòng còn nợ; hết nợ thì không phải việc thu', () => {
   const [one] = works([item('checkOut', [room(1, 0), room(2, 700000)], { amount: 700000 })]);
   const r = row(one);
-  assert.deepEqual([r.title, r.detail, r.action, r.actionIcon, r.actionAria], ['Đến hạn trả hôm nay', 'P.102 · còn thiếu 700.000', 'Thanh toán', 'payments', 'Thanh toán: P.102']);
+  assert.deepEqual([r.title, r.detail, r.action, r.actionIcon, r.actionAria], ['Đến hạn trả hôm nay', 'P.102 · còn nợ 700.000', 'Thanh toán', 'payments', 'Thanh toán: P.102']);
   assert.deepEqual(works([item('checkOut', [room(1, 0), room(3)])]), []);
 });
 
 test('nhiều Folio còn nợ mà đơn còn phòng ở lại: thu lần lượt, nói rõ bắt đầu từ đâu, KHÔNG mở hộp cả đơn', () => {
   const [one] = works([item('overdue', [room(1, 300000), room(2, 400000)], { amount: 700000, since: '2026-12-27T12:00:00' })]);
   const r = row(one);
-  assert.deepEqual([one.button.op, r.title, r.detail, r.action], ['pay', 'Quá hạn trả từ 27/12', 'P.101, P.102 · còn thiếu 700.000 · thu lần lượt, bắt đầu từ P.101', 'Thanh toán']);
+  assert.deepEqual([one.button.op, r.title, r.detail, r.action], ['pay', 'Quá hạn trả từ 27/12', 'P.101, P.102 · còn nợ 700.000 · thu lần lượt, bắt đầu từ P.101', 'Thanh toán']);
   assert.deepEqual(u.dueFolios(one), [1, 2]);
 });
 
 test('trả các phòng này xong là hết đơn: từ hai Folio nợ thì thu cả đơn một lần; không có quyền đó thì thu lần lượt; một Folio nợ thì hộp Thanh toán thường', () => {
   const last = item('checkOut', [room(1, 0), room(2, 400000)], { amount: 5400000, sharedFolio: true, closesOrder: true });
   const [both] = works([last]);
-  assert.deepEqual([both.button.op, both.allowed, row(both).detail, row(both).action], ['payAll', true, 'Sổ quỹ chung, P.102 · còn thiếu 5.400.000', 'Thanh toán cả đơn']);
+  assert.deepEqual([both.button.op, both.allowed, row(both).detail, row(both).action], ['payAll', true, 'Sổ quỹ chung, P.102 · còn nợ 5.400.000', 'Thanh toán cả đơn']);
   const [byTurn] = works([last], { ...ALL, payAll: false });
-  assert.deepEqual([byTurn.button.op, u.dueFolios(byTurn), row(byTurn).detail], ['pay', [0, 2], 'Sổ quỹ chung, P.102 · còn thiếu 5.400.000 · thu lần lượt, bắt đầu từ Sổ quỹ chung']);
+  assert.deepEqual([byTurn.button.op, u.dueFolios(byTurn), row(byTurn).detail], ['pay', [0, 2], 'Sổ quỹ chung, P.102 · còn nợ 5.400.000 · thu lần lượt, bắt đầu từ Sổ quỹ chung']);
   const [single] = works([item('checkOut', [room(1, 0), room(2, 0)], { amount: 5000000, sharedFolio: true, closesOrder: true })]);
-  assert.deepEqual([single.button.op, u.dueFolios(single), row(single).detail], ['pay', [0], 'Sổ quỹ chung · còn thiếu 5.000.000']);
+  assert.deepEqual([single.button.op, u.dueFolios(single), row(single).detail], ['pay', [0], 'Sổ quỹ chung · còn nợ 5.000.000']);
   assert.equal(works([last], { ...NONE, payAll: true })[0].allowed, true, 'chỉ cần quyền của hộp cả đơn');
 });
 
 test('đơn đang giữ tiền của khách ở bill khác ⇒ KHÔNG mời thu (thu hai lần), đưa tới nơi đang giữ; kể cả khi thu được cả đơn', () => {
   const [deposit] = works([item('checkOut', [room(1, 0), room(2, 1500000)], { amount: 1500000, held: 2000000, closesOrder: true })], NONE);
   const r = row(deposit);
-  assert.deepEqual([deposit.button.op, deposit.allowed, u.viewFolio(deposit), r.action, r.detail], ['view', true, 0, 'Xem Folio', 'P.102 · còn thiếu 1.500.000 · đơn đang giữ 2.000.000 của khách · chuyển sang nơi còn nợ trước khi thu thêm']);
+  assert.deepEqual([deposit.button.op, deposit.allowed, u.viewFolio(deposit), r.action, r.detail], ['view', true, 0, 'Xem Folio', 'P.102 · còn nợ 1.500.000 · đơn đang giữ 2.000.000 của khách · chuyển sang nơi còn nợ trước khi thu thêm']);
   const [both] = works([item('checkOut', [room(1, 100), room(2, 200)], { amount: 300, held: 50, heldFolioReservationRoomId: 2, closesOrder: true })]);
   assert.deepEqual([both.button.op, u.viewFolio(both)], ['view', 2], 'hộp cả đơn cũng thu thêm nên không mời');
   assert.deepEqual(works([item('checkOut', [room(1, 0)], { held: 50 })]), [], 'không nợ thì không phải việc thu');
@@ -92,24 +92,24 @@ test('hết nợ mà còn dư tiền khách ⇒ «Hoàn tiền» ở đúng nơi
   const [one] = works([item('checkOut', [room(1, 0), room(2, -300000)], { amount: -300000, refundable: true })], { ...NONE, pay: true });
   const r = row(one);
   assert.deepEqual([one.button.op, one.allowed, u.dueFolios(one)], ['refund', true, [2]]);
-  assert.deepEqual([r.title, r.detail, r.action, r.actionIcon, r.actionAria], ['Đến hạn trả hôm nay, còn dư tiền khách', 'P.102 · còn dư 300.000 · hoàn hoặc chuyển sang phòng khác xong mới trả phòng được', 'Hoàn tiền', 'undo', 'Hoàn tiền: P.102']);
+  assert.deepEqual([r.title, r.detail, r.action, r.actionIcon, r.actionAria], ['Đến hạn trả hôm nay, khách còn thừa tiền', 'P.102 · khách thừa 300.000 · hoàn hoặc chuyển sang phòng khác xong mới trả phòng được', 'Hoàn tiền', 'undo', 'Hoàn tiền: P.102']);
   const [shared] = works([item('checkOut', [room(1, 0)], { amount: -5000, sharedFolio: true, closesOrder: true, refundable: true })]);
-  assert.deepEqual([row(shared).detail, u.dueFolios(shared)], ['Sổ quỹ chung · còn dư 5.000 · hoàn xong mới trả phòng được', [0]]);
+  assert.deepEqual([row(shared).detail, u.dueFolios(shared)], ['Sổ quỹ chung · khách thừa 5.000 · hoàn xong mới trả phòng được', [0]]);
 });
 
 test('máy chủ báo chưa hoàn thẳng được ⇒ KHÔNG mời hoàn, mở Folio để xem; phòng quá hạn thì nhắc gia hạn trước', () => {
   const [late] = works([item('overdue', [room(1, 0), room(2, -5000)], { amount: -5000, since: '2026-12-27T12:00:00' })], NONE);
-  assert.deepEqual([late.button.op, late.allowed, u.viewFolio(late), row(late).title, row(late).action], ['view', true, 2, 'Quá hạn trả từ 27/12, còn dư tiền khách', 'Xem Folio']);
-  assert.equal(row(late).detail, 'P.102 · còn dư 5.000 · gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm');
+  assert.deepEqual([late.button.op, late.allowed, u.viewFolio(late), row(late).title, row(late).action], ['view', true, 2, 'Quá hạn trả từ 27/12, khách còn thừa tiền', 'Xem Folio']);
+  assert.equal(row(late).detail, 'P.102 · khách thừa 5.000 · gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm');
   const [moved] = works([item('checkOut', [room(1, -5000)], { amount: -5000, closesOrder: true })]);
-  assert.deepEqual([moved.button.op, row(moved).detail], ['view', 'P.101 · còn dư 5.000 · chưa hoàn thẳng được, xem lại các khoản đã thu']);
+  assert.deepEqual([moved.button.op, row(moved).detail], ['view', 'P.101 · khách thừa 5.000 · chưa hoàn thẳng được, xem lại các khoản đã thu']);
 });
 
 test('mọi bill đã cân mà tiền tính cho phòng còn lệch ⇒ việc trả phòng không nêu, việc riêng «Xem Folio» tới đúng Folio máy chủ chỉ ra, không cần quyền ghi tiền', () => {
   const list = [item('checkOut', [room(1, 0), room(2, 0)]), item('roomMoney', [room(1, -100000), room(2, 500000)], { folioReservationRoomId: 2 })];
   const [one, ...rest] = works(list, NONE);
   assert.deepEqual([rest, one.kind, one.button.op, one.allowed, u.viewFolio(one)], [[], 'roomMoney', 'view', true, 2]);
-  assert.deepEqual([row(one).title, row(one).detail, row(one).action, row(one).actionIcon], ['Phòng phải trả, tiền thu chưa khớp', 'P.101 thừa 100.000, P.102 thiếu 500.000 · chia lại khoản đã thu giữa các phòng', 'Xem Folio', 'visibility']);
+  assert.deepEqual([row(one).title, row(one).detail, row(one).action, row(one).actionIcon], ['Phòng phải trả, tiền thu chưa khớp', 'P.101 thừa 100.000, P.102 còn nợ 500.000 · chia lại khoản đã thu giữa các phòng', 'Xem Folio', 'visibility']);
   assert.equal(u.viewFolio(works([item('roomMoney', [room(2, 500000)])])[0]), 0, 'phí nằm ở sổ quỹ chung thì mở sổ quỹ chung, không mở Folio trống của phòng');
   const s = screen({ items: [item('roomMoney', [room(1, 500000)], { folioReservationRoomId: 2 })], roles: ['Detail'] }); s.today.act(s.item());
   assert.deepEqual([s.calls, s.state.then], [[['folio', 2]], undefined], 'chỉ xem, không mở hộp thu');
@@ -118,13 +118,13 @@ test('mọi bill đã cân mà tiền tính cho phòng còn lệch ⇒ việc tr
 test('nhiều nơi còn dư: hoàn lần lượt, sổ quỹ chung trước; KHÔNG dùng hộp cả đơn; thiếu quyền ghi tiền thì khoá nút', () => {
   const list = [item('checkOut', [room(1, -100000), room(2, 0), room(3, -50000)], { amount: -250000, sharedFolio: true, closesOrder: true, refundable: true })];
   const [all] = works(list);
-  assert.deepEqual([all.button.op, u.dueFolios(all), row(all).detail], ['refund', [0, 1, 3], 'Sổ quỹ chung, P.101, P.103 · còn dư 250.000 · hoàn lần lượt, bắt đầu từ Sổ quỹ chung']);
+  assert.deepEqual([all.button.op, u.dueFolios(all), row(all).detail], ['refund', [0, 1, 3], 'Sổ quỹ chung, P.101, P.103 · khách thừa 250.000 · hoàn lần lượt, bắt đầu từ Sổ quỹ chung']);
   assert.equal(works(list, { ...NONE, payAll: true })[0].allowed, false);
 });
 
 test('còn phòng nợ thì thu trước: phòng đang dư không nằm trong việc thu, và ngược lại', () => {
   const [owes] = works([item('checkOut', [room(1, -100000), room(2, 400000)], { amount: 400000 })]);
-  assert.deepEqual([owes.button.op, u.dueFolios(owes), row(owes).detail], ['pay', [2], 'P.102 · còn thiếu 400.000']);
+  assert.deepEqual([owes.button.op, u.dueFolios(owes), row(owes).detail], ['pay', [2], 'P.102 · còn nợ 400.000']);
   const [credit] = works([item('checkOut', [room(1, -100000), room(2, 400000)], { amount: -100000, refundable: true })]);
   assert.deepEqual([credit.button.op, u.dueFolios(credit)], ['refund', [1]]);
 });
@@ -132,13 +132,13 @@ test('còn phòng nợ thì thu trước: phòng đang dư không nằm trong vi
 test('sổ đã đóng: phòng đóng hôm nay ⇒ Hoàn tác; đóng từ hôm trước ⇒ Xem Folio; chỉ sổ quỹ chung mà không rõ phòng ⇒ xem, nhắc hoàn tác trong đơn', () => {
   const closed = (id, day) => room(id, null, { status: 4, statusDateSystem: day });
   const [today] = works([item('unsettled', [closed(1, TODAY)], { amount: 90000 })]);
-  assert.deepEqual([today.button, today.allowed, row(today).action, row(today).detail], [undefined, true, 'Hoàn tác', 'P.101 · còn thiếu 90.000 · hoàn tác để mở lại sổ']);
+  assert.deepEqual([today.button, today.allowed, row(today).action, row(today).detail], [undefined, true, 'Hoàn tác', 'P.101 · còn nợ 90.000 · hoàn tác để mở lại sổ']);
   const [old] = works([item('unsettled', [closed(1, '2026-12-28')], { amount: 90000 })], NONE);
-  assert.deepEqual([old.button.op, old.allowed, row(old).action, row(old).detail], ['view', true, 'Xem Folio', 'P.101 · còn thiếu 90.000 · đóng từ hôm trước, không hoàn tác được']);
+  assert.deepEqual([old.button.op, old.allowed, row(old).action, row(old).detail], ['view', true, 'Xem Folio', 'P.101 · còn nợ 90.000 · đóng từ hôm trước, không hoàn tác được']);
   assert.equal(u.viewFolio(old), 1);
   assert.equal(u.viewFolio(works([item('unsettled', [closed(1, '2026-12-28')], { amount: 90000, sharedFolio: true })])[0]), 0, 'sổ quỹ chung đứng đầu dòng thì mở sổ quỹ chung');
   const [shared] = works([item('unsettled', [], { amount: 50000, sharedFolio: true })], NONE);
-  assert.deepEqual([shared.allowed, row(shared).action, row(shared).detail], [true, 'Xem Folio', 'Sổ quỹ chung · còn thiếu 50.000 · vào đơn hoàn tác một phòng để mở lại sổ']);
+  assert.deepEqual([shared.allowed, row(shared).action, row(shared).detail], [true, 'Xem Folio', 'Sổ quỹ chung · còn nợ 50.000 · vào đơn hoàn tác một phòng để mở lại sổ']);
 });
 
 test('quyền: mỗi nút theo đúng quyền của hộp nó mở; hoàn tác xét quyền của TỪNG loại phòng', () => {

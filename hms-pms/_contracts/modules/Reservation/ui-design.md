@@ -39,7 +39,7 @@ Lễ tân mở đơn tại quầy, nhất là ca tối trước khi Đóng ngày
 | Khách đến hôm nay, chưa xếp phòng / chưa nhập khách / chưa Check-in | Booked, ngày nhận bằng ngày hệ thống (NA-03); mỗi phòng chỉ hiện bước kế tiếp | phải xong | Xếp phòng / Khách mới / Check-in |
 | Đang ở nhưng chưa nhập khách | In-house, chưa có khách nào | nên làm | Khách mới |
 | Quá hạn giữ phòng lúc … | đơn tạm giữ quá hạn (NA-04, cảnh báo) | nên làm | Sửa đơn |
-| Đã trả hoặc huỷ phòng, còn nợ / còn dư tiền khách | phòng đã trả, huỷ, No-show mà sổ chưa về 0 (NA-07, NA-19) | phải xong (cuối nhóm) | Hoàn tác / Mở Folio |
+| Đã trả hoặc huỷ phòng, còn nợ / khách còn thừa tiền | phòng đã trả, huỷ, No-show mà sổ chưa về 0 (NA-07, NA-19) | phải xong (cuối nhóm) | Hoàn tác / Mở Folio |
 
 ### v5.4 SRS ↔ bản mẫu ↔ màn thật (chỉ chỗ KHÁC)
 | Điểm | SRS / đặc tả | Màn thật | Bản mẫu | Loại |
@@ -85,7 +85,7 @@ Mã: `detail/reservation-today-work.ts` (lớp tách của hộp), khối hiển
 ### v5.9 Việc «còn nợ sau khi trả phòng» (2026-12-28, decisions #186)
 | Phần | Làm |
 |---|---|
-| Tên và tiền | «Đã trả hoặc huỷ phòng, còn nợ» · «P.305 · còn thiếu 1.200.000 · hoàn tác để mở lại sổ»; hết nợ mà còn dư: «Đã trả hoặc huỷ phòng, còn dư tiền khách» · «còn dư 350.000» |
+| Tên và tiền | «Đã trả hoặc huỷ phòng, còn nợ» · «P.305 · còn nợ 1.200.000 · hoàn tác để mở lại sổ»; hết nợ mà còn dư: «Đã trả hoặc huỷ phòng, khách còn thừa tiền» · «khách thừa 350.000» |
 | Vì sao nút «Hoàn tác» | sổ của phòng đã trả / huỷ không nhận tiền nữa, máy chủ từ chối; bản đầu ghi «Thu tiền» là ngõ cụt nên bỏ. Hoàn tác xong phòng về In-house / Booked, sổ mở lại, nhãn nêu việc kế tiếp |
 | Sổ quỹ chung | chỉ tính khi cả đơn đã đóng; ghi «Sổ quỹ chung» đứng trước tên phòng |
 | Phòng đóng từ hôm trước | không hoàn tác được nữa: ghi «đóng từ hôm trước, không hoàn tác được», nút «Mở Folio» (mở Folio của phòng đó) |
@@ -1290,7 +1290,7 @@ Chỉ màn M1 «Danh sách đơn đặt phòng» (khổ 1366 đang vừa sát: K
 | 1 | Số phòng cụ thể ở dòng phụ cột «Lưu trú» | MỘT dòng: `P101, P102 +1 · 12 khách` — hiện tối đa 2 mã đầu; «+N» = `roomCount − unassignedRoomCount − số mã hiện`; có phòng chưa xếp ⇒ **«N chưa xếp»** tông cảnh báo `g-text--warn` đứng ĐẦU dòng (thứ tự ưu tiên khi hẹp: chưa xếp → mã phòng → số khách — dòng cắt «…» ở cuối nên chưa xếp bị cắt sau cùng); phần cắt đọc đủ ở `title` (mọi mã máy chủ trả, cắt thì «…»). Đơn Huỷ / Không đến (không còn phòng-đơn hiệu lực) và bản API cũ giữ «N phòng · M khách» | BE thêm `roomCodes` (cắt 10, tự nhiên) + `unassignedRoomCount` ở `ReservationDTO`, đọc theo lô — api.yaml SearchPaged |
 | 2 | Chip lối tắt mới «Chưa xếp hôm nay» | Chip thứ 6, đứng CUỐI hàng (vi «Chưa xếp hôm nay», en «Unassigned today»). **Định nghĩa: đơn có phòng-đơn Booked, CHƯA gán phòng (RoomId null), nhận trong NGÀY HỆ THỐNG của khách sạn** (cùng cách tính ngày với «Đến hôm nay»). Chọn nhiều chip vẫn = HOẶC | `EReservationShortcut.Unassigned = 6`; MỘT vị từ cho lọc và đếm |
 | 3 | Sắp xếp được theo cột «Lưu trú» | Bấm tiêu đề cột sắp theo ngày nhận sớm nhất của đơn (đúng ngày đang hiện trên dòng), tăng / giảm, trùng thì theo Id. Không bấm thì thứ tự như cũ | `sortBy=Arrival`; chỉ mục `IX_ReservationRoom_ReservationId_HotelId_CheckInTime` (script 2026-12-10, decisions #131) |
-| 4 | Số dư Folio ÂM | «**Dư** 950.000» thay cho «−950.000» (giữ xanh `g-text--success` + tooltip «Khách đang dư»); số dương (còn thu) và 0 giữ nguyên | CHỈ cột trong danh sách (`listTotalView`); `totalView` / `balanceView` dùng chung (dải đầu hộp chi tiết…) KHÔNG đổi; Xuất Excel không đổi |
+| 4 | Số dư Folio ÂM | «**Dư** 950.000» thay cho «−950.000» (giữ xanh `g-text--success` + tooltip «Khách đang dư»); số dương (còn thu) và 0 giữ nguyên | CHỈ cột trong danh sách (`listTotalView`); `totalView` / `balanceView` dùng chung (dải đầu hộp chi tiết…) KHÔNG đổi; Xuất Excel không đổi. ĐỔI dev 2026-12-31 (#193): «Thừa 950.000» màu cam, áp cho MỌI chỗ hiện số dư |
 
 ### v3.12 Chi tiết đơn — gọn lại + Check-in / Check-out toàn đơn (DEV CHỐT 2026-12-11; ghép từ bản mẫu `features/sample/reservation-detail`, decisions #139..#141)
 
@@ -1322,3 +1322,14 @@ Chỉ màn M1 «Danh sách đơn đặt phòng» (khổ 1366 đang vừa sát: K
 | D15 | **Giữ** chi tiết đơn fullscreen + 4 tab (dev 2026-12-24); đóng câu hỏi «dialog-2xl hay fullscreen» | decisions |
 
 Không làm (ghi `backlog.md`): nút «Check-in» ở danh sách chỉ mở chi tiết; nhớ tab lọc theo phiên; vẽ dải đầu từ dòng danh sách; bỏ `g-errors-inline` ở hộp Khách (giữ); nhãn `translate.instant` dựng lại khi đổi ngôn ngữ (app cố định tiếng Việt).
+
+## Rà soát màn nghiệp vụ cơ bản (dev 2026-12-31 «ok sửa đợt 1 và đợt 2 luôn đi», A-258, decisions #193 – #195)
+
+| Chỗ | Làm |
+|---|---|
+| Số dư ở mọi chỗ | nhãn «Còn nợ»; khách trả dư thì dải đầu hộp đơn đổi nhãn «Khách thừa», ô bảng viết «Thừa x»; không còn «Số dư Folio», «Còn thiếu», «Còn phải xử lý», «Dư» và dấu âm |
+| Nút thoát hộp | «Đóng» ở mọi hộp nghiệp vụ; «Huỷ» chỉ còn ở hộp hỏi lại (đứng cạnh «Đặt phòng», «Đổi phòng» dễ hiểu là huỷ đơn / huỷ phòng) |
+| Hộp tạo đơn, cột «Còn trống» | «3 / 4» · «Hết phòng» · «Vượt 3», tổng số ở chú thích (câu dài đè sang cột Giá); loại không có phòng dùng được thì không hiện nên không bị báo thiếu giá |
+| Hộp tạo đơn ở 1366 × 633 | hết thanh cuộn thừa ở mép ngoài (chú thích ẩn của bảng lõi kéo dài hộp; tạm giữ bằng `g-simple-table { position: relative }` ở styles.scss, chờ lõi sửa) |
+| Xếp phòng | chỉ «còn n phòng»; đặt vượt mới thêm «Vượt n phòng trống»; nhãn ô «Phòng» |
+| Sửa đơn, thông tin đơn | «Tự động chuyển sang Sổ quỹ chung» |

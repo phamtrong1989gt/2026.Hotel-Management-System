@@ -192,6 +192,7 @@ public sealed class FolioAdjustAfterTests : IDisposable
         cmd.Page = 1;
         var r = await Request().Service.Adjust(cmd);
         r.Data.ResultCode.Should().Be(FolioRules.CodeBillNotEmpty);
+        r.Message.Should().Contain("đang còn nợ 10.000, hãy chọn bill đã cân", "số dư trong câu báo nói bằng chữ (dev 2026-12-31)");
     }
 
     [Fact]

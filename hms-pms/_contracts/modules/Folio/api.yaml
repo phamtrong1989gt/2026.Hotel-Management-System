@@ -23,7 +23,7 @@ root:
     permission: Index
     query: "FolioTransactionSearchCommand"
     response: FolioTransactionPageDTO
-    note: "M1 bảng giao dịch của MỘT Folio và MỘT trang (R-08-01-10, 11, 14): lọc phòng phát sinh / dịch vụ / khoảng ngày hệ thống, 50 dòng (tối đa 100) kèm tổng số dòng, dòng tiêu đề nhóm theo loại dịch vụ tính trên MỌI giao dịch khớp, ô Tổng giảm giá toàn đơn của bill. KHÔNG có truy vấn trả toàn bộ giao dịch của đơn. Trả FolioTransactionPageDTO (không phải APIResponse phân trang chuẩn) để mang các dòng nhóm. Mỗi dòng kèm CanCancelWhenClosed: huỷ được dù Folio đã đóng sổ (phí huỷ CANCEL_FEE của phòng-đơn Cancel / NoShow trong ngày hệ thống: Folio phòng xét phòng của Folio, sổ quỹ chung xét phòng phát sinh — R-08-04-8)."
+    note: "M1 bảng giao dịch của MỘT Folio và MỘT trang (R-08-01-10, 11, 14): lọc phòng phát sinh / dịch vụ / khoảng ngày hệ thống, 50 dòng (tối đa 100) kèm tổng số dòng, xếp theo ngày hệ thống rồi thứ tự ghi (A-258), dòng tiêu đề nhóm theo loại dịch vụ tính trên MỌI giao dịch khớp, ô Tổng giảm giá toàn đơn của bill. KHÔNG có truy vấn trả toàn bộ giao dịch của đơn. Trả FolioTransactionPageDTO (không phải APIResponse phân trang chuẩn) để mang các dòng nhóm. Mỗi dòng kèm CanCancelWhenClosed: huỷ được dù Folio đã đóng sổ (phí huỷ CANCEL_FEE của phòng-đơn Cancel / NoShow trong ngày hệ thống: Folio phòng xét phòng của Folio, sổ quỹ chung xét phòng phát sinh — R-08-04-8)."
   - action: SearchBills
     method: GET
     route: SearchBills

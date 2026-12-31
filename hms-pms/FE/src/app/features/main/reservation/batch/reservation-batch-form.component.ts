@@ -22,7 +22,7 @@ import { TimeMarks, checkInDefaultOf, checkInPastNote, receiveMarks } from '../t
 import { batchRunColor, previewFallbackCode, stayShortText } from '../reservation.band.util';
 import { BAND_FORMAT } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
-import { signedMoneyText, statusIconName, statusToneClass } from '../reservation.list.util';
+import { owedText, statusIconName, statusToneClass } from '../reservation.list.util';
 import { RESERVATION_STATUS } from '../reservation.model';
 import { stampToDate, toStamp } from '../reservation.form.util';
 import { standardTimes, stayStampOf } from '../reservation.create.util';
@@ -278,7 +278,7 @@ export class ReservationBatchFormComponent extends ReservationBatchBase implemen
       { key: 'level', label: 'reservation.batch.col.result', width: '120px' },
       { key: 'message', label: 'reservation.batch.col.message' },
     ];
-    if (this.isCancelOp || this.op === BATCH_OP.CheckOut) cols.push({ key: 'balance', label: 'reservation.batch.col.balance', width: '112px', align: 'end', format: (v) => signedMoneyText(v as number | null) });
+    if (this.isCancelOp || this.op === BATCH_OP.CheckOut) cols.push({ key: 'balance', label: 'reservation.batch.col.balance', width: '112px', align: 'end', format: (v) => owedText(v as number | null, (key, params) => this.translate.instant(key, params)) });
     if (this.feeColumn) cols.push({ key: 'fee', label: 'reservation.batch.col.fee', width: '148px' });
     this.previewColumns = cols;
   }

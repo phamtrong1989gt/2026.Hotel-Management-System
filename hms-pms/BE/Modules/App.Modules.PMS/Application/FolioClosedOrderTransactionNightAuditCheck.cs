@@ -83,11 +83,11 @@ public sealed class FolioClosedOrderTransactionNightAuditCheck : INightAuditChec
 
             // Tổng đơn lệch ⇒ nêu tổng; tổng 0 mà một bill lệch (lệch chéo giữa hai bill) ⇒ nêu bill đầu tiên.
             var amount = total != 0
-                ? FolioNightAuditText.Money(total)
-                : $"{FolioNightAuditText.Money(bill!.Balance)} ở {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)}, trang {FolioNightAuditText.Number(bill.Page)}";
+                ? FolioRules.BalanceWords(total)
+                : $"{FolioRules.BalanceWords(bill!.Balance)} ở {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)}, trang {FolioNightAuditText.Number(bill.Page)}";
             var last = rows.Where(x => x.ReservationId == id).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).Last();
             var booking = orders[id];
-            issues.Add(new NightAuditIssue(IssueCode, $"Đơn {booking} đã đóng từ trước nhưng có giao dịch ngày {dayText} và còn số dư {amount}",
+            issues.Add(new NightAuditIssue(IssueCode, $"Đơn {booking} đã đóng từ trước nhưng có giao dịch ngày {dayText} và {amount}",
                 NightAuditIssueLevel.ReasonWarning, $"Đơn {booking}", last.CreatedUser, last.CreatedDate, FolioNightAuditText.FolioLink(id)));
         }
 

@@ -133,13 +133,11 @@ export class ReservationAssignFormComponent extends BaseDialogModuleComponent<Re
     return code ? this.translate.instant('reservation.assign.confirmRoom', { room: code }) : this.translate.instant('reservation.assign.confirm');
   }
 
-  /** «còn n phòng · Tồn ‹loại›: m» ở đầu nhóm; rỗng ⇒ câu máy chủ. */
+  /** «còn n phòng» ở đầu nhóm; loại đang đặt vượt ⇒ thêm «Vượt n phòng trống»; rỗng ⇒ câu máy chủ. Không ghi số tồn của loại: đứng cạnh số phòng chọn được thì thành hai số cãi nhau (dev 2026-12-31). */
   get countText(): string {
     if (this.options.length === 0) return this.emptyMessage || this.translate.instant('reservation.assign.noRooms');
     const free = this.translate.instant('reservation.assign.free', { n: this.options.length });
-    if (this.available === null) return free;
-    const stock = this.available < 0 ? this.translate.instant('reservation.assign.over', { n: -this.available }) : this.translate.instant('reservation.assign.stock', { n: this.available });
-    return `${free} · ${stock}`;
+    return this.available !== null && this.available < 0 ? `${free} · ${this.translate.instant('reservation.assign.over', { n: -this.available })}` : free;
   }
 
   /** Đánh dấu màn đã huỷ và huỷ các lượt nạp đang bay để không ghi đè màn đã đóng (lessons #25). */

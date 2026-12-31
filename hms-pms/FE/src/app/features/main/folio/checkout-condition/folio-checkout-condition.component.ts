@@ -11,7 +11,7 @@ import { RoleContextService } from '@core/services/role-context.service';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FolioCheckoutConditionDTO, FolioGateIssueDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { folioDate, folioMoney, mustStop } from '../folio.util';
+import { balanceWords, folioDate, mustStop, owedCell } from '../folio.util';
 import { billHint, conditionNoIssueKey, conditionPill, conditionReferenceKey, conditionTitleKey, issueLevel } from '../folio.dot2.util';
 import { balanceToneClass, nothingPosted } from '../../../shared/balance-tone.util';
 
@@ -83,8 +83,10 @@ export class FolioCheckoutConditionComponent implements OnChanges {
   /** Câu «không có vướng» theo loại điều kiện (huỷ / trả phòng — vòng 3 r3-3). */
   get noIssueKey(): string { return conditionNoIssueKey(this.dto?.roomStatus ?? this.roomStatus, this.dto?.gate); }
 
-  /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn. */
-  money(value: number | null | undefined): string { return folioMoney(value); }
+  /** Số dư cả đơn viết bằng chữ: «Còn nợ …» · «Thừa …» · «Đã cân». */
+  words(value: number): string { return balanceWords(value, (key) => this.translate.instant(key)); }
+  /** Ô «Còn nợ» của một bill: khách thừa ⇒ «Thừa …», không dấu âm. */
+  owed(value: number): string { return owedCell(value, (key) => this.translate.instant(key)); }
 
   /** Đêm còn thiếu tiền phòng, ngày/tháng/năm, nối bằng dấu phẩy. */
   get missingText(): string {

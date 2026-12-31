@@ -229,7 +229,7 @@ export class FolioPaymentFormComponent extends FolioWriteBase implements OnInit 
     if (!isWholeMoney(value) || value <= 0) return { amount: { messageKey: 'folio.err.amount' } };
     const balance = this.balanceNow;
     const issue = paymentCapIssue(this.kind, balance, value, this.refundableNow);
-    return issue === null ? null : { cap: { messageKey: `folio.err.${issue}`, params: { balance: this.money(balance), surplus: this.money(Math.max(-balance, 0)), max: this.money(this.refundableNow) } } };
+    return issue === null ? null : { cap: { messageKey: issue === 'receivableCap' && balance <= 0 ? 'folio.err.noDebt' : `folio.err.${issue}`, params: { balance: this.money(balance), surplus: this.money(Math.max(-balance, 0)), max: this.money(this.refundableNow) } } };
   }
 
   override saveApi = (_isEdit: boolean): any => {

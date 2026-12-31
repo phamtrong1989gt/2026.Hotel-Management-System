@@ -114,6 +114,10 @@
 .pms-table-m3 .g-table-lite > thead > tr > th { font-size: var(--g-text-base); color: var(--g-color-on-surface); }
 .pms-table-m3--rows .g-table-lite--dense { --g-table-lite-pad-y: var(--g-space-2); }
 
+// Chú thích ẩn (`caption.g-sr-only`) của bảng nhẹ là phần tử nổi mà bảng lẫn vùng cuộn của hộp đều không phải khối chứa ⇒ nó tính theo KHUNG HỘP: bảng nằm sâu dưới vùng cuộn là hộp mọc thêm một thanh cuộn ngoài
+// (hộp tạo đơn ở 1366 × 633; dev 2026-12-31). Giữ chú thích trong bảng — TẠM ở app, lõi sửa thì xoá dòng này.
+g-simple-table { position: relative; }
+
 // Bảng nhẹ có VẠCH DỌC (dev 2026-12-11 «có border đẹp hơn hẳn») — g-simple-table chưa có đầu vào bật viền; lớp .g-table-bordered của theme kẻ cả mép ngoài và vạch không theo cột dính ⇒ TẠM ở app, lõi có thì xoá khối này.
 // Ô thường kẻ mép cuối; ô đứng ngay trước khối dính PHẢI thì thôi (khối đó tự kẻ mép đầu — tránh vạch đôi). Ô cột dính: vạch của lõi (::after, đi theo ô khi cuộn) bật cho CẢ ô giữa khối.
 .pms-table-bordered .g-table-lite > * > tr > :not(.g-simple-table__sticky):not(:last-child):not(:has(+ .g-simple-table__sticky--end)) { border-inline-end: 1px solid var(--g-color-outline-variant); }

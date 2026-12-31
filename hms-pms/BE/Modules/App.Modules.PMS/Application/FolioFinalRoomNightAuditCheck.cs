@@ -120,7 +120,7 @@ public sealed class FolioFinalRoomNightAuditCheck : INightAuditCheck
             foreach (var bill in owing.Where(x => x.FolioReservationRoomId == stay.Id).OrderBy(x => x.Page))
             {
                 issues.Add(new NightAuditIssue(IssueBalance,
-                    $"{subject} đã {stay.Status.ToDisplayName()} nhưng bill trang {FolioNightAuditText.Number(bill.Page)} của Folio còn số dư {FolioNightAuditText.Money(bill.Balance)}",
+                    $"{subject} đã {stay.Status.ToDisplayName()} nhưng bill trang {FolioNightAuditText.Number(bill.Page)} của Folio {FolioRules.BalanceWords(bill.Balance)}",
                     NightAuditIssueLevel.Block, $"Đơn {booking}", actor, at, link));
             }
 

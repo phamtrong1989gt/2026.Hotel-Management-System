@@ -132,7 +132,7 @@
                     <span class="g-text--strong">{{ row.name }}</span><span class="g-text--sm g-text--muted">&nbsp;· {{ 'reservation.create.capacityShort' | translate: { n: row.capacity } }}</span>
                   </span>
                 </ng-template>
-                <!-- Còn trống: «n / tổng» + thanh % (progress lõi); tồn âm ⇒ «0 / 4 · vượt 3» (tông cảnh báo), hết ⇒ «0 / 4 · hết phòng» (tông lỗi). Không icon ⚠ «vượt» (luật cũ — review #18).
+                <!-- Còn trống: «n / tổng» + thanh % (progress lõi); tồn âm ⇒ «Vượt 3» (tông cảnh báo), hết ⇒ «Hết phòng» (tông lỗi), tổng số ở tooltip. Không icon ⚠ «vượt» (luật cũ — review #18).
                      THÊM 2026-12-04 theo dev (#102 mục 1): tooltip nối «Trống từng đêm: 01/02: 3 · ▼02/02: 1» (▼ = đêm thắt cổ chai; lõi chưa có tooltip chữ đậm — GAP) -->
                 <ng-template gSimpleCell="available" let-row>
                   @if (row.stock) {
@@ -141,11 +141,11 @@
                     <div class="g-progress-block">
                       <div class="g-progress-block__head">
                         @if (av.over > 0) {
-                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.overbookedTip' | translate: { n: av.over }) + nightlyTipOf(row)"><span class="g-text--warn">{{ 'reservation.create.availableOver' | translate: { total: av.total, over: av.over } }}</span></span>
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.overbookedTip' | translate: { n: av.over, total: av.total }) + nightlyTipOf(row)"><span class="g-text--warn">{{ 'reservation.create.availableOver' | translate: { over: av.over } }}</span></span>
                         } @else if (av.none) {
-                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.noneLeft' | translate) + nightlyTipOf(row)"><span class="g-text--error">{{ 'reservation.create.availableNone' | translate: { total: av.total } }}</span></span>
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.noneLeft' | translate: { total: av.total }) + nightlyTipOf(row)"><span class="g-text--error">{{ 'reservation.create.availableNone' | translate }}</span></span>
                         } @else {
-                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.availableTip' | translate: { n: av.shown, total: av.total }) + nightlyTipOf(row)">{{ 'reservation.create.availableOf' | translate: { n: av.shown, total: av.total } }}</span>
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.availableTip' | translate: { n: av.shown, total: av.total }) + nightlyTipOf(row)">{{ 'reservation.create.availableShort' | translate: { n: av.shown, total: av.total } }}</span>
                         }
                       </div>
                       <mat-progress-bar class="bar-rounded" [class.progress-primary]="bar.tone === 'primary'" [class.progress-warn]="bar.tone === 'warn'" mode="determinate" [value]="bar.percent"
@@ -317,7 +317,7 @@
     </div>
   }
   <!-- Huỷ (chữ) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->
-  <g-button type="text" color="neutral" icon="close" (click)="closeAsk()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="text" color="neutral" icon="close" (click)="closeAsk()">{{ 'reservation.close' | translate }}</g-button>
   <g-button type="outlined" icon="open_in_new" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'open'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
   <g-button icon="check" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'close'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
 </mat-dialog-actions>

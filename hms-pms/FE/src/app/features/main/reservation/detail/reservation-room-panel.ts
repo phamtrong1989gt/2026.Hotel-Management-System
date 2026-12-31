@@ -208,7 +208,14 @@ export class ReservationRoomPanel {
   /** Số «Folio phòng» của bảng phải — CÙNG nguồn với {@link buildStayInfo} (lưới giá trước, phòng-đơn sau); nút «Mở Folio» đứng riêng cạnh số. */
   get panelFolioText(): string {
     const r = this.selected;
-    return r ? this.money(this.rowViews.find((x) => x.id === r.id)?.grid.folioBalance ?? r.folioBalance ?? null) : '';
+    return r ? this.folioWords(this.rowViews.find((x) => x.id === r.id)?.grid.folioBalance ?? r.folioBalance ?? null) : '';
+  }
+
+  /** Số dư của Folio phòng viết sau nhãn «Folio phòng»: «còn nợ 500.000» · «thừa 200.000» · «đã cân»; không có số ⇒ «—». */
+  private folioWords(balance: number | null): string {
+    if (typeof balance !== 'number') return this.money(null);
+    if (balance === 0) return this.translate.instant('reservation.panel.folioEven');
+    return this.translate.instant(balance > 0 ? 'reservation.panel.folioDue' : 'reservation.panel.folioCredit', { v: this.money(Math.abs(balance)) });
   }
 
   /** #121: thẻ khung xương phần Khách — đúng số khách của phòng-đơn đang chọn (không vẽ khách của phòng cũ). */
@@ -229,9 +236,9 @@ export class ReservationRoomPanel {
       t(r.isBreakfast ? 'reservation.panel.breakfast' : 'reservation.panel.noBreakfast')].filter((x) => x).join(' · ');
     const balance = view?.grid.folioBalance ?? r.folioBalance ?? null;
     const tone = balanceToneClass(balance, nothingPosted(view?.grid.folioCharges ?? r.folioCharges, view?.grid.folioPaid ?? r.folioPaid));
-    const folio: CtInfoOption = { label: t('reservation.panel.folioRow'), isTranslate: false, value: this.money(balance), valueClass: tone };
+    const folio: CtInfoOption = { label: t('reservation.panel.folioRow'), isTranslate: false, value: this.folioWords(balance), valueClass: tone };
     if (this.folioAllowed) {
-      folio.value = t('reservation.panel.folioOpen', { v: this.money(balance) });
+      folio.value = t('reservation.panel.folioOpen', { v: this.folioWords(balance) });
       folio.click = () => this.openFolio();
     }
     const times = stayTimeLines(r, { t, stamp: (value) => formatDateTime(value, 'dd/MM/yyyy HH:mm') });

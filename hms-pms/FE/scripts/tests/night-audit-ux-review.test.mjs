@@ -319,7 +319,7 @@ test('S9: cột Ghi chú của «Nhật ký đóng ngày» cắt «…» (g-cell
 test('S11: chính tả «Huỷ» / «Xoá» trong chữ hiển thị (vi) — không «Hủy» / «Xóa»', () => {
   const flat = (o) => Object.values(o).flatMap((v) => (v && typeof v === 'object' ? flat(v) : [String(v)]));
   for (const value of flat(vi)) assert.doesNotMatch(value, /Hủy|hủy|Xóa|xóa/, value);
-  assert.equal(vi.confirm.cancel, 'Huỷ');
+  assert.equal(vi.confirm.cancel, 'Quay lại', 'nút thoát hộp Đóng ngày không gọi là «Huỷ» (dev 2026-12-31)');
   assert.equal(vi.filter.clear, 'Xoá lọc');
   assert.equal(vi.log.clearFilter, 'Xoá bộ lọc');
   for (const text of [closeConfirmHtml, reopenConfirmHtml, setConfirmHtml]) assert.doesNotMatch(raw === undefined ? '' : text, /Hủy/);

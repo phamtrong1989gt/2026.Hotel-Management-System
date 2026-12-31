@@ -79,7 +79,7 @@
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   @if (precheck?.canCheckIn) {
-    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
     <g-button shape="pill" raised icon="login" [disabled]="hotelChanged || busy || locked" (click)="confirm()">{{ confirmText }}</g-button>
   } @else {
     <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>

@@ -35,21 +35,21 @@ test('tiền đêm ghi ngày hệ thống và tổng tiền; đến hạn trả 
   const charge = row('roomCharge', { rooms: [room(1, '201'), room(2, '203')], amount: 1700000 });
   assert.equal(charge.title, 'Chưa ghi tiền đêm 28/12');
   assert.equal(charge.detail, 'P.201, P.203 · 1.700.000');
-  assert.equal(row('checkOut', { amount: 1200000 }).detail, 'P.201 · còn thiếu 1.200.000');
+  assert.equal(row('checkOut', { amount: 1200000 }).detail, 'P.201 · còn nợ 1.200.000');
   assert.equal(row('checkOut', { amount: 0 }).detail, 'P.201');
 });
 
 test('đến hạn trả đã hết nợ mà còn dư tiền khách: tiêu đề và số nói rõ còn dư, nút Check-out vẫn chỉ nói về phòng', () => {
   const credit = row('checkOut', { amount: -300000, sharedFolio: true });
-  assert.deepEqual([credit.title, credit.detail, credit.action, credit.actionAria], ['Đến hạn trả hôm nay, còn dư tiền khách', 'P.201 · còn dư 300.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
+  assert.deepEqual([credit.title, credit.detail, credit.action, credit.actionAria], ['Đến hạn trả hôm nay, khách còn thừa tiền', 'P.201 · khách thừa 300.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
   const late = row('overdue', { amount: -1, since: '2026-12-26T12:00:00' });
-  assert.deepEqual([late.title, late.detail], ['Quá hạn trả từ 26/12, còn dư tiền khách', 'P.201 · còn dư 1']);
+  assert.deepEqual([late.title, late.detail], ['Quá hạn trả từ 26/12, khách còn thừa tiền', 'P.201 · khách thừa 1']);
   assert.equal(row('roomCharge', { amount: -1 }).title, 'Chưa ghi tiền đêm 28/12', 'việc không nói về số dư thì tiêu đề không đổi');
 });
 
 test('trả các phòng cuối cùng của đơn: tiền có cả sổ quỹ chung thì ghi rõ; nút Check-out vẫn chỉ nói về phòng', () => {
   const last = row('checkOut', { amount: 700000, sharedFolio: true, closesOrder: true });
-  assert.deepEqual([last.detail, last.action, last.actionAria], ['P.201 · còn thiếu 700.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
+  assert.deepEqual([last.detail, last.action, last.actionAria], ['P.201 · còn nợ 700.000 · gồm cả sổ quỹ chung', 'Check-out', 'Check-out: P.201']);
 });
 
 test('màn khác đặt nút riêng cho việc: nhãn, biểu tượng, câu nhắc theo màn đó; sổ quỹ chung được gọi tên như một nơi phải thu', () => {
@@ -61,30 +61,30 @@ test('màn khác đặt nút riêng cho việc: nhãn, biểu tượng, câu nh�
 
 test('đã trả / huỷ phòng mà sổ chưa về 0: nêu còn thiếu hay còn dư, nút «Hoàn tác»; không rõ phòng nào thì «Mở Folio»', () => {
   const owe = row('unsettled', { amount: 950000, sharedFolio: true });
-  assert.deepEqual([owe.title, owe.detail, owe.action], ['Đã trả hoặc huỷ phòng, còn nợ', 'Sổ quỹ chung, P.201 · còn thiếu 950.000 · hoàn tác để mở lại sổ', 'Hoàn tác']);
+  assert.deepEqual([owe.title, owe.detail, owe.action], ['Đã trả hoặc huỷ phòng, còn nợ', 'Sổ quỹ chung, P.201 · còn nợ 950.000 · hoàn tác để mở lại sổ', 'Hoàn tác']);
   const credit = row('unsettled', { amount: -300000 });
-  assert.deepEqual([credit.title, credit.detail, credit.action], ['Đã trả hoặc huỷ phòng, còn dư tiền khách', 'P.201 · còn dư 300.000 · hoàn tác để mở lại sổ', 'Hoàn tác']);
+  assert.deepEqual([credit.title, credit.detail, credit.action], ['Đã trả hoặc huỷ phòng, khách còn thừa tiền', 'P.201 · khách thừa 300.000 · hoàn tác để mở lại sổ', 'Hoàn tác']);
   const shared = row('unsettled', { amount: 50000, sharedFolio: true, rooms: [] });
-  assert.deepEqual([shared.detail, shared.actionAria], ['Sổ quỹ chung · còn thiếu 50.000 · hoàn tác để mở lại sổ', 'Mở Folio: Sổ quỹ chung']);
+  assert.deepEqual([shared.detail, shared.actionAria], ['Sổ quỹ chung · còn nợ 50.000 · hoàn tác để mở lại sổ', 'Mở Folio: Sổ quỹ chung']);
   const old = row('unsettled', { amount: 90000, rooms: [{ ...room(1, '201'), undo: null }] });
-  assert.deepEqual([old.detail, old.action], ['P.201 · còn thiếu 90.000 · đóng từ hôm trước, không hoàn tác được', 'Mở Folio'], 'không hứa «Hoàn tác» cho phòng không hoàn tác được nữa');
+  assert.deepEqual([old.detail, old.action], ['P.201 · còn nợ 90.000 · đóng từ hôm trước, không hoàn tác được', 'Mở Folio'], 'không hứa «Hoàn tác» cho phòng không hoàn tác được nữa');
   assert.equal(row('unsettled', { amount: 1, rooms: [{ ...room(1, '201'), undo: null }, room(2, '202')] }).action, 'Hoàn tác', 'còn một phòng hoàn tác được');
   const many = row('unsettled', { amount: 1, sharedFolio: true, rooms: ['301', '302', '303', '304', '305'].map((c, i) => room(i + 1, c)) });
-  assert.equal(many.detail, 'Sổ quỹ chung, P.301, P.302, P.303 và 2 phòng khác · còn thiếu 1 · hoàn tác để mở lại sổ', 'sổ quỹ chung không tính là phòng');
+  assert.equal(many.detail, 'Sổ quỹ chung, P.301, P.302, P.303 và 2 phòng khác · còn nợ 1 · hoàn tác để mở lại sổ', 'sổ quỹ chung không tính là phòng');
 });
 
 test('tiền thu chưa khớp theo phòng: mỗi phòng một số thiếu / thừa, không cộng chung; cách gỡ theo chiều lệch và theo việc trả xong có hết đơn không', () => {
   const off = (dues, more) => row('roomMoney', { rooms: dues.map((due, i) => ({ ...room(i + 1, String(201 + i)), due })), ...more });
   const short = off([500000]);
-  assert.deepEqual([short.title, short.detail, short.action, short.actionAria], ['Phòng phải trả, tiền thu chưa khớp', 'P.201 thiếu 500.000 · chia khoản đã thu cho phòng, chưa đủ thì thu thêm', 'Mở Folio', 'Mở Folio: P.201 thiếu 500.000']);
+  assert.deepEqual([short.title, short.detail, short.action, short.actionAria], ['Phòng phải trả, tiền thu chưa khớp', 'P.201 còn nợ 500.000 · chia khoản đã thu cho phòng, chưa đủ thì thu thêm', 'Mở Folio', 'Mở Folio: P.201 còn nợ 500.000']);
   assert.equal(off([-100000]).detail, 'P.201 thừa 100.000 · chia sang phòng khác hoặc hoàn cho khách');
-  assert.equal(off([500000, -100000], { closesOrder: true }).detail, 'P.201 thiếu 500.000, P.202 thừa 100.000 · chia lại khoản đã thu giữa các phòng');
-  assert.equal(off([500000, 1], { closesOrder: true }).detail, 'P.201 thiếu 500.000, P.202 thiếu 1 · chia khoản đã thu cho phòng', 'mọi bill đã về 0: không mời thu thêm');
+  assert.equal(off([500000, -100000], { closesOrder: true }).detail, 'P.201 còn nợ 500.000, P.202 thừa 100.000 · chia lại khoản đã thu giữa các phòng');
+  assert.equal(off([500000, 1], { closesOrder: true }).detail, 'P.201 còn nợ 500.000, P.202 còn nợ 1 · chia khoản đã thu cho phòng', 'mọi bill đã về 0: không mời thu thêm');
   assert.equal(off([-100000], { closesOrder: true }).detail, 'P.201 thừa 100.000 · huỷ phiếu tính sai phòng rồi ghi lại', 'mọi bill đã về 0: không mời hoàn');
-  assert.equal(row('roomMoney', { rooms: [{ ...room(1, null), due: 5 }] }).detail.split(' · ')[0], '1 phòng Deluxe thiếu 5');
+  assert.equal(row('roomMoney', { rooms: [{ ...room(1, null), due: 5 }] }).detail.split(' · ')[0], '1 phòng Deluxe còn nợ 5');
   const many = off([1, 2, 3, 4, 5, 6]);
-  assert.ok(many.detail.startsWith('P.201 thiếu 1, P.202 thiếu 2, P.203 thiếu 3, P.204 thiếu 4 và 2 phòng khác'), many.detail);
-  assert.ok(many.fullRooms.endsWith('P.206 thiếu 6'));
+  assert.ok(many.detail.startsWith('P.201 còn nợ 1, P.202 còn nợ 2, P.203 còn nợ 3, P.204 còn nợ 4 và 2 phòng khác'), many.detail);
+  assert.ok(many.fullRooms.endsWith('P.206 còn nợ 6'));
 });
 
 test('khai báo lưu trú: tiêu đề theo hạn (quá hạn, còn hạn, chưa có hạn); nêu số khách; có khách chưa có hồ sơ thì chỉ đúng nút «Làm mới dữ liệu» của màn Khai báo', () => {

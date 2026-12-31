@@ -130,7 +130,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Thanh toán thay khách bỏ đi: bill không dư dương | NO_DEBT | "Bill không có số còn nợ để thanh toán thay" |
 | Thanh toán thay khách bỏ đi: vượt số dư dương | ON_BEHALF_CAP | "Số tiền vượt số còn nợ [X] của bill" |
 | PAY_ALL_BILLS: thiếu `ExpectedBillBalances` hoặc thiếu cặp của một bill | ERR-INPUT | Từ chối cả lệnh, không ghi dòng nào, không lưu theo `RequestId` (chờ OQ-M08-075) |
-| PAY_ALL_BILLS: số dư của một bill đã đổi so với lúc mở hộp | ERR-STATE | "Số dư của bill (Folio [tên], trang [n]) đã đổi từ [A] sang [B], hãy mở lại hộp thoại"; không ghi dòng nào; giao diện sinh `RequestId` mới |
+| PAY_ALL_BILLS: số dư của một bill đã đổi so với lúc mở hộp | ERR-STATE | "Số dư của bill (Folio [tên], trang [n]) đã đổi từ [A] sang [B], hãy mở lại hộp thoại" ([A], [B] viết «còn nợ X» · «thừa X» · «đã cân»); không ghi dòng nào; giao diện sinh `RequestId` mới |
 | PAY_ALL_BILLS: quá 200 bill | BILL_LIMIT | "Một lệnh thanh toán tối đa 200 bill, bạn đã chọn [N]"; không ghi gì |
 | PAY_ALL_BILLS: chưa chọn dịch vụ cho loại bill có mặt, hoặc đơn không còn bill dư | SERVICE_REQUIRED | Nút XÁC NHẬN THỰC HIỆN khoá; lệnh gửi thẳng bị từ chối |
 | Bill đích nằm trong hoá đơn còn hiệu lực | BILL_TRONG_HOA_DON | GATE-09 chặn, không ghi gì; hiện "thông điệp của bên đăng ký (MOD-09)", F-09-06 R-09-06-45 [AI đề xuất, C3, Q-73] |

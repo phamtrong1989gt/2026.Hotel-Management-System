@@ -48,7 +48,7 @@ test('«Trạng thái» đứng ngay sau nhóm cột nhận diện', () => {
 test('Đặt phòng và Folio: giữ người đặt, trạng thái, lưu trú, số dư, phòng và bề rộng ô tên', () => {
   const keep = {
     'reservation/reservation': ['bookingReference', 'ordererFullName', 'status', 'arrival', 'roomCodes', 'totalAmount'],
-    'folio/folio': ['roomCodes', 'bookingName', 'ordererFullName', 'status', 'folioBalance', 'arrival', 'departure'],
+    'folio/folio': ['roomCodes', 'ordererFullName', 'status', 'folioBalance', 'arrival', 'departure'],
   };
   for (const [name, keys] of Object.entries(keep)) for (const k of keys) assert.ok(shownKeys(byName[name]).includes(k), `${name}: mất cột ${k}`);
   assert.equal(byName['reservation/reservation'].columns.find((c) => c.key === 'ordererFullName').width, 208);

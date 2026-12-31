@@ -48,7 +48,7 @@ public partial class FolioService
                 filtered = filtered.Where(x => x.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || (x.RoomCode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? (x.FolioKey != 0 && FolioRules.UnassignedRoomText.Contains(search, StringComparison.OrdinalIgnoreCase)))).ToList();
 
             var pageIndex = Math.Max(query.PageIndex, 1);
-            var selected = query.FolioKey ?? filtered.FirstOrDefault()?.FolioKey;
+            var selected = query.FolioKey ?? FolioRules.FolioToOpen(filtered);
             var folioRoomId = selected is { } key && key != 0 ? key : (int?)null;
             var infos = await _pageInfos.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id, ct);
 
@@ -164,7 +164,7 @@ public partial class FolioService
 
             var names = await ServiceTypeNamesAsync(matched.Select(x => x.ServiceId).Distinct().ToList(), ct);
             (int TypeId, string TypeName) TypeOf(BillRow r) => names.GetValueOrDefault(r.ServiceId, (0, string.Empty));
-            var ordered = matched.OrderBy(x => TypeOf(x).TypeName, StringComparer.CurrentCulture).ThenBy(x => x.Id).ToList();
+            var ordered = matched.OrderBy(x => x.DateSystem.Date).ThenBy(x => x.Id).ToList();   // R-08-01-11 (dev 2026-12-31): sổ xếp theo ngày hệ thống rồi thứ tự ghi, không theo tên loại dịch vụ
             var slice = ordered.Skip((index - 1) * size).Take(size).Select(x => x.Id).ToList();
             var rows = slice.Count == 0 ? [] : await _transactions.GetAllAsync(x => slice.Contains(x.Id), ct);
             var byId = rows.ToDictionary(x => x.Id);

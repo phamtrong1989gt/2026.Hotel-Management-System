@@ -387,7 +387,7 @@ export const GRID_TODAY_WIDTH = 174;
 /** #121: cột «Nhận / Trả» đứng sau «Khách». #149 (dev 2026-12-11 «gạch này phải là gạch của sơ đồ tiền»): cột này DÍNH trái cùng khối ⇒ vạch mép khối nằm ngay trước các cột giá, không nằm giữa «Khách» và «Nhận / Trả». */
 export const GRID_TIMES_WIDTH = 116;
 /**
- * Nhóm dính PHẢI «Tiền DV → Tiền thanh toán → Còn thiếu» — số căn phải. #145 (dev «bỏ cái tổng đi»): không còn cột «Tổng». «Tiền thanh toán» 136 px đủ nhãn; «Còn thiếu» 112 px (đủ «−22.400.000»).
+ * Nhóm dính PHẢI «Tiền DV → Tiền thanh toán → Còn nợ» — số căn phải. #145 (dev «bỏ cái tổng đi»): không còn cột «Tổng». «Tiền thanh toán» 136 px đủ nhãn; «Còn nợ» 112 px (đủ «22.400.000»; khách thừa thì chữ «Thừa» cỡ nhỏ đứng trước số).
  */
 export const GRID_END_COLS = [
   { key: 'service', width: 96 },

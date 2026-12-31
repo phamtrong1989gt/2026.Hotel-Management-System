@@ -32,7 +32,14 @@
       <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.bookingName">{{ element.bookingName || '—' }}</span></span>
     }
     @case ('ordererFullName') {
-      <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.ordererFullName">{{ element.ordererFullName }}</span></span>
+      <!-- Tên đặt phòng khi khác tên người đặt đứng ngay sau, cắt «…», title đọc đủ (cùng nếp danh sách Đặt phòng) -->
+      @let bookingName = bookingNameLine(element);
+      <span class="g-stack g-min-w-0">
+        <span class="g-text--truncate" [attr.title]="bookingName ? element.ordererFullName + ' · ' + bookingName : element.ordererFullName">
+          {{ element.ordererFullName }}
+          @if (bookingName) { <span class="g-text--muted">· {{ bookingName }}</span> }
+        </span>
+      </span>
     }
     @case ('ordererPhone') {
       <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.ordererPhone">{{ element.ordererPhone || '—' }}</span></span>

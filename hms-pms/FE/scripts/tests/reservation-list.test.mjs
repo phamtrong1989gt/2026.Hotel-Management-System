@@ -109,7 +109,7 @@ test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền 
   assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount, !element\.serviceAmount && !element\.paidAmount\);\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
   assert.doesNotMatch(h, /element\.(serviceAmount|paidAmount|totalAmount) *[+-]/, 'FE không tự cộng trừ tiền');
   assert.doesNotMatch(h, /roomAmount|remainingAmount/, 'tiền phòng dự kiến / Còn lại đã bỏ');
-  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*return totalView\(this\.moneyFailed \? null : m\?\.balance \?\? 0, nothingPosted\(/, 'dải đầu hộp chi tiết = cột Tổng');
+  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*const value = this\.moneyFailed \? null : m\?\.balance \?\? 0;\s*return \{ \.\.\.totalView\(value, nothingPosted\(/, 'dải đầu hộp chi tiết = cột Tổng');
   // Dev 2026-12-24 (S3): MỘT tên — «Tiền DV» · «Tiền thanh toán» (thay «Tổng tiền dịch vụ» / «Tổng tiền đã thu» có U+00A0 ngắt dòng của 2026-12-04).
   for (const [k, v] of [['colService', 'Tiền DV'], ['colPaid', 'Tiền thanh toán'], ['colTotal', 'Tổng']]) assert.equal(tVi(`reservation.list.${k}`), v);
 });

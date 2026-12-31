@@ -120,35 +120,35 @@ test('Chip lối tắt «Chưa xếp hôm nay»: id 6 ở CUỐI hàng, khoá `u
   assert.match(code(raw(DIR, 'reservation.component.ts')), /order: RESERVATION_SHORTCUTS\.map\(\(s\) => s\.id\)/, 'thứ tự chip của lõi = thứ tự danh mục (6 đứng cuối)');
 });
 
-// ───────────────────────────── (3) Số dư Folio âm ⇒ «Dư x» ─────────────────────────────
+// ───────────────────────────── (3) Số dư âm ⇒ «Thừa x» ─────────────────────────────
 
-test('Số dư Folio của DANH SÁCH: âm ⇒ «Dư 950.000» (cam + tooltip «Khách đang dư»); dương và 0 giữ nguyên; không số ⇒ «—»', () => {
-  assert.deepEqual(u.listTotalView(-950_000, tVi), { text: 'Dư 950.000', cls: 'g-text--warn', tipKey: 'reservation.list.balanceCredit' });
+test('Số dư Folio của DANH SÁCH: âm ⇒ «Thừa 950.000» (cam + tooltip «Khách thừa»); dương và 0 giữ nguyên; không số ⇒ «—»', () => {
+  assert.deepEqual(u.listTotalView(-950_000, tVi), { text: 'Thừa 950.000', cls: 'g-text--warn', tipKey: 'reservation.list.balanceCredit' });
   assert.equal(u.listTotalView(-950_000, tEn).text, 'Credit 950.000');
-  assert.equal(u.listTotalView(-1, tVi).text, 'Dư 1');
+  assert.equal(u.listTotalView(-1, tVi).text, 'Thừa 1');
   assert.deepEqual(u.listTotalView(350_000, tVi), { text: '350.000', cls: 'g-text--error', tipKey: 'reservation.list.remainingOwe' });
   assert.deepEqual(u.listTotalView(0, tVi), { text: '0', cls: 'g-text--success', tipKey: null });
   assert.deepEqual(u.listTotalView(0, tVi, true), { text: '0', cls: 'g-text--muted', tipKey: null });
   assert.deepEqual(u.listTotalView(null, tVi), { text: '—', cls: '', tipKey: null });
   assert.deepEqual(u.listTotalView(Number.NaN, tVi), { text: '—', cls: '', tipKey: null });
-  assert.equal(lookup(vi, 'reservation.list.creditText'), 'Dư {{v}}');
+  assert.equal(lookup(vi, 'reservation.list.creditText'), 'Thừa {{v}}');
   assert.equal(lookup(en, 'reservation.list.creditText'), 'Credit {{v}}');
 });
 
-test('Hàm DÙNG CHUNG không đổi: totalView / balanceView vẫn «−950.000» (dải đầu hộp chi tiết, màn khác); chỉ cột danh sách dùng biến thể riêng', () => {
+test('Hàm DÙNG CHUNG không đổi: totalView / balanceView vẫn «−950.000» (dải đầu hộp chi tiết, màn khác); cột danh sách và dải đầu tự bỏ dấu âm', () => {
   assert.equal(u.totalView(-950_000).text, '−950.000');
   assert.equal(u.balanceView(-950_000).text, '−950.000');
   assert.equal(u.balanceView(-950_000, 'x').tipKey, 'reservation.list.balanceCredit');
   const h = html();
   assert.match(h, /@let total = listTotalView\(element\.totalAmount, !element\.serviceAmount && !element\.paidAmount\);/);
   assert.doesNotMatch(h, /\btotalView\(/, 'mẫu danh sách không còn gọi hàm dùng chung');
-  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*return totalView\(/, 'dải đầu hộp chi tiết vẫn totalView (dấu «−»)');
+  assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{\s*const m = this\.moneySummary;\s*const value = [^\n]*\s*return \{ \.\.\.totalView\(value, [^\n]*text: this\.money\(value === null \? null : Math\.abs\(value\)\) \};/, 'dải đầu hộp chi tiết: màu và chú thích của totalView, số luôn dương (dev 2026-12-31)');
 });
 
 test('Component nối hàm thuần với bản dịch THẬT: `listTotalView` và `roomsLineOf` chạy mã của reservation.component.ts', () => {
   const deps = { listTotalView: u.listTotalView, roomsLine: u.roomsLine };
   const box = lineBox('readonly listTotalView', deps, { translate: { instant: tVi } }, 'list');
-  assert.equal(box.listTotalView(-950_000).text, 'Dư 950.000');
+  assert.equal(box.listTotalView(-950_000).text, 'Thừa 950.000');
   assert.equal(box.listTotalView(950_000).text, '950.000');
   const enBox = lineBox('readonly listTotalView', deps, { translate: { instant: tEn } }, 'list');
   assert.equal(enBox.listTotalView(-5).text, 'Credit 5');

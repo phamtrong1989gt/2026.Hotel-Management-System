@@ -235,7 +235,7 @@ async function deps() {
   return {
     ...pick('billTotal', 'depositTotal', 'undoDeadline', 'noShowBlocked', 'blockingBills', 'dayOf', 'cancelHoldBlocked', 'undoKindOf', 'undoBlockKey', 'systemDayText', 'RESERVATION_STATUS'),
     bandCell: b.bandCell, roomBandCell: b.roomBandCell, stayBandCell: b.stayBandCell, stayShortText: b.stayShortText,
-    BAND_FORMAT: f, billsTone: (await loadBillsTone()), signedMoneyText: (v) => `M(${v})`, formatMoneyVi: (v) => `T(${v})`, formatDateTime: () => 'HM',
+    BAND_FORMAT: f, billsTone: (await loadBillsTone()), owedText: (v) => `M(${v})`, formatMoneyVi: (v) => `T(${v})`, formatDateTime: () => 'HM',
   };
 }
 
@@ -271,10 +271,10 @@ test('Dải Đổi phòng: Phòng (mã đơn) · Lưu trú · Khách; nhận ng�
   assert.match(ts('detail', 'reservation-detail'), /openWrite\(ReservationMoveFormComponent, \{[^}]*systemDate: this\.systemDate/);
 });
 
-test('Dải Check-out: bốn ô, «Còn phải xử lý» là tổng bill kèm số bill', async () => {
+test('Dải Check-out: bốn ô, «Còn nợ» là tổng bill kèm số bill', async () => {
   const d = await deps();
   const p = { bookingReference: 'BK-1', checkOutTime: 'OUT2', checkOutTimeStandard: '12:00', rentalType: 0 };
-  const one = box('check-out', ['private buildBand(', 'get total('], d, { data: { room: { ...ROOM, actualCheckInTime: 'AIN' } }, bills: [{ balance: 300 }, { balance: -100 }] });
+  const one = box('check-out', ['private buildBand(', 'private owed(', 'get total('], d, { data: { room: { ...ROOM, actualCheckInTime: 'AIN' } }, bills: [{ balance: 300 }, { balance: -100 }] });
   one.buildBand(p);
   assert.deepEqual(labels(one.band), [L('dlg.fact.room'), L('checkOut.checkedInAt'), L('checkOut.departure'), L('checkOut.remaining')]);
   assert.match(one.band[0].sub, /^BK-1 · /);
@@ -288,12 +288,12 @@ test('Dải Check-out: bốn ô, «Còn phải xử lý» là tổng bill kèm s
   assert.equal(one.band[3].sub, undefined);
 });
 
-test('Dải Huỷ / Không đến: «Đã cọc» + «Số dư Folio» của RIÊNG Folio phòng (không cộng quỹ chung) + nhãn Tạm giữ', async () => {
+test('Dải Huỷ / Không đến: «Đã cọc» + «Còn nợ» của RIÊNG Folio phòng (không cộng quỹ chung) + nhãn Tạm giữ', async () => {
   const d = await deps();
   const own = { folioReservationRoomId: 7, balance: 150, hasDeposit: false };
   const shared = { folioReservationRoomId: null, balance: -2000, hasDeposit: true };
   const p = { reservationRoomId: 7, roomCode: '103', bookingReference: 'BK-1', blockCode: null, bills: [own, shared] };
-  const one = box('cancel', ['private buildBand(', 'get billsBlocking(', 'get deposit(', 'money('], d, { data: { room: ROOM, ordererFullName: 'Người đặt' }, precheck: p, bills: p.bills });
+  const one = box('cancel', ['private buildBand(', 'private owed(', 'get billsBlocking(', 'get deposit(', 'money('], d, { data: { room: ROOM, ordererFullName: 'Người đặt' }, precheck: p, bills: p.bills });
   one.buildBand(p);
   assert.deepEqual(labels(one.band), [L('dlg.fact.room'), L('dlg.fact.stay'), L('cancelRoom.deposit'), L('room.folio')]);
   assert.equal(one.band[0].sub, 'BK-1 · Người đặt');
@@ -350,11 +350,11 @@ test('Đọc HỎNG (Check-out / Huỷ / Hoàn tác): dải về «—», nút c
   const view = { hotelChanged: false, loading: false, failed: false, roleContext: { currentDepartment: 1 }, cdr: { markForCheck: () => undefined }, readStopped: () => false, hasRole: () => true };
   const boxes = [
     {
-      folder: 'check-out', component: 'ReservationCheckOutFormComponent', heads: ['loadPrecheck(', 'private buildBand(', 'get total(', 'get blockKey(', 'get locked('],
+      folder: 'check-out', component: 'ReservationCheckOutFormComponent', heads: ['loadPrecheck(', 'private buildBand(', 'private owed(', 'get total(', 'get blockKey(', 'get locked('],
       state: { data: { room: ROOM, roleKey: {} }, bills: [{ balance: 300 }], needsEarly: false }, precheck: { systemDate: day, blocks: [], bookingReference: 'BK-1' }, cell: 3,
     },
     {
-      folder: 'cancel', component: 'ReservationCancelFormComponent', heads: ['loadPrecheck(', 'private buildBand(', 'get billsBlocking(', 'get deposit(', 'money(', 'get blockKey(', 'get locked('],
+      folder: 'cancel', component: 'ReservationCancelFormComponent', heads: ['loadPrecheck(', 'private buildBand(', 'private owed(', 'get billsBlocking(', 'get deposit(', 'money(', 'get blockKey(', 'get locked('],
       state: { data: { room: ROOM, roleKey: {} }, bills: [], mode: 'cancel' }, precheck: { systemDate: day, blocks: [], bills: [], reservationRoomId: 7, isHold: false }, cell: 3,
     },
     {

@@ -13,7 +13,7 @@ import type { ReservationDetailComponent, PriceCellView, PriceRowView } from './
 /** Hàng đệm cuối thân lưới (một đối tượng dùng chung — ô vẽ rỗng, không bấm được). */
 const FILLER_ROW: PriceRowView = {
   id: -1, filler: true, room: null, cells: {}, label: '', statusText: '', statusTone: '', statusIcon: '', hourly: false, hourlyText: '', selected: false,
-  typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioClass: '',
+  typeName: '', subText: '', roomTip: '', noGuest: false, guestsText: '', folioText: '', folioWord: '', folioClass: '',
   serviceText: '', serviceClass: '', paidText: '', paidClass: '', timeIn: { day: '', hour: '', actual: false, tip: '' }, timeOut: { day: '', hour: '', actual: false, tip: '' },
   grid: { reservationRoomId: -1, roomTypeId: 0, status: -1, rentalType: 0, checkInTime: '', checkOutTime: '', isDefaultPrice: true, hasManualNights: false, rowLockReason: 'NONE', editable: false, cells: [], rowTotal: 0 },
 };
@@ -338,7 +338,7 @@ export class ReservationGridView {
     const hourly = row.rentalType === 1;
     // #113 mục 3: «Tiền DV» / «Tiền thanh toán» — thứ tự nguồn: lưới giá trước, phòng-đơn sau; số 0 / không số mờ; chỉ đọc, bấm số không mở gì (bấm dòng vẫn chọn phòng-đơn như mọi ô)
     const money = roomMoneyColumns(row, room, { money: (v) => this.money(v) });
-    // #147: cột «Còn thiếu» = DV − đã trả THEO PHÒNG (phòng đính vào dịch vụ và khoản trả); dòng «Folio» của bảng điều khiển phải vẫn là số dư Folio thật
+    // #147: cột «Còn nợ» = DV − đã trả THEO PHÒNG (phòng đính vào dịch vụ và khoản trả); dòng «Folio» của bảng điều khiển phải vẫn là số dư Folio thật
     const folio = money.balance;
     const folioTone = folioColumnTone(folio, nothingPosted(row.folioCharges ?? room?.folioCharges, row.folioPaid ?? room?.folioPaid));
     const hours = Math.max(0, Math.round((Date.parse(row.checkOutTime) - Date.parse(row.checkInTime)) / 3_600_000));
@@ -347,7 +347,8 @@ export class ReservationGridView {
       label: row.roomCode ? this.roomCodeText(row.roomCode) : this.translate.instant('reservation.room.unassigned'), statusText: this.statusText(row.status), statusTone: this.statusTone(row.status),
       statusIcon: this.statusIcon(row.status), hourly, hourlyText: hourly ? this.translate.instant('reservation.grid.hourly', { n: hours }) : '', selected: !this.editing && this.selected?.id === row.reservationRoomId,
       typeName: row.roomTypeName ?? room?.roomTypeName ?? '',
-      folioText: this.money(folio), folioClass: folioTone ? `g-text--${folioTone}` : 'g-text--muted',
+      // Số luôn dương; khách thừa tiền ⇒ chữ «Thừa» đứng trước (dev 2026-12-31 — không để người đọc nhớ quy ước dấu âm)
+      folioText: this.money(typeof folio === 'number' ? Math.abs(folio) : folio), folioWord: (folio ?? 0) < 0 ? this.translate.instant('reservation.grid.credit') : '', folioClass: folioTone ? `g-text--${folioTone}` : 'g-text--muted',
       serviceText: money.service.text, serviceClass: money.service.cls, paidText: money.paid.text, paidClass: money.paid.cls,
       timeIn: this.timeCell('In', room?.checkInTime ?? row.checkInTime, room?.actualCheckInTime),
       timeOut: this.timeCell('Out', room?.checkOutTime ?? row.checkOutTime, room?.actualCheckOutTime),

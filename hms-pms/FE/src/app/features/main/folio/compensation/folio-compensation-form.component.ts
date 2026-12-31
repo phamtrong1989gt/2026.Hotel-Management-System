@@ -146,7 +146,7 @@ export class FolioCompensationFormComponent extends FolioWriteBase implements On
     if (value === null) return { required: true };
     if (!isWholeMoney(value) || value <= 0) return { amount: { messageKey: 'folio.err.amount' } };
     const balance = this.balanceNow;
-    return value > compensationCap(balance) ? { cap: { messageKey: 'folio.err.compensationCap', params: { balance: this.money(balance) } } } : null;
+    return value > compensationCap(balance) ? { cap: { messageKey: balance > 0 ? 'folio.err.compensationCap' : 'folio.err.noDebt', params: { balance: this.money(balance) } } } : null;
   }
 
   override saveApi = (_isEdit: boolean): any => {

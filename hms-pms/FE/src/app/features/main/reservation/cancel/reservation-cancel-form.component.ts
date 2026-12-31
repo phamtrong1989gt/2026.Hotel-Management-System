@@ -31,7 +31,7 @@ import { formatDateTime } from '@core/utils/date.util';
 import { BandCell, bandCell, roomBandCell, stayBandCell } from '../reservation.band.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
-import { signedMoneyText } from '../reservation.list.util';
+import { owedText } from '../reservation.list.util';
 import { billsTone } from '../../../shared/balance-tone.util';
 
 export type ReservationCancelMode = 'cancel' | 'noShow';
@@ -71,7 +71,7 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
   readonly billColumns: SimpleTableColumn<ReservationBillDTO>[] = [
     { key: 'page', label: 'reservation.checkOut.page', width: '72px', align: 'end' },
     { key: 'folioName', label: 'reservation.checkOut.folio' },
-    { key: 'balance', label: 'reservation.checkOut.balance', width: '150px', align: 'end', format: (v) => signedMoneyText(Number(v)) },
+    { key: 'balance', label: 'reservation.checkOut.balance', width: '150px', align: 'end', format: (v) => this.owed(Number(v)) },
   ];
   private readonly intent: RequestIntent;
   private readonly feeIntent: RequestIntent;
@@ -137,10 +137,14 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
   /** Ba bước Ghi phí › Thu / hoàn › Huỷ (A6-3); rỗng ⇒ không vẽ. */
   get steps(): CancelStep[] { return cancelSteps(this.feeVisible, !!this.feePosted, this.billsBlocking); }
 
-  /** Chữ một bước (bước 1 nêu số đã ghi — dev 2026-12-24, S1: không nêu mã giao dịch; bước 2 nêu số còn lại, dấu trừ chuẩn). */
+  /** Số dư viết cho ô nhãn «Còn nợ»: khách thừa tiền thì «Thừa …», không dấu âm. */
+  private owed(value: number): string { return owedText(value, (key, params) => this.translate.instant(key, params)); }
+
+  /** Chữ một bước (bước 1 nêu số đã ghi — dev 2026-12-24, S1: không nêu mã giao dịch; bước 2 nêu số còn lại theo chiều: thu khoản khách còn nợ hay hoàn khoản khách thừa). */
   stepText(key: CancelStep['key']): string {
     if (key === 'fee' && this.feePosted) return this.translate.instant('reservation.cancelRoom.step.feeDone', { amount: this.money(this.feePosted.amount) });
-    if (key === 'collect' && this.billsBlocking) return this.translate.instant('reservation.cancelRoom.step.collectLeft', { amount: signedMoneyText(billTotal(blockingBills(this.precheck?.bills, this.precheck?.reservationRoomId ?? 0))) });
+    const left = key === 'collect' && this.billsBlocking ? billTotal(blockingBills(this.precheck?.bills, this.precheck?.reservationRoomId ?? 0)) : 0;
+    if (left !== 0) return this.translate.instant(`reservation.cancelRoom.step.${left > 0 ? 'collectLeft' : 'refundLeft'}`, { amount: this.money(Math.abs(left)) });
     return this.translate.instant(`reservation.cancelRoom.step.${key}`);
   }
 
@@ -208,7 +212,7 @@ export class ReservationCancelFormComponent extends ReservationWriteBase impleme
       roomBandCell({ roomCode: p?.roomCode ?? r.roomCode, roomTypeName: r.roomTypeName }, [p?.bookingReference ?? this.data.bookingReference, this.data.ordererFullName], t, 1.15),
       stayBandCell(r, BAND_FORMAT, t, 1.25),
       bandCell(t('reservation.cancelRoom.deposit'), money ? this.money(this.deposit) : null, { flex: 0.75 }),
-      bandCell(t('reservation.room.folio'), money ? signedMoneyText(billTotal(blockingBills(money.bills, money.reservationRoomId))) : null,
+      bandCell(t('reservation.room.folio'), money ? this.owed(billTotal(blockingBills(money.bills, money.reservationRoomId))) : null,
         { tone: money ? billsTone(billTotal(blockingBills(money.bills, money.reservationRoomId)), this.billsBlocking) : undefined, flex: 0.75 }),
     ];
   }

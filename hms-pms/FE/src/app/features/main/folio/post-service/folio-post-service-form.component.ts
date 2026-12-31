@@ -489,8 +489,8 @@ export class FolioPostServiceFormComponent extends FolioWriteBase implements OnI
     const kept = this.keptForNext;
     this.doneText = this.lastResult
       ? this.sentSummary
-        ? this.translate.instant('folio.postCols.done', { ...this.sentSummary, balance: folioMoney(this.lastResult.billBalance) })
-        : this.translate.instant('folio.post.lastResult', { balance: folioMoney(this.lastResult.billBalance) })
+        ? this.translate.instant('folio.postCols.done', { ...this.sentSummary, balance: this.words(this.lastResult.billBalance) })
+        : this.translate.instant('folio.post.lastResult', { balance: this.words(this.lastResult.billBalance) })
       : null;
     this.lastResult = null;
     this.sentSummary = null;

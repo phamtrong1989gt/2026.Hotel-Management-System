@@ -20,7 +20,7 @@ public class CommandRequest : IAggregateRoot, IHotelScoped
     /// <summary>Khách sạn (A-10) — thành phần thứ nhất của khoá chính; do repository có phạm vi đóng dấu từ ngữ cảnh (A-83).</summary>
     public int HotelId { get; set; }
 
-    /// <summary>Mã ý định thao tác do giao diện sinh MỘT lần mỗi lần mở hộp (≤ 64 ký tự, <c>varchar</c>) — thành phần thứ hai của khoá chính.</summary>
+    /// <summary>Mã ý định thao tác do giao diện sinh theo quy tắc của từng lệnh (≤ 64 ký tự, <c>varchar</c>) — thành phần thứ hai của khoá chính.</summary>
     [MaxLength(64)]
     public string RequestId { get; set; } = string.Empty;
 

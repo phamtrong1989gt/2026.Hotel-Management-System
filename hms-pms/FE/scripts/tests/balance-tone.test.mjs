@@ -65,7 +65,7 @@ test('các ô số dư ở mẫu HTML lấy màu từ hàm chung', () => {
   assert.match(read('main', 'reservation', 'detail', 'reservation-transactions-tab.component.html'), /\[ngClass\]="balanceToneClass\(row\.totals\.balance, !row\.totals\.service && !row\.totals\.paid\)"/);
   assert.match(read('main', 'reservation', 'reservation.component.html'), /listTotalView\(element\.totalAmount, !element\.serviceAmount && !element\.paidAmount\)/);
   const detail = read('main', 'reservation', 'detail', 'reservation-detail.component.ts');
-  assert.match(detail, /totalView\(this\.moneyFailed \? null : m\?\.balance \?\? 0, nothingPosted\(m\?\.balance, m\?\.paidNet\)\)/);
+  assert.match(detail, /const value = this\.moneyFailed \? null : m\?\.balance \?\? 0;\s*return \{ \.\.\.totalView\(value, nothingPosted\(m\?\.balance, m\?\.paidNet\)\)/);
   assert.match(detail, /balanceToneClass\(balance, nothingPosted\(view\?\.grid\.folioCharges \?\? r\.folioCharges, view\?\.grid\.folioPaid \?\? r\.folioPaid\)\)/);
   assert.match(detail, /folioColumnTone\(folio, nothingPosted\(row\.folioCharges \?\? room\?\.folioCharges, row\.folioPaid \?\? room\?\.folioPaid\)\)/);
   assert.match(read('main', 'reservation', 'detail', 'reservation-detail.component.html'), /\[class\.rv-band__bal--error\]="balanceClass === 'g-text--error'"/);

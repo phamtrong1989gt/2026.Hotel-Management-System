@@ -69,7 +69,7 @@ public sealed class FolioClosedOrderBalanceNightAuditCheck : INightAuditCheck
             var booking = orders.GetValueOrDefault(bill.ReservationId, bill.ReservationId.ToString(CultureInfo.InvariantCulture));
             var last = written.GetValueOrDefault((bill.ReservationId, bill.FolioReservationRoomId, bill.Page));
             issues.Add(new NightAuditIssue(IssueCode,
-                $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)} còn số dư {FolioNightAuditText.Money(bill.Balance)}",
+                $"Đơn {booking} đã đóng nhưng bill trang {bill.Page.ToString(CultureInfo.InvariantCulture)} của {FolioNightAuditText.FolioLabel(bill.FolioReservationRoomId, labels)} {FolioRules.BalanceWords(bill.Balance)}",
                 NightAuditIssueLevel.Block, $"Đơn {booking}", last?.CreatedUser, last?.CreatedDate, FolioNightAuditText.FolioLink(bill.ReservationId)));
         }
 

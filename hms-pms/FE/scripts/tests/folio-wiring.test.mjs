@@ -121,7 +121,9 @@ test('Màn chọn đơn (dev 2026-12-09): mỗi ô một dòng · hai cột ẩn
   const ts = code(raw(DIR, 'folio.component.ts'));
   const cols = [...ts.matchAll(/col\('(\w+)', \{([^\n]*)\}\),/g)];
   assert.deepEqual(cols.map((m) => m[1]), ['roomCodes', 'bookingName', 'ordererFullName', 'ordererPhone', 'bookingReference', 'status', 'folioBalance', 'arrival', 'departure', 'serviceAmount', 'paidAmount', 'partnerName', 'createdUser', 'createdDate']);
-  assert.deepEqual(cols.filter((m) => /hidden: true/.test(m[2])).map((m) => m[1]), ['partnerName', 'createdUser', 'createdDate']);
+  assert.deepEqual(cols.filter((m) => /hidden: true/.test(m[2])).map((m) => m[1]), ['bookingName', 'partnerName', 'createdUser', 'createdDate'], 'Tên đặt phòng ẩn sẵn: viết cạnh Người đặt (dev 2026-12-31)');
+  assert.match(raw(DIR, 'folio.component.html'), /@case \('ordererFullName'\) \{[\s\S]*?@let bookingName = bookingNameLine\(element\);[\s\S]*?@if \(bookingName\) \{ <span class="g-text--muted">· \{\{ bookingName \}\}<\/span> \}/, 'tên đặt phòng đứng sau người đặt');
+  assert.match(ts, /col\('ordererFullName', \{ width: '224px'/, 'đủ chỗ cho họ tên người Việt bốn chữ và tên đoàn');
   const dto = csProps(join(BE, 'Application', 'DTO', 'ReservationDTO.cs'));
   for (const field of ['ordererPhone', 'arrival', 'departure', 'roomCount', 'guestCount', 'serviceAmount', 'paidAmount', 'isArrivalToday', 'isDepartureToday']) assert.ok(dto.includes(field), `SearchPaged trả ${field}`);
   assert.match(ts, /searchPaged\(query\)\.pipe\(switchMap\(\(res\) => this\.withFolioExtras\(res\)\)\)/, 'ghép xong rồi mới vẽ — không nháy hai lần');

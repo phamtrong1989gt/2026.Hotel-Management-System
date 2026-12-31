@@ -184,7 +184,7 @@ test('«Mở Folio» ở hộp đơn của Đặt phòng: MỘT điểm nối, h
   // Hộp chi tiết (ui-design-detail.md 2.1 · 2.4.4 · 2.5; v2 #108; dev GIỮ cả hai lối ở bảng điều khiển — Reservation #109 mục 8): BỐN LỐI VÀO — (1) nút Folio đầu hộp, (2) dòng «Folio phòng»
   // của ct-info bảng điều khiển, (3) mục «Mở Folio» trong menu ⋮ thao tác phòng (RoomOp 'folio'), (4) tên Folio ở dòng nhóm tab Giao dịch — MỘT điểm nối openFolio(), mọi lối theo folioAllowed.
   // (2) Reservation v2 V2-10 (decisions #108): giá trị bấm được (ct-info click) CHỈ khi folioAllowed
-  assert.match(tsText, /if \(this\.folioAllowed\) \{\s*folio\.value = t\('reservation\.panel\.folioOpen', \{ v: this\.money\(balance\) \}\);\s*folio\.click = \(\) => this\.openFolio\(\);/, '«Mở Folio» cùng hàng Folio phòng ở bảng điều khiển');
+  assert.match(tsText, /if \(this\.folioAllowed\) \{\s*folio\.value = t\('reservation\.panel\.folioOpen', \{ v: this\.folioWords\(balance\) \}\);\s*folio\.click = \(\) => this\.openFolio\(\);/, '«Mở Folio» cùng hàng Folio phòng ở bảng điều khiển');
   // (3) #109 N2: mục ⋮ — hiện theo folioAllowed, bấm gọi đúng openFolio()
   assert.match(tsText, /case 'folio': return this\.folioAllowed;/, 'mục ⋮ «Mở Folio» gác folioAllowed (bỏ gác ⇒ người thiếu Folio/Index thấy mục)');
   assert.match(tsText, /case 'folio': return this\.openFolio\(\);/, 'mục ⋮ mở qua điểm nối duy nhất');

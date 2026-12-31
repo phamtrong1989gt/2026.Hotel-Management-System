@@ -244,13 +244,16 @@ test('cột «Giờ ghi» hiện đủ ngày tháng năm', () => {
   assert.match(read(DIR, 'parts', 'shift-cash-lines-view.component.html'), /date: 'dd\/MM\/yyyy HH:mm'/);
 });
 
-test('sổ ca bám NGÀY HỆ THỐNG + giờ trong ngày (decisions #43): hộp «Chi tiết», khối hoạt động, giờ mở ca, báo cáo đều ghép qua systemAt; giờ máy thật chỉ ở chú thích', () => {
+test('sổ ca bám NGÀY HỆ THỐNG + giờ trong ngày (decisions #43): hộp «Chi tiết», khối hoạt động, báo cáo đều ghép qua systemAt; giờ máy thật chỉ ở chú thích', () => {
   const dialog = read(DIR, 'parts', 'shift-cash-lines-view.component.html');
   assert.match(dialog, /\{\{ at\(row\.dateSystem, row\.createdDate\) \| date: 'dd\/MM\/yyyy HH:mm' \}\}/, 'chi tiết: ngày hệ thống ghép giờ');
   assert.match(dialog, /\[attr\.title\]="row\.createdDate \| date: 'dd\/MM\/yyyy HH:mm'"/, 'giờ máy đầy đủ nằm ở chú thích');
   assert.doesNotMatch(dialog, /gSimpleCell="dateSystem"/, 'không còn cột «Ngày HT» tách rời: một cột ngày giờ cho cả bốn loại');
   assert.match(read(DIR, 'parts', 'shift-activity-block.component.html'), /@let when = at\(row\.businessDate, row\.createdDate\);/, 'khối hoạt động');
-  assert.match(read(DIR, 'mine', 'shift-mine.component.html'), /at\(current\.businessDate, current\.openedAt\) \| date/, 'giờ mở ca');
+  // Riêng dòng «Mở từ …» của Ca của tôi: giờ THẬT, vì «Đã mở n giờ» đứng cạnh tính theo giờ thật; ngày hệ thống ghi riêng khi khác (dev 2026-12-31)
+  const mine = read(DIR, 'mine', 'shift-mine.component.html');
+  assert.match(mine, /'shift\.openedSince' \| translate: \{ at: \(current\.openedAt \| date: 'HH:mm dd\/MM\/yyyy'\) \}/, 'giờ mở ca');
+  assert.match(mine, /@if \(otherSystemDay\(current\.businessDate, current\.openedAt\); as day\) \{[\s\S]*?'shift\.systemDay' \| translate: \{ date: \(day \| date: 'dd\/MM\/yyyy'\) \}/, 'ngày hệ thống ghi riêng');
   const report = read(DIR, 'report', 'shift-report.component.ts');
   assert.match(report, /row\('openedAt', systemAt\(r\.shift\.businessDate, r\.shift\.openedAt\)/, 'báo cáo: giờ mở ca');
   assert.match(report, /row\('closedAt', systemAt\(r\.shift\.closedBusinessDate, r\.shift\.closedAt\)/, 'báo cáo: giờ đóng ca');
@@ -280,7 +283,7 @@ test('lệnh Đóng gửi expectedCashSeen = số của phiếu đang xem; ca kh
   assert.match(src, /buildClosePayload\(\{ \.\.\.raw, differenceReason: difference === 0 \? null : raw\.differenceReason \}, sheet\.expectedCash, ''\)/);
   assert.match(src, /sendWithIntent\(this\.intent, fingerprintOf\(draft\)/, 'lệnh đóng theo ý định (RequestId)');
   assert.match(src, /this\.data\.onClosed\(result \?\? null\)/, 'báo trang khi máy chủ nhận lệnh');
-  assert.match(read(DIR, 'close', 'shift-close-form.component.html'), /overThreshold \? 'shift\.sendApproval' : 'shift\.closeShift'/, 'vượt ngưỡng ⇒ nút «Gửi duyệt»');
+  assert.match(read(DIR, 'close', 'shift-close-form.component.html'), /overThreshold \? 'shift\.sendApproval' : 'shift\.confirmClose'/, 'vượt ngưỡng ⇒ nút «Gửi duyệt»');
 });
 
 // ── (5) route, quyền, giao diện ────────────────────────────────────────────

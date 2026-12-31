@@ -174,7 +174,7 @@ test('B6 (hành vi): hàng đệm FILLER_ROW (hằng thật của component) —
   const f = constLiteral('FILLER_ROW');
   assert.equal(f.filler, true);
   assert.equal(f.id, -1, 'không trùng id phòng-đơn thật');
-  for (const k of ['serviceText', 'serviceClass', 'paidText', 'paidClass', 'folioText', 'folioClass', 'label', 'statusText', 'typeName', 'subText', 'guestsText']) assert.equal(f[k], '', `FILLER_ROW.${k} rỗng`);
+  for (const k of ['serviceText', 'serviceClass', 'paidText', 'paidClass', 'folioText', 'folioWord', 'folioClass', 'label', 'statusText', 'typeName', 'subText', 'guestsText']) assert.equal(f[k], '', `FILLER_ROW.${k} rỗng`);
   assert.deepEqual([f.timeIn.day, f.timeOut.day], ['', ''], 'ô «Nhận / Trả» rỗng');
   assert.deepEqual(f.cells, {}, 'không ô giá');
 });
@@ -330,7 +330,7 @@ test('i18n vi / en: #114 ô lọc cột (findRoom; #114b searchGuest · searchGu
   assert.equal(vi.grid.searchGuest, 'Tìm tên khách');
   assert.equal(vi.grid.colService, 'Tiền DV');
   assert.equal(vi.grid.colPaid, 'Tiền thanh toán');
-  assert.equal(vi.grid.colDue, 'Còn thiếu');   // #150
+  assert.equal(vi.grid.colDue, 'Còn nợ');   // dev 2026-12-31 (thay «Còn thiếu» #150)
   for (const [lang, r] of [['vi', vi], ['en', en]]) {
     for (const k of ['findRoom', 'searchGuest', 'searchGuestHint', 'loading', 'colService', 'colServiceTip', 'colPaid', 'colPaidTip', 'colFolio', 'colDue', 'colDueTip']) assert.ok(r.grid[k]?.trim(), `${lang}: grid.${k}`);
     assert.equal(r.grid.serviceTip, undefined, `${lang}: #145 không tách «Tiền phòng» ở ô tiền`);

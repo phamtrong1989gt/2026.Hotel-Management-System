@@ -10,7 +10,7 @@ import type { SimpleTableRowTone } from '@ui/simple-table';
 import type { RequestIntent } from '../../shared/request-intent.util';
 import { FolioContextKind, FolioPostContextDTO, FolioPostResultDTO } from './folio.model';
 import { FolioService } from './folio.service';
-import { blockedNote, fieldKey, fingerprintOf, folioMoney, folioSegments, mustStop, outcomeKind, typedAmountText } from './folio.util';
+import { balanceWords, blockedNote, fieldKey, fingerprintOf, folioMoney, folioSegments, mustStop, outcomeKind, owedCell, typedAmountText } from './folio.util';
 import { debtBills, isBlockedRow } from './folio.dot2.util';
 import type { FolioBillChoice } from './write-frame/folio-auto-bill.component';
 import { IntentSend, dupIsSame, newFolioIntent, sendWithIntent } from './folio.intent';
@@ -251,10 +251,15 @@ export abstract class FolioWriteBase extends WriteDialogBase<unknown, FolioServi
     });
   }
 
-  /** Câu thành công: «Đã ghi … Số dư bill: X» (máy chủ trả `billBalance`). */
+  /** Số dư viết bằng chữ, không dấu âm: «Còn nợ …» · «Thừa …» · «Đã cân». */
+  words(balance: number): string { return balanceWords(balance, (key) => this.translate.instant(key)); }
+  /** Ô số dư của bảng đã có tiêu đề «Còn nợ»: khách thừa ⇒ «Thừa …», không dấu âm. */
+  owed(balance: number): string { return owedCell(balance, (key) => this.translate.instant(key)); }
+
+  /** Câu thành công: «Đã ghi … Số dư bill: Còn nợ X» (máy chủ trả `billBalance`; viết bằng chữ, không dấu âm). */
   protected successMessage(result: FolioPostResultDTO | null, repeated: boolean): string {
     const key = repeated ? 'folio.postedAgain' : 'folio.posted';
-    return this.translate.instant(key, { balance: result ? folioMoney(result.billBalance) : '—' });
+    return this.translate.instant(key, { balance: result ? this.words(result.billBalance) : '—' });
   }
 
   /** Cảnh báo mềm của máy chủ (giảm giá vượt số nợ…) gộp thành một dòng. */

@@ -1787,10 +1787,22 @@ Dùng lại nguyên khối nhãn + bảng nổi dev đã chốt ở hộp chi ti
 | Phòng nêu tên | chỉ Folio CÒN NỢ (việc hoàn: chỉ Folio còn dư); sổ quỹ chung gọi tên khi trả xong là hết đơn (Check-out đòi mọi bill về 0) |
 | Nút | «Ghi tiền phòng» · «Thanh toán» (tới đúng Folio, đúng trang còn nợ rồi mở hộp) · «Thanh toán cả đơn» (từ hai Folio nợ và trả xong là hết đơn) · «Hoàn tiền» (tới đúng Folio, đúng trang còn dư rồi mở hộp Hoàn tiền) · «Hoàn tác» · «Xem Folio» |
 | Nhiều phòng nợ mà đơn còn phòng ở lại | thu lần lượt, ghi «thu lần lượt, bắt đầu từ P.101»; không dùng hộp cả đơn vì hộp đó thu luôn phòng chưa đến hạn |
-| Đơn đang giữ tiền của khách ở bill khác (cọc ở sổ quỹ chung, thu nhầm trang) | «P.101 · còn thiếu 1.500.000 · đơn đang giữ 2.000.000 của khách · chuyển sang nơi còn nợ trước khi thu thêm», nút «Xem Folio» tới nơi đang giữ; không mời thu vì bấm theo là thu hai lần |
-| Hết nợ mà còn dư tiền khách | «Đến hạn trả hôm nay, còn dư tiền khách» · «P.101 · còn dư 100.000 · hoàn xong mới trả phòng được»; đơn còn phòng ở lại thì «hoàn hoặc chuyển sang phòng khác xong mới trả phòng được»; từ hai nơi thì «hoàn lần lượt, bắt đầu từ …». Còn phòng nợ thì nêu việc thu trước. Phòng chưa ghi đủ tiền phòng (thuê giờ chưa tính tiền giờ) thì chưa mời hoàn. Phòng quá hạn trả: nút «Xem Folio», «gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm». Phần dư là công nợ đối tác hoặc tiền phải chuyển / chia lại cho phòng: nút «Xem Folio», «chưa hoàn thẳng được, xem lại các khoản đã thu» |
-| Bill đã cân mà tiền tính cho phòng còn lệch (#110) | dòng riêng «Phòng phải trả, tiền thu chưa khớp» · «P.101 thừa 100.000, P.102 thiếu 500.000», mỗi phòng một số, không cộng chung. Nút «Xem Folio» tới nơi chứa phần lệch (thường là sổ quỹ chung), không mở hộp. Nhắc cách gỡ: thiếu «chia khoản đã thu cho phòng, chưa đủ thì thu thêm» · thừa «chia sang phòng khác hoặc hoàn cho khách» · cả hai «chia lại khoản đã thu giữa các phòng»; trả xong là hết đơn thì không nhắc thu / hoàn vì mọi bill đã về 0 |
+| Đơn đang giữ tiền của khách ở bill khác (cọc ở sổ quỹ chung, thu nhầm trang) | «P.101 · còn nợ 1.500.000 · đơn đang giữ 2.000.000 của khách · chuyển sang nơi còn nợ trước khi thu thêm», nút «Xem Folio» tới nơi đang giữ; không mời thu vì bấm theo là thu hai lần |
+| Hết nợ mà còn dư tiền khách | «Đến hạn trả hôm nay, khách còn thừa tiền» · «P.101 · khách thừa 100.000 · hoàn xong mới trả phòng được»; đơn còn phòng ở lại thì «hoàn hoặc chuyển sang phòng khác xong mới trả phòng được»; từ hai nơi thì «hoàn lần lượt, bắt đầu từ …». Còn phòng nợ thì nêu việc thu trước. Phòng chưa ghi đủ tiền phòng (thuê giờ chưa tính tiền giờ) thì chưa mời hoàn. Phòng quá hạn trả: nút «Xem Folio», «gia hạn phòng trước, tiền dư có thể trả cho đêm ở thêm». Phần dư là công nợ đối tác hoặc tiền phải chuyển / chia lại cho phòng: nút «Xem Folio», «chưa hoàn thẳng được, xem lại các khoản đã thu» |
+| Bill đã cân mà tiền tính cho phòng còn lệch (#110) | dòng riêng «Phòng phải trả, tiền thu chưa khớp» · «P.101 thừa 100.000, P.102 còn nợ 500.000», mỗi phòng một số, không cộng chung. Nút «Xem Folio» tới nơi chứa phần lệch (thường là sổ quỹ chung), không mở hộp. Nhắc cách gỡ: thiếu «chia khoản đã thu cho phòng, chưa đủ thì thu thêm» · thừa «chia sang phòng khác hoặc hoàn cho khách» · cả hai «chia lại khoản đã thu giữa các phòng»; trả xong là hết đơn thì không nhắc thu / hoàn vì mọi bill đã về 0 |
 | Hết việc | KHÔNG hiện nhãn (không ghi «đã xong» vì đơn có thể còn việc khác) |
 | Lần đầu đang đọc | chưa hiện gì, không khung chờ; lỗi thì «Hôm nay: chưa tải được», bấm để tải lại |
 
 Mã: `main/folio-today-work.ts` (nối), `main/folio-today-work.util.ts` (lọc việc, chọn nút, chọn trang).
+
+## Vòng 9 — Rà soát màn nghiệp vụ cơ bản (dev 2026-12-31 «ok sửa đợt 1 và đợt 2 luôn đi», A-258, decisions #112 – #114)
+
+| Chỗ | Làm |
+|---|---|
+| Mở màn | chọn sẵn Folio đầu tiên còn nợ (không có thì Folio khách thừa, rồi Folio đầu) và trang còn nợ của nó — trước luôn là «Sổ quỹ chung» |
+| Bảng giao dịch | xếp theo ngày hệ thống rồi thứ tự ghi — trước xếp theo tên loại dịch vụ nên ngày nhảy lộn |
+| Ô số dư ở dải đầu | nhãn «Còn nợ» / «Khách thừa», số luôn dương, dòng phụ «Cần thu thêm» / «Trả trước hoặc cần hoàn» / «Đã cân» |
+| Ô số dư trong bảng (điều kiện trả phòng, thanh toán cả đơn, điều chỉnh sau) | tiêu đề «Còn nợ», khách thừa thì «Thừa 200.000» |
+| Câu báo ghi xong | «Số dư bill: Còn nợ 500.000» / «Thừa …» / «Đã cân» |
+| Hộp Thông tin khách | tiêu đề «Thông tin khách · Sổ quỹ chung · Trang 1» (Folio phòng: «Folio 10»), không còn «MAIN» |
+| Danh sách | Người đặt rộng 224px, tên đoàn viết ngay sau; cột «Tên đặt phòng» ẩn sẵn |

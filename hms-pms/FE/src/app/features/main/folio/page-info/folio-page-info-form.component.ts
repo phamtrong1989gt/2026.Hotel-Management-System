@@ -90,7 +90,11 @@ export class FolioPageInfoFormComponent extends BaseDialogModuleComponent<FolioP
   }
 
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
-  get titleText(): string { return this.translate.instant('folio.pageInfo.title', { folio: this.data.folioLabel, page: this.data.page }); }
+  get titleText(): string {
+    // Sổ quỹ chung gọi bằng tên, không «Folio MAIN» (dev 2026-12-24, 2026-12-31).
+    const folio = this.data.folioKey === 0 ? this.translate.instant('folio.card.main') : this.translate.instant('folio.main.folio', { code: this.data.folioLabel });
+    return this.translate.instant('folio.pageInfo.title', { folio, page: this.data.page });
+  }
 
   /** Chỉ xem: Folio đã đóng sổ hoặc thiếu quyền Lưu (R-08-01-24). */
   get readOnly(): boolean { return pageInfoReadOnly(this.info, this.hasRole(this.data.roleKey.SavePageInfo)); }

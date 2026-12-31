@@ -33,6 +33,11 @@ export const BOXES = {
   allRooms: ['batch', 'reservation-all-rooms-form'],
   undo: ['undo', 'reservation-undo-form'],
   batch: ['batch', 'reservation-batch-form'],
+  cancel: ['cancel', 'reservation-cancel-form'],
+  // Hộp của Folio (thư mục cạnh Đặt phòng)
+  folioMain: ['../folio/main', 'folio-main'],
+  folioPayment: ['../folio/payment', 'folio-payment-form'],
+  folioCompensation: ['../folio/compensation', 'folio-compensation-form'],
 };
 export const html = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.html`));
 export const ts = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.ts`));

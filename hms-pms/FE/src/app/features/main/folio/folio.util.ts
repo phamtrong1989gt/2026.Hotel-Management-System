@@ -213,10 +213,10 @@ export function buildTabs(pages: readonly FolioPageTabDTO[]): TabVm[] {
   return tabs;
 }
 
-/** Trang chọn sẵn khi đổi Folio: trang có giao dịch đầu tiên, không có ⇒ trang 1. */
+/** Trang chọn sẵn khi mở / đổi Folio: trang đầu tiên CÒN NỢ (dev 2026-12-31), không trang nào nợ ⇒ trang có giao dịch đầu tiên, không có ⇒ trang 1. */
 export function defaultPage(pages: readonly FolioPageTabDTO[]): number {
-  const first = [...pages].sort((a, b) => a.page - b.page).find((p) => p.count > 0 && p.page !== FOLIO_CANCELLED_PAGE);
-  return first?.page ?? 1;
+  const live = [...pages].sort((a, b) => a.page - b.page).filter((p) => p.count > 0 && p.page !== FOLIO_CANCELLED_PAGE);
+  return (live.find((p) => p.balance > 0) ?? live[0])?.page ?? 1;
 }
 
 /** Trang đích điền sẵn của hộp ghi: trang đang xem; trang HỦY (100) ⇒ trang 1 (không ghi được vào trang 100). */
@@ -953,6 +953,11 @@ export function refundAction(base: ActionState, balance: number, autoMoveToMain:
 export function balanceWords(balance: number, translate: (key: string) => string): string {
   const word = translate(`folio.list.chip.${balanceState(balance)}`);
   return balance === 0 ? word : `${word} ${folioMoney(Math.abs(balance))}`;
+}
+
+/** Số dư trong ô bảng đã có tiêu đề «Còn nợ»: còn nợ / đã cân ⇒ số trơn, khách thừa ⇒ «Thừa 200.000» (không dấu âm). */
+export function owedCell(balance: number | null | undefined, translate: (key: string) => string): string {
+  return typeof balance === 'number' && balance < 0 ? `${translate('folio.list.chip.credit')} ${folioMoney(-balance)}` : folioMoney(balance);
 }
 
 /** Đường dẫn của một Folio: sổ quỹ chung = một đoạn; Folio phòng = «P.103» › «Folio 10». */

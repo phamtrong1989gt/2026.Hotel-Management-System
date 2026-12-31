@@ -19,7 +19,7 @@ import { TimeMarks, liveActualMax, receiveMarks } from '../time-marks.util';
 import { BandCell, bandCell, roomBandCell } from '../reservation.band.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { systemDayText } from '../reservation.detail.util';
-import { signedMoneyText } from '../reservation.list.util';
+import { owedText } from '../reservation.list.util';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { RESERVATION_STATUS, ReservationRoomDTO, ReservationRoomSaveResultDTO } from '../reservation.model';
 import { RESERVATION_REASON_MAX, ReservationBillDTO, ReservationCheckOutPrecheckDTO } from '../reservation.edit.model';
@@ -72,7 +72,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
   readonly billColumns: SimpleTableColumn<ReservationBillDTO>[] = [
     { key: 'page', label: 'reservation.checkOut.page', width: '64px', align: 'end' },
     { key: 'folioName', label: 'reservation.checkOut.folio' },
-    { key: 'balance', label: 'reservation.checkOut.balance', width: '120px', align: 'end', format: (v) => signedMoneyText(Number(v)) },
+    { key: 'balance', label: 'reservation.checkOut.balance', width: '120px', align: 'end', format: (v) => this.owed(Number(v)) },
   ];
   private defaultActual: string | null = null;
   private readonly intent: RequestIntent;
@@ -345,8 +345,11 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     });
   }
 
+  /** Số dư viết cho ô nhãn «Còn nợ»: khách thừa tiền thì «Thừa …», không dấu âm. */
+  private owed(value: number): string { return owedText(value, (key, params) => this.translate.instant(key, params)); }
+
   /**
-   * Dải ngữ cảnh: dựng NGAY khi mở từ phòng-đơn đã truyền (chiều cao đầu hộp không đổi), điền tiếp khi bản đọc về. «Còn phải xử lý» = tổng bill khác 0 (A5-1): còn bill ⇒ đỏ, hết ⇒ xanh;
+   * Dải ngữ cảnh: dựng NGAY khi mở từ phòng-đơn đã truyền (chiều cao đầu hộp không đổi), điền tiếp khi bản đọc về. «Còn nợ» = tổng bill khác 0 (A5-1): còn bill ⇒ đỏ, hết ⇒ xanh;
    * chưa đọc được / bị chặn ⇒ «—». Không lộ mã nội bộ phòng-đơn.
    */
   private buildBand(p: ReservationCheckOutPrecheckDTO | null): void {
@@ -359,7 +362,7 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
       roomBandCell({ roomCode: p?.roomCode ?? room.roomCode, roomTypeName: p?.roomTypeName ?? room.roomTypeName }, [p?.bookingReference, rental], t, 1.15),
       bandCell(t('reservation.checkOut.checkedInAt'), stamp(room.actualCheckInTime ?? p?.checkInTime)),
       bandCell(t('reservation.checkOut.departure'), stamp(p?.checkOutTime ?? room.checkOutTime), { sub: p?.checkOutTimeStandard ? t('reservation.checkOut.standard', { at: p.checkOutTimeStandard }) : undefined }),
-      bandCell(t('reservation.checkOut.remaining'), money ? signedMoneyText(this.total) : null,
+      bandCell(t('reservation.checkOut.remaining'), money ? this.owed(this.total) : null,
         { sub: money ? t('reservation.checkOut.billCount', { n: this.bills.length }) : undefined, tone: money ? billsTone(this.total, this.bills.length > 0) : undefined, flex: 0.8 }),
     ];
   }

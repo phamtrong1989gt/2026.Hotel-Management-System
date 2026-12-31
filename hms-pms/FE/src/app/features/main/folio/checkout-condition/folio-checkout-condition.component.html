@@ -19,7 +19,7 @@
           <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ referenceKey | translate }}</span></div>
           @if (refreshing) { <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'folio.condition.refreshing' | translate }}</p> }
           <p class="g-m-0 g-cluster">
-            <span>{{ 'folio.condition.orderBalance' | translate }}: <span class="g-text--strong" [ngClass]="toneClass(dto.orderBalance)">{{ money(dto.orderBalance) }}</span></span>
+            <span>{{ 'folio.condition.orderBalance' | translate }}: <span class="g-text--strong" [ngClass]="toneClass(dto.orderBalance)">{{ words(dto.orderBalance) }}</span></span>
             <span>
               {{ 'folio.condition.roomFee' | translate }}:
               <span class="g-badge" [class.g-badge--success]="dto.roomFeeEnough" [class.g-badge--warn]="!dto.roomFeeEnough">{{ (dto.roomFeeEnough ? 'folio.condition.enough' : 'folio.condition.missing') | translate }}</span>
@@ -32,7 +32,7 @@
           @if (dto.bills.length > 0) {
             <g-simple-table [columns]="billColumns" [rows]="dto.bills" [caption]="{ key: 'folio.condition.billsTitle', params: { folio: folioLabel } }" dense>
               <ng-template gSimpleCell="page" let-bill><span [class.g-text--muted]="bill.balance === 0">{{ bill.page }}</span></ng-template>
-              <ng-template gSimpleCell="balance" let-bill><span [ngClass]="toneClass(bill.balance, nothingPosted(bill.revenueTotal, bill.paymentTotal))" [class.g-text--strong]="bill.balance !== 0">{{ money(bill.balance) }}</span></ng-template>
+              <ng-template gSimpleCell="balance" let-bill><span [ngClass]="toneClass(bill.balance, nothingPosted(bill.revenueTotal, bill.paymentTotal))" [class.g-text--strong]="bill.balance !== 0">{{ owed(bill.balance) }}</span></ng-template>
               <ng-template gSimpleCell="hint" let-bill>
                 @if (hintKey(bill.balance); as key) {
                   <span class="g-badge" [class.g-badge--error]="bill.balance > 0" [class.g-badge--warn]="bill.balance < 0">{{ (bill.balance > 0 ? 'folio.condition.owed' : 'folio.condition.surplus') | translate }}</span>

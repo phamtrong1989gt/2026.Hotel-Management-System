@@ -363,6 +363,15 @@ export function systemAt(businessDate: string | null | undefined, real: string |
   return `${businessDate.slice(0, 10)}${time}`;
 }
 
+/**
+ * Ngày hệ thống của mốc mở ca khi KHÁC ngày thật (dev 2026-12-31): dòng «Mở từ …» ở Ca của tôi ghi giờ THẬT, vì «đã mở n giờ» đứng cạnh tính theo giờ thật; ngày hệ thống ghi riêng phía sau.
+ * Trùng ngày, thiếu một trong hai ⇒ null (không ghi gì thêm). Danh sách và biên bản ca vẫn theo {@link systemAt} (decisions #43).
+ */
+export function otherSystemDay(businessDate: string | null | undefined, real: string | null | undefined): string | null {
+  const day = businessDate?.slice(0, 10);
+  return day && real && day !== real.slice(0, 10) ? day : null;
+}
+
 /** «dd/MM/yyyy HH:mm» của mốc dạng ISO («2026-12-24T09:05:00»); thiếu / sai dạng ⇒ ''. Chỉ cắt chuỗi, không đổi múi giờ. */
 export function dayTimeText(iso: string | null | undefined): string {
   const match = typeof iso === 'string' ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(iso) : null;

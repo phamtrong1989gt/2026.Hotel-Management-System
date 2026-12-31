@@ -292,7 +292,7 @@
       }
     },
     "pageInfo": {
-      "title": "Guest information · Folio {{folio}} · Page {{page}}",
+      "title": "Guest information · {{folio}} · Page {{page}}",
       "loadError": "Could not load the bill's guest information",
       "purpose": "This information is only for printing the Folio payment slip; it is not a guest profile and does not change the ledger.",
       "closed": "The Folio is closed, guest information cannot be edited.",
@@ -694,9 +694,9 @@
     "checkoutTime": "Departure time",
     "payFor": "Pay for room",
     "payForOpt": {
-      "dueRooms": "Rooms still short ({{amount}})",
+      "dueRooms": "Rooms still owing ({{amount}})",
       "none": "No room",
-      "short": "{{room}} · short {{amount}}",
+      "short": "{{room}} · owes {{amount}}",
       "over": "{{room}} · over {{amount}}",
       "tip": "The room this amount counts for at check-out; the folio stays the same."
     },
@@ -721,6 +721,7 @@
       "refundCap": "The refund exceeds the real money collected on this bill: at most {{max}} can be refunded",
       "receivableCap": "Partner debt exceeds what the guest still owes ({{balance}})",
       "compensationCap": "Compensation exceeds what the guest still owes ({{balance}}); handle the excess outside the system",
+      "noDebt": "The guest owes nothing on this bill",
       "products": {
         "none": "At least one product with quantity above 0 is required",
         "scale": "Quantity has at most 3 decimals",
@@ -798,7 +799,7 @@
       "doneAgain": "The payment of {{n}} bills was already processed by the earlier send.",
       "col": {
         "folio": "Folio",
-        "balance": "Balance",
+        "balance": "Amount owed",
         "kind": "Transaction to post",
         "amount": "Amount"
       },
@@ -888,17 +889,17 @@
       "loadError": "Could not load the check-out conditions",
       "reference": "The result is a reference only; Check-out checks everything again.",
       "refreshing": "Checking again…",
-      "orderBalance": "Order balance",
+      "orderBalance": "Whole booking",
       "roomFee": "Room charge",
       "enough": "Enough",
       "missing": "Missing",
       "missingNights": "missing nights {{nights}}",
       "folio": "Folio",
-      "billsTitle": "Bill balances of Folio {{folio}}",
-      "balance": "Balance",
+      "billsTitle": "Bills of Folio {{folio}}",
+      "balance": "Amount owed",
       "hintCol": "Hint",
       "owed": "Owing",
-      "surplus": "In credit",
+      "surplus": "Guest credit",
       "hint": {
         "owed": "Post a payment or move a partner receivable into this page",
         "surplus": "Refund into this page"
@@ -1096,16 +1097,16 @@
       "loadError": "Could not load the adjustment screen",
       "notEligibleTitle": "Cannot open",
       "consequence": "Old transactions are not edited: every line is posted NEW to the main folio with the current system date and every touched bill must end at 0; it cannot be cancelled afterwards.",
-      "band": "Booking {{ref}} · Booking balance {{balance}} · System date {{date}}",
+      "band": "Booking {{ref}} · Whole booking: {{balance}} · System date {{date}}",
       "linesGroup": "Adjustment lines",
       "col": {
         "kind": "Type",
         "source": "Source transaction / service",
         "input": "Input",
         "total": "Amount",
-        "before": "Balance before",
+        "before": "Owed before",
         "balancing": "Balancing",
-        "after": "Balance after",
+        "after": "Owed after",
         "sum": "S"
       },
       "kind": {
@@ -1145,9 +1146,10 @@
       "paid": "Payments",
       "paidSub": "Partner receivable: {{debt}}",
       "balance": "Amount owed",
+      "credit": "Guest credit",
       "state": {
-        "due": "Guest owes",
-        "credit": "Guest in credit — refund due",
+        "due": "To be collected",
+        "credit": "Prepaid or to be refunded",
         "even": "Settled"
       }
     },
@@ -1235,7 +1237,7 @@
         "paid": "Payments"
       },
       "tip": {
-        "balance": "Sum of the booking Folio balances: positive = guest owes, negative = credit"
+        "balance": "Charges minus payments, summed over all folios of the booking"
       },
       "untouched": "No charges yet",
       "hiddenOwing": "{{count}} folio(s) owe {{amount}}",

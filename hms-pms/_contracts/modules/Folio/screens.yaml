@@ -46,8 +46,8 @@ screens:
       - kind: detail
         nodes:
           - { field: bookingReference }
-          - { field: bookingName }
-          - { field: ordererFullName }
+          - { field: ordererFullName, width: 224 }   # [dev 2026-12-31, A-258] tên đặt phòng khác tên người đặt thì viết ngay sau, chữ mờ; cột «Tên đặt phòng» riêng ẩn sẵn
+          - { field: bookingName, hidden: true }
           - { field: totalBalance }
           - { field: totalPaid }
           - { field: totalService }   # ô «Tiền dịch vụ» = totalRoom + totalCancelFee + totalCompensation + totalService (orderCharges)

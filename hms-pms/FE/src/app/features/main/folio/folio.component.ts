@@ -14,7 +14,7 @@ import type { ContextChange } from '@core/services/role-context.service';
 import { FOLIO_ROLE_ACTIONS, FolioReservationRow } from './folio.model';
 import { FolioPickerService } from './folio.service';
 import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, briefRooms, checkKeyword, folioDate, folioMoney, noRoomLabelKey, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
-import { RESERVATION_STATUS_PILL, collectedText, roomsGuestsParams, signedMoneyText, statusOptions } from '../reservation/reservation.list.util';
+import { RESERVATION_STATUS_PILL, bookingNameLine, collectedText, roomsGuestsParams, signedMoneyText, statusOptions } from '../reservation/reservation.list.util';
 import { FolioMainComponent } from './main/folio-main.component';
 import { FolioRoomChargeData, FolioRoomChargeDialogComponent } from './room-charge/folio-room-charge-dialog.component';
 import { FolioSettingFormComponent } from './setting/folio-setting-form.component';
@@ -39,8 +39,9 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
     colStt(),
     // Thứ tự: những gì thu ngân hỏi + «Còn phải thu» đứng trước để màn 1366 thấy ngay; ngay sau là cột NGÀY (không phải số tiền) để chỗ lấp ló mép phải không bị đọc nhầm số.
     col('roomCodes', { label: 'folio.orderList.col.rooms', width: '132px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.room', maxLength: 20 }), param: 'roomCode' } }),
-    col('bookingName', { width: '128px', sortable: false, cell: cellText(), find: findText({ placeholder: 'folio.orderList.find.bookingName', maxLength: 100 }) }),
-    col('ordererFullName', { width: '128px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.orderer', maxLength: 100 }), param: PICKER_KEYWORD_PARAM } }),
+    // Tên đặt phòng chỉ đơn đoàn mới có ⇒ viết cạnh Người đặt, cột riêng ẩn sẵn (bật lại ở cấu hình cột — dev 2026-12-31).
+    col('bookingName', { hidden: true, width: '160px', sortable: false, cell: cellText(), find: findText({ placeholder: 'folio.orderList.find.bookingName', maxLength: 100 }) }),
+    col('ordererFullName', { width: '224px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.orderer', maxLength: 100 }), param: PICKER_KEYWORD_PARAM } }),
     col('ordererPhone', { label: 'folio.orderList.col.phone', width: '112px', sortable: false, cell: cellText(), find: findText({ placeholder: 'folio.orderList.find.phone', maxLength: 20 }) }),
     col('bookingReference', { label: 'folio.orderList.col.code', width: '132px', cell: cellText('strong'), find: findText({ placeholder: 'folio.orderList.find.code', maxLength: 50 }) }),
     col('status', { sortable: false, cell: cellPill(RESERVATION_STATUS_PILL), find: { type: 'select', items: () => this.statusItems, isNumber: true, multi: true, param: 'status' } }),
@@ -169,6 +170,8 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
   money(value: number | null | undefined): string { return folioMoney(value); }
 
   readonly signedMoney = signedMoneyText;
+  /** Tên đặt phòng khi KHÁC tên người đặt — viết cạnh người đặt, cùng nếp danh sách Đặt phòng. */
+  readonly bookingNameLine = bookingNameLine;
   readonly collected = collectedText;
 
   /** Ô «Phòng»: mã phòng rút gọn (từ Folio); chưa có mã ⇒ null. */

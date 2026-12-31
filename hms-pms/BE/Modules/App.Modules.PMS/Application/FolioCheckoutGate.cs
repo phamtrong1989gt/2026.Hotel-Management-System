@@ -96,13 +96,13 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
     }
 
     /// <summary>
-    /// Mỗi bill khác 0 là MỘT vướng Chặn <c>SO_DU_BILL</c> «Trang [n] của Folio [tên] còn [số dư]» (R-08-09-34; [tên] là mã Folio hoặc MAIN, số dư có dấu).
+    /// Mỗi bill khác 0 là MỘT vướng Chặn <c>SO_DU_BILL</c> «Trang [n] của Folio [tên] còn nợ / thừa [số]» (R-08-09-34; [tên] là «Folio phòng …» hoặc «sổ quỹ chung»; số luôn dương, chữ nói chiều — dev 2026-12-31).
     /// <paramref name="hintWhenOwing"/> (dev 2026-12-12) chỉ được NỐI sau câu gốc ở bill còn DƯƠNG (khách còn nợ); câu gốc, mức Chặn, mã, Folio / Trang / Số dư không đổi.
     /// </summary>
     private static IEnumerable<FolioGateIssue> BillIssues(IEnumerable<FolioBillTotal> bills, PmsRoomLabels names, string? hintWhenOwing = null)
         => bills.Where(x => x.Total != 0).OrderBy(x => x.FolioReservationRoomId ?? int.MinValue).ThenBy(x => x.Page)
             .Select(x => new FolioGateIssue(CodeBillBalance,
-                $"Trang {x.Page} của {names.Folio(x.FolioReservationRoomId)} còn {FolioRules.FormatMoney(x.Total)}" + (x.Total > 0 && hintWhenOwing is not null ? ". " + hintWhenOwing : string.Empty),
+                $"Trang {x.Page} của {names.Folio(x.FolioReservationRoomId)} {FolioRules.BalanceWords(x.Total)}" + (x.Total > 0 && hintWhenOwing is not null ? ". " + hintWhenOwing : string.Empty),
                 FolioGateLevel.Block, x.FolioReservationRoomId, x.Page, x.Total));
 
     /// <summary>
@@ -125,10 +125,9 @@ public sealed class FolioCheckoutGate : IFolioCheckoutGate
         var due = money.Due;
         if (due == 0)
             return null;
-        var head = due > 0 ? $"Phòng còn thiếu {FolioRules.FormatMoney(due)} tiền thanh toán" : $"Phòng đang thu thừa {FolioRules.FormatMoney(0m - due)} tiền thanh toán";
         var hint = due > 0 ? "thu thêm và chọn «Trả cho phòng» là phòng này" : "hoàn tiền và chọn «Trả cho phòng» là phòng này";
         return new FolioGateIssue(CodeRoomPayment,
-            $"{head} (Tiền DV {FolioRules.FormatMoney(money.Charges)}, đã thanh toán cho phòng này {FolioRules.FormatMoney(paid)}). Cách gỡ: {hint}, hoặc dùng «Chia cho các phòng» với khoản đã thu", FolioGateLevel.Block);
+            $"Phòng {FolioRules.BalanceWords(due)} (Tiền DV {FolioRules.FormatMoney(money.Charges)}, đã thanh toán cho phòng này {FolioRules.FormatMoney(paid)}). Cách gỡ: {hint}, hoặc dùng «Chia cho các phòng» với khoản đã thu", FolioGateLevel.Block);
     }
 
     /// <summary>

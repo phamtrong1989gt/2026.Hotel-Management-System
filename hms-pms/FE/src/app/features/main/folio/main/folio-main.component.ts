@@ -291,6 +291,9 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
   /** Số dư viết bằng chữ, không dấu âm: «Còn nợ …» · «Thừa …» · «Đã cân». */
   words(balance: number): string { return balanceWords(balance, (key) => this.translate.instant(key)); }
 
+  /** Số của ô số dư ở dải đầu: luôn dương, chiều do nhãn nói («Còn nợ» / «Khách thừa»). */
+  amountOf(balance: number): string { return folioMoney(Math.abs(balance)); }
+
   /** Khoá i18n nghĩa CHỮ của số dư: `kind` = 'band' (ô Dư nợ của đơn — câu đủ) · 'chip' (thẻ Folio — gọn). */
   balanceText(balance: number, kind: 'band' | 'chip'): string {
     return this.translate.instant(kind === 'band' ? `folio.band.state.${balanceState(balance)}` : `folio.list.chip.${balanceState(balance)}`);
@@ -625,6 +628,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
     // Folio vừa đổi mà bill của nó chưa về: LUÔN áp danh sách và đặt trang mặc định — số trang đang giữ là của Folio cũ.
     const stale = this.billStale;
     const list = stale || !opts.silent || opts.applyList === true || this.overview === null || listDue(now, this.lastListAt, plan.listMs);
+    const opening = this.overview === null;   // lần đầu có dữ liệu (kể cả sau «Thử lại») ⇒ cũng phải tự chọn trang còn nợ, không đứng mãi ở trang 1
     if (list || this.overview === null) {
       this.overview = dto;
       this.lastListAt = now;
@@ -632,7 +636,7 @@ export class FolioMainComponent extends BaseDialogModuleComponent<FolioOverviewD
       this.lastCard = cardOfSelected(dto.folios, this.selectedKey, [this.lastCard, ...this.knownCards], dto.pages) ?? this.lastCard;
       this.tabs = buildTabs(dto.pages);
       const pageIds = new Set(dto.pages.map((p: FolioPageTabDTO) => p.page));
-      if (stale || opts.resetTab || !pageIds.has(this.page)) this.page = defaultPage(dto.pages);
+      if (opening || stale || opts.resetTab || !pageIds.has(this.page)) this.page = defaultPage(dto.pages);
       this.billStale = false;
     } else {
       // Chỉ ô tổng hợp: giữ nguyên thẻ Folio, thẻ Trang và dòng đã chọn.

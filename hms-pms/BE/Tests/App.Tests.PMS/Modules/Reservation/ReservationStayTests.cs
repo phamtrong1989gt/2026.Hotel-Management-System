@@ -93,7 +93,7 @@ public sealed class ReservationStayTests : IDisposable
         var result = await _rig.Request().Service.CheckOut(CheckOut(room), false);
 
         result.Data.ResultCode.Should().Be("LECH_THANH_TOAN_PHONG");
-        result.Message.Should().Contain("còn thiếu 120.000");
+        result.Message.Should().Contain("Phòng còn nợ 120.000");
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND Status = 3").Should().Be(1);
     }
 

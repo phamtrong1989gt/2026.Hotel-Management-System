@@ -292,7 +292,7 @@
       }
     },
     "pageInfo": {
-      "title": "Thông tin khách · Folio {{folio}} · Trang {{page}}",
+      "title": "Thông tin khách · {{folio}} · Trang {{page}}",
       "loadError": "Không tải được thông tin khách của bill",
       "purpose": "Thông tin này chỉ để in Phiếu thanh toán Folio, không phải hồ sơ khách và không đổi sổ giao dịch.",
       "closed": "Folio đã đóng sổ, không sửa được thông tin khách.",
@@ -694,9 +694,9 @@
     "checkoutTime": "Giờ ra",
     "payFor": "Trả cho phòng",
     "payForOpt": {
-      "dueRooms": "Các phòng còn thiếu ({{amount}})",
+      "dueRooms": "Các phòng còn nợ ({{amount}})",
       "none": "Không gắn phòng",
-      "short": "{{room}} · thiếu {{amount}}",
+      "short": "{{room}} · còn nợ {{amount}}",
       "over": "{{room}} · thừa {{amount}}",
       "tip": "Phòng được tính khoản tiền này khi trả phòng; không đổi Folio ghi."
     },
@@ -721,6 +721,7 @@
       "refundCap": "Hoàn tiền vượt số tiền thật đã thu của bill: chỉ hoàn được tối đa {{max}}",
       "receivableCap": "Công nợ đối tác vượt số khách còn nợ ({{balance}})",
       "compensationCap": "Đền bù vượt số khách còn nợ ({{balance}}); phần vượt xử lý ngoài hệ thống",
+      "noDebt": "Khách không còn nợ ở bill này",
       "products": {
         "none": "Cần ít nhất một sản phẩm có số lượng lớn hơn 0",
         "scale": "Số lượng tối đa 3 chữ số thập phân",
@@ -798,7 +799,7 @@
       "doneAgain": "Lệnh thanh toán {{n}} bill đã được xử lý ở lần gửi trước.",
       "col": {
         "folio": "Folio",
-        "balance": "Số dư",
+        "balance": "Còn nợ",
         "kind": "Loại giao dịch sẽ ghi",
         "amount": "Số tiền"
       },
@@ -888,17 +889,17 @@
       "loadError": "Không tải được điều kiện trả phòng",
       "reference": "Kết quả chỉ để tham khảo; Check-out vẫn kiểm lại từ đầu.",
       "refreshing": "Đang kiểm tra lại…",
-      "orderBalance": "Số dư của đơn",
+      "orderBalance": "Cả đơn",
       "roomFee": "Tiền phòng",
       "enough": "Đủ",
       "missing": "Thiếu",
       "missingNights": "thiếu đêm {{nights}}",
       "folio": "Folio",
-      "billsTitle": "Số dư từng bill của Folio {{folio}}",
-      "balance": "Số dư",
+      "billsTitle": "Từng bill của Folio {{folio}}",
+      "balance": "Còn nợ",
       "hintCol": "Gợi ý",
       "owed": "Còn nợ",
-      "surplus": "Đang thừa",
+      "surplus": "Khách thừa",
       "hint": {
         "owed": "Ghi thanh toán hoặc chuyển công nợ đối tác vào trang này",
         "surplus": "Hoàn tiền vào trang này"
@@ -1096,16 +1097,16 @@
       "loadError": "Không tải được màn điều chỉnh",
       "notEligibleTitle": "Không mở được",
       "consequence": "Không sửa giao dịch cũ: mọi dòng ghi MỚI vào sổ quỹ chung với ngày hệ thống hiện tại, mỗi bill bị chạm phải về 0; không huỷ được sau khi ghi.",
-      "band": "Đơn {{ref}} · Số dư đơn {{balance}} · Ngày hệ thống {{date}}",
+      "band": "Đơn {{ref}} · Cả đơn: {{balance}} · Ngày hệ thống {{date}}",
       "linesGroup": "Dòng điều chỉnh",
       "col": {
         "kind": "Dạng",
         "source": "Giao dịch gốc / dịch vụ",
         "input": "Nhập",
         "total": "Thành tiền",
-        "before": "Số dư trước",
+        "before": "Còn nợ trước",
         "balancing": "Dòng cân",
-        "after": "Số dư sau",
+        "after": "Còn nợ sau",
         "sum": "S"
       },
       "kind": {
@@ -1145,9 +1146,10 @@
       "paid": "Tiền thanh toán",
       "paidSub": "Công nợ đối tác: {{debt}}",
       "balance": "Còn nợ",
+      "credit": "Khách thừa",
       "state": {
-        "due": "Khách còn nợ",
-        "credit": "Khách thừa — cần hoàn",
+        "due": "Cần thu thêm",
+        "credit": "Trả trước hoặc cần hoàn",
         "even": "Đã cân"
       }
     },
@@ -1235,7 +1237,7 @@
         "paid": "Tiền thanh toán"
       },
       "tip": {
-        "balance": "Tổng số dư các Folio của đơn: dương = khách còn nợ, âm = đang thừa"
+        "balance": "Tiền DV trừ Tiền thanh toán, cộng mọi Folio của đơn"
       },
       "untouched": "Chưa phát sinh",
       "hiddenOwing": "{{count}} Folio còn nợ {{amount}}",

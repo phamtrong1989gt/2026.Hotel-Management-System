@@ -122,7 +122,7 @@
         @if (subs.paid) { <span class="rv-band__sub" [attr.title]="subs.paid">{{ subs.paid }}</span> }
       </div>
       <div class="rv-band__cell rv-band__bal" [class.rv-band__bal--error]="balanceClass === 'g-text--error'" [class.rv-band__bal--warn]="balanceClass === 'g-text--warn'" [class.rv-band__bal--success]="balanceClass === 'g-text--success'" data-band="balance" data-money [attr.aria-busy]="moneyLoading ? 'true' : null">
-        <span class="rv-band__label">{{ 'reservation.band.balance.label' | translate }}<mat-icon class="g-icon-baseline pms-icon-inline" #rvBalTip="matTooltip" [matTooltip]="'reservation.band.balanceTip' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button"
+        <span class="rv-band__label">{{ balanceLabelKey | translate }}<mat-icon class="g-icon-baseline pms-icon-inline" #rvBalTip="matTooltip" [matTooltip]="'reservation.band.balanceTip' | translate" matTooltipClass="g-tooltip--multiline" tabindex="0" role="button"
           [attr.aria-label]="'reservation.band.balanceTip' | translate" (click)="rvBalTip.toggle()" (keydown.enter)="rvBalTip.toggle()">info</mat-icon></span>
         @if (moneyFailed) {
           <!-- STAT-NA: lỗi tải tiền ⇒ «—» + nút ⟳ (chỉ nạp lại tiền của đơn) -->
@@ -294,7 +294,7 @@
                             @if (!row.filler) { <span class="g-num" [ngClass]="row.paidClass">{{ row.paidText }}</span> }
                           </ng-template>
                           <ng-template gSimpleCell="folio" [gSimpleCellRows]="gridRows" let-row>
-                            @if (!row.filler) { <span class="g-num" [ngClass]="row.folioClass">{{ row.folioText }}</span> }
+                            @if (!row.filler) { <span class="g-num" [ngClass]="row.folioClass">@if (row.folioWord) {<span class="g-text--xs">{{ row.folioWord }}&nbsp;</span>}{{ row.folioText }}</span> }
                           </ng-template>
                         </g-simple-table>
                       }

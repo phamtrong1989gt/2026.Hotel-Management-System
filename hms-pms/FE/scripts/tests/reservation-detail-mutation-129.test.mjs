@@ -94,7 +94,7 @@ test('B2 stayTimeLines: có giờ thực ⇒ actual=true + dòng phụ «Thực 
 
 /** `buildStayInfo` THẬT với `selected` = phòng-đơn; dịch / định dạng giả ghi khoá. */
 function stayBox(selected) {
-  return box('detail', ['buildStayInfo('], { stayTimeLines: u.stayTimeLines, balanceToneClass: (v) => (v ? 'g-text--error' : 'g-text--muted'), nothingPosted: (...a) => a.every((x) => !x), formatDateTime: (v) => `F[${v}]` }, {
+  return box('detail', ['buildStayInfo(', 'private folioWords('], { stayTimeLines: u.stayTimeLines, balanceToneClass: (v) => (v ? 'g-text--error' : 'g-text--muted'), nothingPosted: (...a) => a.every((x) => !x), formatDateTime: (v) => `F[${v}]` }, {
     selected, rowViews: [], folioAllowed: false, money: (v) => `M(${v})`, openFolio() {},
   });
 }

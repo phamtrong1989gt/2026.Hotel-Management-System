@@ -44,7 +44,7 @@ export class FolioPayAllFormComponent extends FolioWriteBase implements OnInit {
   readonly billColumns: SimpleTableColumn<PayAllRow>[] = [
     { key: 'folioName', label: 'folio.payAll.col.folio', ellipsis: true },
     { key: 'page', label: 'folio.col.page', type: 'number', align: 'center' },
-    { key: 'balance', label: 'folio.payAll.col.balance', type: 'number', format: (v) => (typeof v === 'number' ? this.money(v) : String(v ?? '')) },
+    { key: 'balance', label: 'folio.payAll.col.balance', type: 'number', format: (v) => (typeof v === 'number' ? this.owed(v) : String(v ?? '')) },
     { key: 'kind', label: 'folio.payAll.col.kind', format: (v) => this.translate.instant(`folio.payAll.kind.${String(v)}`) },
     { key: 'amount', label: 'folio.payAll.col.amount', type: 'number', format: (v) => (typeof v === 'number' ? this.money(v) : String(v ?? '')) },
   ];

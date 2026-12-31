@@ -76,6 +76,6 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   <g-button icon="check" [disabled]="hotelChanged || busy || loadState !== 'ready' || previewLoading || !!blockMessage || !!reservation?.readOnly || reloading" (click)="save()">{{ ('reservation.sensitive.ok.' + mode) | translate }}</g-button>
 </mat-dialog-actions>

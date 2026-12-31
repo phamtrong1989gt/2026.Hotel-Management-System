@@ -128,4 +128,48 @@ public sealed class FolioReadTests : IDisposable
         detail.Data.FolioName.Should().Be("chưa xếp");
         (await request.Service.GetTransaction(99_999)).Status.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task GetFolio_MoMan_ChonSanFolioConNo_RoiFolioThua_DaCanThiSoQuyChung()
+    {
+        var second = _rig.SeedRoom(_rig.Reservation);
+        var request = _rig.Request(FolioRig.Owner);
+        async Task<int?> OpenAsync(int? key = null, string? search = null)
+            => (await request.Service.GetFolio(new FolioOverviewQuery { ReservationId = _rig.Reservation, FolioKey = key, Search = search })).Data.SelectedFolioKey;
+
+        (await OpenAsync()).Should().Be(0, "chưa phát sinh gì ⇒ sổ quỹ chung (Folio đầu danh sách)");
+        _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.CardService, -30_000m, nature: 1, paymentKind: 0);
+        (await OpenAsync()).Should().Be(_rig.Room, "không Folio nào còn nợ ⇒ Folio khách thừa");
+        _rig.SeedTransaction(_rig.Reservation, second, _rig.WaterService, 50_000m);
+        (await OpenAsync()).Should().Be(second, "Folio còn nợ đứng trước Folio thừa dù mã lớn hơn");
+        (await OpenAsync(key: _rig.Room)).Should().Be(_rig.Room, "nơi gọi đã chỉ định thì giữ nguyên");
+        (await OpenAsync(key: 0)).Should().Be(0, "chỉ định sổ quỹ chung thì không tự đổi");
+        (await OpenAsync(search: "không có")).Should().BeNull("danh sách trống");
+    }
+
+    [Fact]
+    public async Task SearchTransactions_XepTheoNgayHeThongRoiThuTuGhi_KhongTheoTenLoai()
+    {
+        var early = _rig.Base.SeedRaw("ServiceType", ("HotelId", 1), ("Code", "AN"), ("Name", "Ăn uống"), ("Nature", 0), ("RequireRoom", 0), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
+        var food = _rig.SeedService(early, "PHO", "Phở", price: 1_000m);
+        var request = _rig.Request(FolioRig.Owner);
+        var a = _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 1_000m, dateSystem: "2026-11-20 00:00:00");
+        var b = _rig.SeedTransaction(_rig.Reservation, _rig.Room, food, 2_000m, dateSystem: "2026-11-21 00:00:00");
+        var c = _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 3_000m, dateSystem: "2026-11-21 00:00:00");
+        var late = _rig.SeedTransaction(_rig.Reservation, _rig.Room, food, 4_000m, dateSystem: "2026-11-19 00:00:00");   // ghi sau nhưng ngày hệ thống sớm hơn
+
+        var all = await request.Service.SearchTransactions(new FolioTransactionSearchCommand { ReservationId = _rig.Reservation, FolioKey = _rig.Room, Page = 1 });
+        var second = await request.Service.SearchTransactions(new FolioTransactionSearchCommand { ReservationId = _rig.Reservation, FolioKey = _rig.Room, Page = 1, PageIndex = 2, PageSize = 2 });
+
+        all.Status.Should().BeTrue(all.Message + request.Errors);
+        all.Data.Rows.Select(x => x.Id).Should().Equal(late, a, b, c);
+        second.Data.Rows.Select(x => x.Id).Should().Equal([b, c], "trang sau nối đúng thứ tự");
+    }
+
+    [Theory]
+    [InlineData(500_000, "còn nợ 500.000")]
+    [InlineData(-150_000, "thừa 150.000")]
+    [InlineData(0, "đã cân")]
+    public void BalanceWords_ChuNoiChieu_SoLuonDuong(int balance, string expected)
+        => App.Modules.PMS.Application.FolioRules.BalanceWords(balance).Should().Be(expected);
 }

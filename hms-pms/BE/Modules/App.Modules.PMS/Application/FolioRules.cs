@@ -1,4 +1,5 @@
 using System.Globalization;
+using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using PTCore.Common;
 
@@ -166,6 +167,21 @@ public static partial class FolioRules
     /// <param name="value">Số tiền.</param>
     /// <returns>Chuỗi «1.234.000».</returns>
     public static string FormatMoney(decimal value) => value.ToString("#,##0", VietnameseNumbers);
+
+    /// <summary>Số dư nói bằng chữ, số luôn dương (dev 2026-12-31): dương ⇒ «còn nợ 500.000» · âm ⇒ «thừa 500.000» · 0 ⇒ «đã cân». Cùng cách gọi với giao diện.</summary>
+    /// <param name="balance">Số dư: dương = khách còn nợ, âm = khách thừa.</param>
+    /// <returns>Cụm chữ để ghép vào câu.</returns>
+    public static string BalanceWords(decimal balance)
+        => balance > 0 ? $"còn nợ {FormatMoney(balance)}" : balance < 0 ? $"thừa {FormatMoney(-balance)}" : "đã cân";
+
+    /// <summary>
+    /// Folio chọn sẵn khi MỞ màn mà nơi gọi không chỉ định (R-08-01-5, dev 2026-12-31): Folio còn nợ đầu tiên, không có thì Folio khách thừa đầu tiên, mọi Folio đã cân thì Folio đầu danh sách.
+    /// Trước đây luôn là Folio đầu (sổ quỹ chung): thu ngân bấm Thanh toán ngay là ghi tiền vào sổ chung trong khi nợ nằm ở Folio phòng.
+    /// </summary>
+    /// <param name="cards">Các Folio đã lọc, theo thứ tự hiển thị.</param>
+    /// <returns>Khoá Folio; danh sách trống ⇒ null.</returns>
+    public static int? FolioToOpen(IReadOnlyList<FolioCardDTO> cards)
+        => (cards.FirstOrDefault(x => x.Balance > 0) ?? cards.FirstOrDefault(x => x.Balance < 0) ?? cards.FirstOrDefault())?.FolioKey;
 
     /// <summary>Ngày dd/MM/yyyy (R-08-01-17).</summary>
     /// <param name="value">Ngày.</param>

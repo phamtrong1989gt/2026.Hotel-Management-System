@@ -31,7 +31,7 @@ screens:
           - { field: lagDays }
 
   # F-11-02 M1: trang Đóng ngày — mượn khuôn analytics-dashboard (UI-11-02-1): ct-info ngang D · C · D+1, dải trạng thái (+ dòng «Việc tiếp theo»), ô số, MỘT thẻ làm việc hai tab «Vướng» (mở sẵn) | «Kết quả kiểm»; trang không cuộn, cuộn trong khung.
-  # Bảng Vướng gom dòng theo mã vướng (dòng nhóm mang Mức · Mã vướng · mã kiểm · Module, thu / mở), phân trang 50 / 100, lọc Module · Mức cạnh tab. Nút Kiểm tra lại (viền; khoá khi chưa có ngày) · Đóng ngày (chính; khoá theo R-11-02-54) · Nhật ký đóng ngày (hiện thẳng). 2026-12-12: áp bản mẫu theo «Tiếp tục» của dev (NightAudit decisions #40); chờ dev xem màn thật.
+  # Bảng Vướng gom dòng theo mã vướng (dòng nhóm mang Mức · Mã vướng · mã kiểm · Module, thu / mở), phân trang 50 / 100, lọc Nghiệp vụ · Mức cạnh tab. Nút Kiểm tra lại (viền; khoá khi chưa có ngày) · Đóng ngày (chính; khoá theo R-11-02-54) · Nhật ký đóng ngày (hiện thẳng). 2026-12-12: áp bản mẫu theo «Tiếp tục» của dev (NightAudit decisions #40); chờ dev xem màn thật.
   - name: NightAuditCloseBoard
     type: analytics-dashboard
     # dev 2026-12-13 (decisions #45): HỘP dialog-2xl mở từ trang Ngày hệ thống, không route; cao cố định, bảng cuộn trong hộp; không chân hộp (đóng bằng × / Esc); «Mở chỗ sửa» mở tab trình duyệt mới, hộp giữ nguyên (dev 2026-12-13).
@@ -201,7 +201,7 @@ screens:
     command: SetDateCommand
     uses: [SetDate]
 
-  # F-11-06 M1 (đợt 3, A-135): HỘP dialog-2xl «Rà soát dữ liệu» trên trang Ngày hệ thống (dev 2026-12-12; quyền ScanIndex / ScanRun / ScanExport): hàng lọc Từ ngày · Đến ngày · Module · Mã kiểm + Chạy rà soát;
+  # F-11-06 M1 (đợt 3, A-135): HỘP dialog-2xl «Rà soát dữ liệu» trên trang Ngày hệ thống (dev 2026-12-12; quyền ScanIndex / ScanRun / ScanExport): hàng lọc Từ ngày · Đến ngày · Nghiệp vụ · Mã kiểm + Chạy rà soát;
   # thẻ Ngày (Done / Chưa rà soát xong + Chạy lại riêng ngày) · thẻ Kết quả (nhóm module rồi ngày) · thẻ tổng theo mã kiểm / người · thẻ Vướng (50 / 100) · Xuất file (Excel).
   - name: NightAuditScanBoard
     type: analytics-dashboard
