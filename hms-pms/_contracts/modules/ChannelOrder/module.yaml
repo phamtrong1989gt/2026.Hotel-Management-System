@@ -1,0 +1,41 @@
+## ENTITY TREE — ChannelOrder module
+## ChannelOrder (root, IAggregateRoot, IHotelScoped) — một hàng mỗi phiên bản đơn kênh
+## ChannelOrderEvent (IHotelScoped) — nhật ký xử lý của đơn
+## (ghi, qua cổng) Reservation · ReservationRoom · ReservationRoomPrice
+## (đọc) ChannelConnection · ChannelConnectionState · ChannelRoomMap · RoomType · Hotel · Nationality
+
+## Module Spec — ChannelOrder (Đơn từ Hotel Link)
+## Nguồn: PRD.md v1 · F-16-06, F-16-07 (trích mã) · prep-prompt.md (A-255)
+## Tạo bởi: pt-dev (gen-module #50, pha spec + be)
+
+module:
+  name: ChannelOrder
+  rootEntity: ChannelOrder
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: ChannelOrder
+  description: "Hộp thư đơn đặt phòng từ kênh bán: nhận, chống trùng, áp vào đặt phòng, xử lý đơn vướng."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: ChannelConnection, modulePrefix: App, moduleName: Main, repo: IChannelConnectionRepository }
+  - { entity: ChannelRoomMap,    modulePrefix: App, moduleName: Main, repo: IChannelRoomMapRepository }
+  - { entity: RoomType,          modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Reservation,       modulePrefix: App, moduleName: Main, repo: IReservationRepository }
+  - { entity: Hotel,             modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+validation:
+  uniqueFields: []   # UX_ChannelOrder_HotelId_Code_Hash chốt ở CSDL
+
+categoryData:
+  enums: [EChannelOrderStatus, EChannelNotificationType, EChannelReceivedVia, EChannelAckState]
+  sqlCache: []
+
+notes:
+  hotelScope: "THEO KHÁCH SẠN (H1): hai entity IHotelScoped. Webhook tra mã XUYÊN khách sạn bằng ChannelWebhookLookup (chỉ đọc) rồi ghi trong phạm vi khách sạn đó."
+  reservation: "Ghi đặt phòng chỉ qua IChannelReservationGateway; bỏ kiểm số trống là tham số nội bộ ChannelReservationOverride (R-16-07-15)."
+  price: "Giá kênh đã gồm thuế phí: giá tay, IsNET, lý do «Giá từ kênh»."
+  noCrud: "Không Create / Update / Delete / Export / Import: hàng do hệ thống ghi."

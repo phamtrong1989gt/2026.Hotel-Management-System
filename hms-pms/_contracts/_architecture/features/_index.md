@@ -203,3 +203,15 @@
 | [F-15-17](F-15-17-danh-sach-dich-vu-su-dung.md) | Danh sách dịch vụ sử dụng | chot | da-sinh | 9 | — |
 | [F-15-18](F-15-18-bao-cao-thanh-toan-cua-khach.md) | Báo cáo thanh toán của khách | chot | da-sinh | 8 | — |
 | [F-15-19](F-15-19-bao-cao-theo-don.md) | Báo cáo theo đơn | chot | da-sinh | 9 | — |
+
+## #16 `Channel` — 7 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-16-01](F-16-01-cau-hinh-ket-noi-kenh.md) | Cấu hình kết nối Hotel Link | chot | da-sinh | 7 | — |
+| [F-16-02](F-16-02-ghep-loai-phong-va-mac-dinh-don.md) | Ghép loại phòng và mặc định cho đơn kênh | chot | da-sinh | 11 | — |
+| [F-16-04](F-16-04-day-phong-trong-len-kenh.md) | Đẩy số phòng trống lên Hotel Link theo lịch | chot | da-sinh | 12 | — |
+| [F-16-05](F-16-05-dong-bo-phong-trong-thu-cong.md) | Đồng bộ phòng trống thủ công | chot | da-sinh | 12 | — |
+| [F-16-06](F-16-06-nhan-don-tu-kenh.md) | Nhận đơn từ Hotel Link | chot | da-sinh | 8 | — |
+| [F-16-07](F-16-07-ap-don-kenh-vao-dat-phong.md) | Áp đơn kênh vào đặt phòng và danh sách đơn | chot | da-sinh | 13 | — |
+| [F-16-08](F-16-08-nhat-ky-hotel-link.md) | Nhật ký Hotel Link | chot | da-sinh | 2 | — |

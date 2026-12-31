@@ -55,7 +55,7 @@ Rồi chạy **đúng thứ tự** sau. «PMS» là thư mục `hms-pms`, «lõi
 
 | # | Script | Ở đâu |
 |---|---|---|
-| 1 | `_contracts/_architecture/sql/schema.current.sql` — 88 bảng nghiệp vụ | PMS |
+| 1 | `_contracts/_architecture/sql/schema.current.sql` — 94 bảng nghiệp vụ | PMS |
 | 2 | `scripts/sql/2026-11-20_adm-tables-for-app-db.sql` — bảng người dùng, quyền, nhật ký | PMS |
 | 3 | `2026-11-28_phan-he-va-bo-loc.sql` | lõi |
 | 4 | `2026-11-28_userroledepartment-roleid-index.sql` | lõi |
@@ -111,6 +111,7 @@ Chép `BE/App.Api.PMS/.env.example` thành `.env` rồi điền. Tệp mẫu vi�
 | `Deployment__AppId` và nhóm `Deployment__SsoClient__…` | theo mục 3; các địa chỉ phải trùng từng ký tự với SSO | Không đăng nhập được |
 | `AuthorizeSettings__OtpSettings__DeliveryMode` · `AuthorizeSettings__OtpSettings__TwoFactorIssuer` | `Live` · tên khách sạn hoặc công ty | API không khởi động nếu còn `Fake` |
 | `FileServer__BaseUrl` · `FileServer__InternalToken` | địa chỉ và mật khẩu của File API | Không lưu được logo, ảnh, tệp đính kèm |
+| `Pms__HotelLink__UserName` · `Pms__HotelLink__Password` · `Pms__HotelLink__PublicBaseUrl` | chỉ khi bán qua Hotel Link, xem mục 5b | Không khách sạn nào bật được công tắc Hotel Link |
 | `Reporting__BaseUrl` · `Reporting__Token` | địa chỉ và khoá của Report Service | Không in được báo cáo PDF |
 | `ConnectionStrings__ReportReader` | tài khoản `hms_report_reader` | «Tạo báo cáo» bị tắt |
 | `Security__HttpsMode` * | `Require` | Cookie và chuyển hướng không ép HTTPS |
@@ -141,6 +142,20 @@ Dòng thứ hai in khoá riêng, điền vào `Crypto__Admin__PrivateKey`. Dòng
 2. Đăng nhập PMS, thêm khách sạn trỏ tới đơn vị đó. Phần mềm tự nạp danh mục chuẩn và ngày hệ thống; không cần script nào.
 3. Khai loại phòng, phòng, giá, thuế phí. Nếu dùng hoá đơn điện tử: vào «Hoá đơn điện tử → Ánh xạ mức thuế», bấm «Thêm ba mức phổ biến»; thiếu bước này thì mọi hoá đơn nháp đều bị chặn.
 4. Chạy thử một vòng trước khi giao: đặt phòng, nhận phòng, ghi dịch vụ, mở ca, thu tiền, trả phòng, đóng ca, Đóng ngày. Xong thì huỷ đơn thử.
+
+## 5b. Nối kênh bán Hotel Link (nếu dùng)
+
+**Trước khi bật, dừng phần mềm cũ.** Hai phần mềm cùng chạy cho một khách sạn thì cùng báo nhận đơn và cùng ghi số phòng trống, đơn sẽ mất hoặc bán trùng phòng. Chuyển từng khách sạn một.
+
+1. Nâng bản từ bản chưa có kênh bán: chạy `2026-12-30_channel-tables.sql` trên CSDL nghiệp vụ, rồi `2026-12-30_sso-149_channel.sql` và `2026-12-30_sso-150_channel-cap-quyen.sql` trên CSDL SSO. Cài mới thì sáu bảng đã nằm trong `schema.current.sql`. Script `sso-150` chỉ cấp quyền cho «Quản trị viên»; muốn lễ tân hay quản lý xem đơn kênh thì cấp thêm ở màn Vai trò.
+2. Ở `.env` của API, khai `Pms__HotelLink__UserName` và `Pms__HotelLink__Password` do Hotel Link cấp (một cặp cho cả hệ thống), và `Pms__HotelLink__PublicBaseUrl` là địa chỉ `https` mà bên ngoài gọi vào được. Khởi động lại API.
+3. Máy chủ phải gọi ra được `https://api.hotellinksolutions.com`. Việc kéo đơn mỗi phút là việc nền, nên IIS phải đặt `AlwaysRunning` như mục 1.
+4. Gateway hoặc IIS ở phía trước **không ghi đường dẫn webhook vào nhật ký truy cập**: đường dẫn đó chứa mã bí mật của khách sạn. Nhật ký của API đã tự che.
+5. Trong PMS, với những đơn đang có trên Hotel Link mà lễ tân đã nhập tay: mở đặt phòng, điền mã đơn Hotel Link vào ô «Mã OTA». Bỏ qua bước này thì lần kéo đầu tiên tạo thêm một đặt phòng cho cùng khách.
+6. Vào «Khách sạn và phòng → Cấu hình Hotel Link»: nhập mã khách sạn và khoá, bấm kiểm tra kết nối, ghép loại phòng, chọn đối tác và nguồn đặt mặc định, bật công tắc ở chế độ **Chạy thử**. Chạy thử chỉ đọc: không tạo đặt phòng, không báo nhận, không đẩy số phòng.
+7. Xem màn «Đơn từ Hotel Link» một ngày. Loại phòng, giá và ngày đều đúng thì chuyển sang **Chạy thật**, rồi mở «Đồng bộ phòng trống», bấm «Đọc từ Hotel Link» và so hai số trước khi đẩy lần đầu.
+
+Phần mềm chỉ đẩy số phòng trống. Giá và đóng bán vẫn sửa trên trang của Hotel Link.
 
 ## 6. Sao lưu và khôi phục
 

@@ -1,0 +1,37 @@
+# API CONTRACT — ChannelSync (Đồng bộ phòng trống) — MOD-16 · F-16-04, F-16-05, F-16-08 (A-255)
+# 7 endpoint: xem ×5 (Index) · đẩy ×1 (Push) · dữ liệu gửi nhận ×1 (Detail). KHÔNG SearchPaged CRUD / Create / Update / Delete / Export / Import.
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Từ chối: status false, message, field. Ngày gửi dạng ngày (bỏ giờ).
+
+baseRoute: api/main/ChannelSync
+
+root:
+  - { action: Board, method: POST, route: Board, permission: Index, body: ChannelSyncRangeCommand, response: ChannelSyncBoardDTO, note: "Số PMS theo loại phòng × đêm và dải số; KHÔNG gọi Hotel Link. From trống = đêm đầu còn đẩy được (muộn hơn giữa ngày hệ thống và ngày đồng hồ), From rơi trước đêm đó thì dời tới; pushUntil = đêm cuối được đẩy theo «Số ngày đẩy trước»; Days 1..31 (field Days), From không trước ngày hệ thống (field From). notReady: OFF | NO_MAP | NO_SYSTEM_DATE (trả status true)." }
+  - { action: ReadChannel, method: POST, route: ReadChannel, permission: Index, body: ChannelSyncRangeCommand, response: ChannelSyncReadDTO, note: "Đọc số Hotel Link đang giữ, đoạn tối đa 10 ngày. channel = null là CHƯA BIẾT. Bấm dồn (dưới 5 giây mỗi khách sạn): từ chối. Đoạn sau hỏng: status true + warning, trả các ngày đã đọc (warning null = đọc đủ; KHÔNG đọc message, lõi điền câu thành công ở đó); đoạn đầu hỏng: status false. NOT_READY ở field khi tắt / chưa cấu hình / khoá bị từ chối." }
+  - { action: Holds, method: POST, route: Holds, permission: Index, body: ChannelSyncHoldsCommand, response: ChannelSyncHoldsDTO, note: "Phòng đang giữ chỗ của một ô (loại, đêm); số dòng = quỹ phòng − còn trống. guest chỉ trả khi người gọi có Reservation/Index (dòng khoá phòng luôn trả lý do). status: 1 Booked · 3 In-house · 99 khoá phòng; channelOrder = đơn kênh chưa vào đặt phòng (chỉ đếm ở channelHold, không ở held)." }
+  - { action: Push, method: POST, route: Push, permission: Push, body: ChannelSyncPushCommand, response: ChannelSyncPushDTO, note: "Tối đa 2000 ô; quantity 0..quỹ phòng (loại ngừng dùng chỉ 0). Máy chủ đọc lại rồi chỉ gửi ô khác; kết quả TỪNG ô: pushed · matched · rejected · notSent · tested. Chạy thử: test = true, không gửi; ô khác số Hotel Link là tested (đếm ở Tested, không tính vào NotSent), ô trùng là matched. Đang có lượt khác: chờ 20 giây rồi từ chối. Đêm trước ngày đẩy đầu tiên: từ chối; sau pushUntil: «Chỉ đẩy được tới {ngày} theo Số ngày đẩy trước ở Cấu hình Hotel Link». Chạy thật mà chưa nhận đủ đơn: ô tăng so với số kênh đang giữ là notSent kèm câu. Đã giành lượt thì chạy hết dù người dùng ngắt. Không ô nào xử lý được vì lượt đứt: status false. warning = câu chung của lượt không trọn, null = lý do ở từng ô." }
+  - { action: SearchLogs, method: POST, route: SearchLogs, permission: Index, body: ChannelSyncLogSearchPagedCommand, response: "List<ChannelSyncLogDTO>", note: "Mới nhất trước; pageSize mặc định 20, tối đa 100; không đọc hai cột dữ liệu gửi nhận. Lọc: atFrom, atTo (theo ngày, tính cả), op, user (0 = Tự động), result, range, message (chứa)." }
+  - { action: LogUsers, method: GET, route: LogUsers, permission: Index, response: "List<ChannelSyncLogUserDTO>", note: "Người đã chạy có trong nhật ký của khách sạn, gồm «Tự động» (id 0)." }
+  - { action: GetLog, method: GET, route: "GetLog/{id}", permission: Detail, response: ChannelSyncLogDetailDTO, note: "Kèm requestPayload, responsePayload (đã che). Không có hoặc của khách sạn khác: «Dữ liệu không tồn tại»." }
+
+commands:
+  ChannelSyncRangeCommand: { fields: [From, Days, RoomTypeIds] }
+  ChannelSyncHoldsCommand: { fields: [RoomTypeId, Date] }
+  ChannelSyncPushCommand: { fields: [Cells] }
+  ChannelSyncPushCellCommand: { fields: [RoomTypeId, Date, Quantity] }
+  ChannelSyncLogSearchPagedCommand: { fields: [PageIndex, PageSize, AtFrom, AtTo, Op, User, Result, Range, Message] }
+
+dtoVariants:
+  ChannelSyncBoardDTO: { purpose: "Màn lịch", fields: [NotReady, Mode, SystemDate, From, To, PushUntil, Rooms, Unmapped, Status] }
+  ChannelSyncRoomDTO: { purpose: "Một loại phòng đã ghép", fields: [RoomTypeId, RoomTypeName, ChannelName, Total, Reserve, Inactive, Cells] }
+  ChannelSyncCellDTO: { purpose: "Một đêm: base là số cần đẩy", fields: [Date, Free, Base, Blocked, Held, ChannelHold] }
+  ChannelSyncStatusDTO: { purpose: "Dải số: lần đẩy tự động, lần nhận đơn, lần đẩy tay, trạng thái nối", fields: [AuthOk, PushEnabled, PushIntervalMinutes, AutoAt, AutoOk, AutoCells, AutoMessage, AutoOverdue, PullAt, PullOk, PullOrders, PullStale, Manual] }
+  ChannelSyncManualRunDTO: { purpose: "Lần đẩy tay gần nhất", fields: [At, User, Cells, Result] }
+  ChannelSyncReadDTO: { purpose: "Số Hotel Link", fields: [ReadAt, Warning, Cells] }
+  ChannelSyncHeldDTO: { purpose: "Một ô đã đọc", fields: [RoomTypeId, Date, Channel, Error] }
+  ChannelSyncHoldsDTO: { purpose: "Vì sao còn N phòng", fields: [Total, Blocked, Held, ChannelHold, Free, Reserve, Base, Rows] }
+  ChannelSyncHoldDTO: { purpose: "Một dòng giữ chỗ", fields: [Id, Room, Code, Guest, From, To, Status, ChannelOrder] }
+  ChannelSyncPushDTO: { purpose: "Kết quả đẩy tay", fields: [Test, Pushed, Matched, Rejected, NotSent, Tested, Warning, Cells] }
+  ChannelSyncPushCellDTO: { purpose: "Kết quả một ô", fields: [RoomTypeId, Date, State, Channel, Message] }
+  ChannelSyncLogDTO: { purpose: "Dòng nhật ký", fields: [Id, At, Op, User, Range, Cells, Result, Message] }
+  ChannelSyncLogDetailDTO: { purpose: "Dòng nhật ký + dữ liệu gửi nhận", fields: [Id, At, Op, User, Range, Cells, Result, Message, RequestPayload, ResponsePayload] }
+  ChannelSyncLogUserDTO: { purpose: "Lựa chọn ô lọc người chạy", fields: [Id, Name] }

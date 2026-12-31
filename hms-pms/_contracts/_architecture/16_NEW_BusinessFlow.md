@@ -975,6 +975,13 @@ Mọi chức năng trong `features/` phải nằm **hoặc ở §3 hoặc ở đ
 | F-15-17 | QUAN_LY | Danh sách dịch vụ sử dụng | Báo cáo chỉ đọc |
 | F-15-18 | QUAN_LY | Báo cáo thanh toán của khách | Báo cáo chỉ đọc |
 | F-15-19 | QUAN_LY | Báo cáo theo đơn | Báo cáo chỉ đọc |
+| F-16-01 | QUAN_TRI | Cấu hình kết nối Hotel Link: kết nối, lịch chạy, webhook | Cấu hình khách sạn |
+| F-16-02 | QUAN_TRI | Ghép loại phòng với Hotel Link và mặc định cho đơn kênh | Cấu hình khách sạn |
+| F-16-04 | Hệ thống | Đẩy số phòng trống lên Hotel Link theo lịch | Không đổi hồ sơ nào của PMS; hàng đợi `ChannelChange` là dữ liệu kỹ thuật |
+| F-16-05 | QUAN_LY | Đồng bộ phòng trống thủ công | Như trên, người dùng bấm |
+| F-16-06 | Hệ thống | Nhận đơn từ Hotel Link | Ghi hộp thư `ChannelOrder`; chưa đụng tới đặt phòng |
+| F-16-07 | Hệ thống | Áp đơn kênh vào đặt phòng, xử lý đơn vướng | Thao tác con của K01, K03, K08: tạo, sửa, huỷ đi đúng các bước của MOD-06 (CMD-08), không có key riêng |
+| F-16-08 | QUAN_LY | Nhật ký Hotel Link | Đọc |
 
 ## 5. Đếm key
 
@@ -994,7 +1001,7 @@ Mỗi dòng dưới đây được máy kiểm tính lại từ §3–§4 và b�
 | Key theo luồng: 1 Đặt phòng và lưu trú / 2 Ghi tiền / 3 Ca làm việc / 4 Đóng ngày / 5 Hoá đơn điện tử / 6 Khai báo lưu trú / 7 Khiếu nại và đền bù / 8 Kho / 9 Buồng phòng / 10 Hồ sơ khách / 11 Thông báo / 12 Khởi tạo khách sạn và cấu hình | 12 / 9 / 11 / 4 / 6 / 8 / 6 / 9 / 3 / 5 / 4 / 4 |
 | Tình trạng `chot` / `hoan` / `he-thong` | 68 / 1 / 12 (`hoan` = K18 đã bỏ) |
 | Quyền riêng trong mã (đếm `Controller/Action` khác nhau) | 68 |
-| Chức năng ở §3 / ở §4 / tổng `features/` | 53 / 74 / 127 |
+| Chức năng ở §3 / ở §4 / tổng `features/` | 53 / 81 / 134 |
 
 Kiểm: `node scripts/features/check-flow-keys.mjs --app PMS` (ở thư mục dự án) — in lại các con số trên từ bảng và báo lệch.
 

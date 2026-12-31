@@ -84,6 +84,7 @@ root:
       **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-07-8, R-01-07-9; máy chủ Delete vẫn tự đếm lại.
       **Performance:** một lần nạp hình thức theo Id + một COUNT trên Reservation.PaymentId (có IX_Reservation_PaymentId).
+      **Hotel Link (A-255, R-16-02-9):** thêm một COUNT trên ChannelConnection.PaymentId — hình thức thanh toán mặc định của đơn từ kênh.
       **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-07-8/9); hình thức khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; Reservation.PaymentId NULL không tính; bảng Reservation do MOD-06.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu đơn đặt phòng.
 

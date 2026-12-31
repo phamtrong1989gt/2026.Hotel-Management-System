@@ -95,6 +95,12 @@
 | `NotificationScheduleState` | [NotificationScheduleState.sql](NotificationScheduleState.sql) | 2 (1) | MOD-14 | chưa |
 | `NotificationAlertSeen` | [NotificationAlertSeen.sql](NotificationAlertSeen.sql) | 2 (1) | MOD-14 | chưa |
 | `ChannelChange` | [ChannelChange.sql](ChannelChange.sql) | 2 (1) | MOD-16 | chưa |
+| `ChannelConnection` | [ChannelConnection.sql](ChannelConnection.sql) | 3 (2) | MOD-16 | chưa |
+| `ChannelConnectionState` | [ChannelConnectionState.sql](ChannelConnectionState.sql) | 2 (1) | MOD-16 | chưa |
+| `ChannelRoomMap` | [ChannelRoomMap.sql](ChannelRoomMap.sql) | 3 (2) | MOD-16 | chưa |
+| `ChannelSyncLog` | [ChannelSyncLog.sql](ChannelSyncLog.sql) | 3 (2) | MOD-16 | chưa |
+| `ChannelOrder` | [ChannelOrder.sql](ChannelOrder.sql) | 4 (3) | MOD-16 | chưa |
+| `ChannelOrderEvent` | [ChannelOrderEvent.sql](ChannelOrderEvent.sql) | 2 (1) | MOD-16 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

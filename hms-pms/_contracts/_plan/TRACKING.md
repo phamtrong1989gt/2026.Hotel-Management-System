@@ -71,7 +71,7 @@
 
 | Phần | Tình trạng |
 |---|---|
-| Kênh bán phòng trực tuyến (MOD-16) | Mới có hàng đợi ghi lại thay đổi phòng, giá (A-211). Chưa có kết nối, chưa có màn thật; bản đầu gồm ba màn Cấu hình, Đơn, Đồng bộ, đang chờ dev chốt trên bản mẫu. Máy chủ không cho bật công tắc tới khi nối được (A-251) |
+| Kênh bán phòng trực tuyến (MOD-16) | Đã dựng bản đầu 30/12/2026 (A-255): ba màn Cấu hình, Đơn, Đồng bộ, nhận đơn và đẩy số phòng trống. Mới thử với Hotel Link giả, chưa gọi Hotel Link thật; chưa đẩy giá và đóng bán |
 | Cho thuê hội trường (A-186) | Đã có mã. Phần loại sảnh khỏi báo cáo công suất đang làm ở A-238 mục 5 |
 | Trung tâm «Báo cáo», «Quản lý báo cáo» | Của lõi. Kế toán và Quản lý mở được 27/12; «Quản lý báo cáo» chỉ «Quản trị viên» có quyền |
 

@@ -1,0 +1,21 @@
+# API CONTRACT — ChannelOrder (Đơn từ Hotel Link) — MOD-16 · F-16-06, F-16-07
+# KHÔNG tham số HotelId ở bất kỳ action nào (A-83). Từ chối: status false, message, field (khi thuộc một ô). GET SearchPaged theo nếp của phần mềm.
+# Lọc: code · guestName · source · reservationCode · arrivalFrom / arrivalTo · type · status (nhiều giá trị, cách nhau dấu phẩy). Sắp: ArrivalDate, ReceivedAt, TotalAmount; mặc định đơn vướng trước rồi mới nhất.
+
+baseRoute: api/main/ChannelOrder
+
+root:
+  - { action: SearchPaged, method: GET, route: SearchPaged, permission: Index, query: ChannelOrderSearchPagedCommand, response: "ChannelOrderDTO[]", note: "Không chọn trạng thái thì ẩn «Đã có bản mới hơn». Cỡ trang mặc định 50, tối đa 100." }
+  - { action: Count, method: GET, route: Count, permission: Index, query: ChannelOrderCountCommand, response: "StatusCountDTO[]" }
+  - { action: GetStatus, method: GET, route: GetStatus, permission: Index, response: ChannelOrderStatusDTO, note: "Dòng «Nhận gần nhất» và danh sách nguồn cho ô lọc." }
+  - { action: GetById, method: GET, route: "GetById/{id}", permission: Detail, response: ChannelOrderDetailDTO }
+  - { action: PullNow, method: POST, route: PullNow, permission: Pull, response: ChannelOrderPullDTO, note: "Trả khi kéo xong. Đang có lượt khác: status true, busy true, câu R-16-06-1. Tắt / chưa cấu hình / lỗi: status false." }
+  - { action: Retry, method: POST, route: Retry, permission: Handle, body: ChannelOrderActionCommand, response: ChannelOrderActionDTO, note: "Áp ngay trong lệnh; status true kèm trạng thái sau khi áp (có thể vẫn Cần xử lý). Công tắc khách sạn tắt: «Hotel Link đang tắt, bật lại rồi thử» (cả ApplyOverbook)." }
+  - { action: MarkHandled, method: POST, route: MarkHandled, permission: Handle, body: ChannelOrderHandleCommand, response: bool, note: "reason bắt buộc (1..200); đơn mới / sửa bắt buộc bookingCode (field BookingCode)." }
+  - { action: Ignore, method: POST, route: Ignore, permission: Handle, body: ChannelOrderReasonCommand, response: bool, note: "reason bắt buộc (field Reason)." }
+  - { action: ApplyOverbook, method: POST, route: ApplyOverbook, permission: Overbook, body: ChannelOrderReasonCommand, response: ChannelOrderActionDTO, note: "Đơn Cần xử lý lý do HET_PHONG, không phải Huỷ, chưa có đặt phòng mang mã (gồm bản Sửa chưa từng tạo). Gặp lỗi tạm / khoá bận: status true, giữ HET_PHONG, câu «Chưa áp được, bấm lại»." }
+
+anonymous:
+  - { action: Signal, method: POST, route: "api/main/ChannelWebhook/{key}", rateLimit: webhook, note: "Không đọc thân, luôn 200 rỗng (R-16-06-2, 3). Địa chỉ công khai có {key}; ChannelWebhookPathStartupFilter gỡ mã vào HttpContext.Items và đổi đường dẫn nên action thật là POST api/main/ChannelWebhook." }
+
+# Mã lý do (ReasonCode) thêm sau soát: NGAY_NHAN_DA_QUA (ngắn «Ngày nhận đã qua») · DA_BO_QUA (ngắn «Đơn đã bỏ qua») · KHONG_THAY_DAT_PHONG (ngắn «Không thấy đặt phòng»). DON_DA_HUY còn dùng khi kênh gửi lại đơn đã huỷ. Đủ bộ: Application/ChannelOrderReasons.cs.

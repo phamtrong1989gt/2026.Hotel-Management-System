@@ -47,7 +47,7 @@ Theo [A-07](_session/decisions.md), thứ tự ưu tiên khi lệch: **`_archite
 
 ## Quyết định nền đã chốt
 Chi tiết và lý do ở [`_session/decisions.md`](_session/decisions.md); dưới đây là tóm tắt các quyết định không được làm khác (dev xác nhận 2026-11-20):
-- **Phạm vi:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 Hotel Link hoãn (A-05).
+- **Phạm vi:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 Hotel Link mở lại 2026-12-30, bản đầu ba màn (A-255).
 - **SRS:** đọc tại chỗ (A-03); điểm AI chốt hoặc OQ mở ghi ◐, không chặn thiết kế (A-06); thứ tự ưu tiên khi lệch ở mục trên (A-07).
 - **Liên module:** luật B3 + ngoại lệ cho các điểm VW / CMD / GATE / EV của SRS, qua interface do module tầng thấp công bố (A-08).
 - **Khách sạn ↔ đơn vị lõi:** mỗi khách sạn tương ứng một `Department` của lõi, PMS vẫn có bảng `Hotel`, vai trò gắn bằng mã; `Hotel.Code` = mã đơn vị và `Hotel.DepartmentMappingId` = `adm.Department.Id` (nối khách sạn ↔ đơn vị, A-83), quản trị tạo đơn vị ở lõi trước, K77 chọn và kiểm (A-56, A-57).

@@ -90,6 +90,7 @@ root:
       **Use case:** FE gọi khi bấm Xoá trước hộp M3 (R-03-02-20/21) và khi Lưu với Status bật→tắt (chỉ xét OpenCount — R-03-02-38).
       **Why exist:** đếm DC-12 trước khi ghi; Delete vẫn tự đếm lại. Ba bảng: Reservation, PartnerReceipt và EInvoice (hoá đơn điện tử có người mua chọn từ danh mục đối tác: BuyerSourceType = 1 + BuyerSourceId; MỌI trạng thái hoá đơn, cùng khách sạn — R-03-02-20, dev 2026-12-09).
       **Performance:** 3 GROUP BY (Reservation, PartnerReceipt, EInvoice) theo PartnerId / BuyerSourceId.
+      **Hotel Link (A-255, R-16-02-9):** bảng thứ tư ChannelConnection.PartnerId — đối tác mặc định của đơn từ kênh; thêm một GROUP BY.
       **Security:** Id khách sạn khác ⇒ 403; Id không còn ⇒ rỗng.
 
   - action: CountReferencesBatch

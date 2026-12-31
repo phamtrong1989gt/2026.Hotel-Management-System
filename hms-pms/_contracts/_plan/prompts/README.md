@@ -54,6 +54,9 @@
 | 46 | RevenueReport | 📊 | ✅ | [`46-RevenueReport.md`](46-RevenueReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-56) |
 | 47 | OperationsReport | 📊 | ✅ | [`47-OperationsReport.md`](47-OperationsReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-64) |
 | 48 | GuestReport | 📊 | ✅ | [`48-GuestReport.md`](48-GuestReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-67) |
+| 49 | ChannelConfig | 🗂 | ✅ | [`49-ChannelConfig.md`](49-ChannelConfig.md) | #7, #10, #3, #19, #6 · H1 | ✔ 2026-12-30 (D-79) |
+| 50 | ChannelOrder | 🔁 | ✅ | [`50-ChannelOrder.md`](50-ChannelOrder.md) | #49, #28 · H1 | ✔ 2026-12-30 (D-79) |
+| 51 | ChannelSync | 🔁 | ✅ | [`51-ChannelSync.md`](51-ChannelSync.md) | #49, #50 · H1 | ✔ 2026-12-30 (D-79) |
 
 > **Tình trạng 2026-11-21:** kế hoạch chốt ở [`../MODULES.md`](../MODULES.md) (48 module). Khuôn v2 đã sửa (khoá `plan_no` — QP-1 xong): **48/48 prompt đã sinh** — 10 prompt đợt đầu cho module ✅ luồng + 38 prompt sinh sau khi dev chốt theo mặc định toàn bộ (A-81, D-15). Việc kế: SINH MÃ từng module bằng `/gen-module NN` (thứ tự theo lớp / phụ thuộc, `MODULES.md` mục 4); cột «Trạng thái» ⬜ = chưa sinh mã.
 

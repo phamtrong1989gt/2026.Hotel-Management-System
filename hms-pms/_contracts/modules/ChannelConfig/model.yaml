@@ -1,0 +1,49 @@
+## Model Spec — ChannelConfig
+## Nguồn: _architecture/sql-table/{ChannelConnection,ChannelConnectionState,ChannelRoomMap,ChannelSyncLog}.sql (kiểu cột theo DDL)
+
+root:
+  entity: ChannelConnection
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+    - { name: Provider, type: string, sqlType: "varchar(30)", serverComputed: true, default: HOTELLINK }
+    - { name: PropertyCode, type: "string?", sqlType: "nvarchar(100)" }
+    - { name: AuthKey, type: "string?", sqlType: "varbinary(1024)", note: "cột AuthKeyEnc, mã hoá" }
+    - { name: Mode, type: EChannelMode, required: true, sqlType: tinyint, default: 0 }
+    - { name: PushEnabled, type: bool, required: true, sqlType: bit, default: true }
+    - { name: PushIntervalMinutes, type: int, required: true, default: 5 }    # 1..1440 (R-16-01-12)
+    - { name: PushDays, type: int, required: true, default: 365 }             # 1..720
+    - { name: PullEnabled, type: bool, required: true, sqlType: bit, default: true }
+    - { name: PullIntervalMinutes, type: int, required: true, default: 1 }    # 1..1440
+    - { name: PullLookbackDays, type: int, required: true, default: 3 }       # 1..30
+    - { name: BookingStatusId, type: "int?" }
+    - { name: PartnerId, type: "int?" }
+    - { name: PaymentId, type: "int?" }
+    - { name: WebhookKey, type: string, serverComputed: true, immutable: true, sqlType: "varchar(64)" }
+    - { name: CreatedDate, type: DateTime, audit: true }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, concurrency: true }   # mốc khoá lạc quan chung của bốn thẻ (A-142)
+    - { name: UpdatedUser, type: "int?", audit: true }
+  indexes:
+    - { name: UX_ChannelConnection_HotelId, pattern: uniqueIndex, columns: [HotelId], unique: true }
+    - { name: UX_ChannelConnection_WebhookKey, pattern: uniqueIndex, columns: [WebhookKey], unique: true }
+  listStandard:
+    exclude: [export, import]
+    reason: "Trang cấu hình một hàng mỗi khách sạn, không có danh sách"
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không chọn dòng, không xoá"
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: ChannelConnection
+    dbSchema: dbo
+
+# Bảng đi kèm (cùng module, không phải con sửa theo danh sách của root); cột đầy đủ ở DDL
+tables:
+  ChannelConnectionState: { unique: [HotelId], concurrency: [PushLeaseUntil, PullLeaseUntil, PullRequestedAt], holds: "kết nối gần nhất, lần đẩy / kéo, loại phòng đã lấy" }
+  ChannelRoomMap: { unique: [[HotelId, RoomTypeId], [HotelId, ChannelRoomCode]], fields: [RoomTypeId, ChannelRoomCode, ChannelRoomName, ReserveRooms] }
+  ChannelSyncLog: { holds: "Operation, Result, Scope, ItemCount, ErrorCode, Message, RequestPayload, ResponsePayload (đã che, cắt 100.000), DurationMs" }

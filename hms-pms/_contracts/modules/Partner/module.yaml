@@ -102,6 +102,7 @@ notes:
     R-03-02-13: cảnh báo mềm, không chặn (giao diện tự tính khi gõ; Nhập Excel nối cảnh báo) — dùng HotelRules.IsPlausibleTaxCode (cùng định nghĩa 10 / 13 chữ số).
   referenceCount: |
     Delete + BatchDelete + CountReferences(Batch) đếm Reservation + PartnerReceipt theo PartnerId (DC-12; R-03-02-20 nêu Reservation — PartnerReceipt thêm theo chú thích DDL IX_PartnerReceipt_PartnerId [AI-PROPOSED] [NEEDS CONFIRMATION]).
+    Từ 2026-12-30 (A-255, R-16-02-9) đếm thêm bảng ChannelConnection (cấu hình Hotel Link của khách sạn, cột PartnerId): đang làm mặc định cho đơn từ kênh thì KHÔNG xoá được, ngừng sử dụng thì cảnh báo như thường; phần tử { TableName: ChannelConnection, Count }, OpenCount không áp dụng.
   batch: |
     BatchDelete (quyền Delete, ConfirmIrreversible): Validate loại DEFAULT_PROTECTED rồi IN_USE; BatchDeactivate (Edit): Validate loại DEFAULT_PROTECTED; BatchActivate (Edit). maxBatchSize 100. Nhật ký lô: MỘT dòng tổng kết của executor.
   import: |

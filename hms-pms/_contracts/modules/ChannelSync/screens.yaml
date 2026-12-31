@@ -1,0 +1,54 @@
+# SCREEN SPEC — ChannelSync — format SLS 3.3.0 (cây `nodes`)
+# NGUỒN: bản mẫu đã chốt /sample/channel-sync + mục Giao diện của F-16-04, F-16-05, F-16-08. Ba màn: lịch, hộp nhật ký, hộp dữ liệu gửi nhận.
+
+module: ChannelSync
+
+screenCount: 3
+
+uxBrief: "Lịch loại phòng × đêm: số PMS cần đẩy cạnh số Hotel Link đang giữ; sửa tay từng ô rồi đẩy; xem vì sao còn N phòng; tra nhật ký gửi nhận."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # Khối trình bày channel-sync-board, channel-sync-holds đã có ở features/main/channel-sync/parts/: pha FE NỐI dữ liệu, không vẽ lại.
+  # Người không có ChannelSync/Push: chỉ xem số, không ô nhập, không nút đẩy. notReady khác trống: màn trống kèm nút mở Cấu hình.
+  - name: ChannelSyncPage
+    type: settings-page   # trang lịch riêng (khối có sẵn); catalog chưa có kind cho lưới loại phòng × ngày
+    ui: { goal: "Đối chiếu và đẩy số phòng trống lên Hotel Link.", emphasis: [from, days] }
+    uses: [Board, ReadChannel, Holds, Push]
+    nodes:
+      - kind: form
+        title: "Khoảng xem"
+        command: ChannelSyncRangeCommand
+        nodes:
+          - [ { field: from, control: date }, { field: days, control: radio }, { field: roomTypeIds, control: text } ]
+
+  - name: ChannelSyncLogDialog
+    type: list
+    ui: { goal: "Nhật ký Hotel Link của khách sạn.", emphasis: [at, result] }
+    dialog: { size: 2xl }
+    filterRow: true
+    uses: [SearchLogs, LogUsers]
+    columns:
+      - { field: at, cell: text, find: daterange }
+      - { field: op, cell: text, find: select, key: channelSyncOps }
+      - { field: user, cell: text, find: select, key: channelSyncLogUsers }
+      - { field: range, cell: text, find: text }
+      - { field: cells, cell: text }
+      - { field: result, cell: text, find: select, key: channelSyncResults }
+      - { field: message, cell: text, find: text }
+
+  - name: ChannelSyncPayloadDialog
+    type: detail-dialog
+    ui: { goal: "Dữ liệu gửi nhận của một dòng nhật ký.", emphasis: [requestPayload] }
+    dialog: { size: lg }
+    dto: ChannelSyncLogDetailDTO
+    uses: [GetLog]
+    nodes:
+      - kind: detail
+        nodes: [ { field: requestPayload }, { field: responsePayload } ]

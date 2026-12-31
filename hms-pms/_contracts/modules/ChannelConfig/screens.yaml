@@ -1,0 +1,47 @@
+# SCREEN SPEC — ChannelConfig — format SLS 3.3.0 (cây `nodes`)
+# NGUỒN: bản mẫu đã chốt /sample/channel-config (dev «chốt UI» 2026-12-30) + mục Giao diện của F-16-01, F-16-02. MỘT màn trang.
+
+module: ChannelConfig
+
+screenCount: 1
+
+uxBrief: "Trang cấu hình Hotel Link của một khách sạn: dải trạng thái + công tắc, bốn thẻ Kết nối, Ghép loại phòng, Mặc định, Đồng bộ tự động; mỗi thẻ một nút Lưu. Cấu hình một lần, sau đó hiếm đổi."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # Khối trình bày đã có ở FE (bản mẫu chuyển vào parts/ của màn): pha FE nối dữ liệu thật, không vẽ lại.
+  # Ô khoá xác thực để trống = giữ khoá cũ. Người không có Edit: ô khoá, ẩn nút, địa chỉ webhook hiện «đã ẩn».
+  # Bảng ghép: cột loại phòng · quỹ phòng · loại phòng Hotel Link (ô chọn, «Không đồng bộ») · giữ lại; lỗi theo dòng.
+  - name: ChannelConfigPage
+    type: settings-page
+    ui: { goal: "Cấu hình và kiểm tra kết nối Hotel Link của khách sạn đang mở.", emphasis: [propertyCode, mode] }
+    uses: [Get, SetActive, SaveConnection, SaveRoomMap, SaveDefaults, SaveSchedule, TestConnection, FetchRoomTypes]
+    nodes:
+      - kind: form
+        title: "Kết nối"
+        command: SaveChannelConnectionCommand
+        nodes:
+          - [ { field: propertyCode, control: text }, { field: authKey, control: password } ]
+          - [ { field: mode, control: radio } ]
+      - kind: form
+        title: "Ghép loại phòng"
+        command: SaveChannelRoomMapCommand
+        nodes:
+          - [ { field: lines, control: text } ]   # bảng ghép theo dòng (khối trình bày có sẵn); SLS không có control bảng — xem GAPS của báo cáo gen
+      - kind: form
+        title: "Mặc định cho đơn từ kênh"
+        command: SaveChannelDefaultsCommand
+        nodes:
+          - [ { field: bookingStatusId, control: select, key: bookingStatuses }, { field: partnerId, control: select, key: partners }, { field: paymentId, control: select, key: payments } ]
+      - kind: form
+        title: "Đồng bộ tự động"
+        command: SaveChannelScheduleCommand
+        nodes:
+          - [ { field: pushEnabled, control: toggle }, { field: pushIntervalMinutes, control: number }, { field: pushDays, control: number } ]
+          - [ { field: pullEnabled, control: toggle }, { field: pullIntervalMinutes, control: number }, { field: pullLookbackDays, control: number } ]

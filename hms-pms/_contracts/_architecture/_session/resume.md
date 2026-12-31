@@ -8,7 +8,7 @@
 - **Tài liệu đã có:** bộ SRS PT.Hotel ở `hms-pms/doc/` (từ `_architecture/` là `../../doc/`) — **đọc tại chỗ, KHÔNG chép vào `_architecture/`** (A-03). Thứ tự đọc: `README.md` → `00_danh-sach-module.md` → `01_tong-quan-va-quy-uoc.md`; `02_chuan-md.md` chỉ tra khi cần; `03_luong-xuyen-module.md` (~680KB) **chỉ đọc theo mục cần, không nạp cả tệp**; `modules/MOD-xx_*/` đọc `00_index.md` trước rồi chỉ tệp chức năng cần; `04_…`, `05_…`, `06_ke-hoach-code/` đọc khi cần. Bảng đầy đủ ở [README](../README.md) "Thứ tự đọc". SRS là **bản nháp, chưa người dùng duyệt từng module**.
 - **Vai trò dev đảm nhận trong phiên:** Chủ dự án (người quyết định) — AI tư vấn, không tự chốt
 - **Module nghiệp vụ (moduleName):** Main — route `api/main/<controller>`
-- **Phạm vi giai đoạn hiện tại:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 mở lại (A-201, A-211). xem "Tiến độ" và "Việc kế tiếp".
+- **Phạm vi giai đoạn hiện tại:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 mở lại (A-201, A-211), bản đầu đã sinh đủ #49–#51 (A-255, D-79), chưa thử với Hotel Link thật. xem "Tiến độ" và "Việc kế tiếp".
 
 ## Tiến độ (2026-12-27): thiết kế xong từ 2026-11-21, đang ở GĐ 6 (có mã) và sửa theo hai lượt review
 - **Thiết kế (GĐ 1–5) — XONG:** 127 / 127 chức năng `chot`, mọi câu hỏi đợt thiết kế đóng theo mặc định (A-81), 48 module ở [`../../_plan/MODULES.md`](../../_plan/MODULES.md) (A-80). Còn mở DUY NHẤT **Q-05** (ẩn danh hoá khách mâu thuẫn với nhật ký bất biến — chờ pháp chế NĐ 13/2023, không chặn).

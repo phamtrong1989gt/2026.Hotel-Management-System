@@ -97,6 +97,7 @@ root:
       **Business:** đếm 8 cột của 7 bảng — Room.RoomTypeId, ReservationRoom.RoomTypeId, RoomMoveHistory.FromRoomTypeId + ToRoomTypeId (đếm theo HÀNG: From HOẶC To = Id tính MỘT [điều phối chốt 2026-11-22]),
       TicketPriceForDay / TicketPriceForHour / TicketPriceEALCheckIn .RoomTypeId, NightAuditAvailability.RoomTypeId (R-02-04-20). Trả MỘT phần tử { TableName, Count, ActiveCount } cho mỗi bảng có Count > 0; ActiveCount = số phòng đang Sử dụng (Room.Status = 1), CHỈ ở phần tử Room [AI-PROPOSED].
       **Performance:** 8 truy vấn đếm có chỉ mục IX_*_RoomTypeId (đã có trong DDL cả 7 bảng) — mỗi bảng MỘT, riêng RoomMoveHistory chạy HAI (From / To); tổng = 1 ExistsAsync + 8 [điều phối chốt 2026-11-22].
+      **Hotel Link (A-255, R-16-02-9):** bảng thứ tám ChannelRoomMap.RoomTypeId — loại phòng đang ghép với Hotel Link; thêm một GROUP BY.
       **Edge cases:** bảng có HotelId đếm trong khách sạn đang mở (loại phòng và bảng tham chiếu cùng khách sạn); NightAuditAvailability không có HotelId — đếm theo RoomTypeId (RoomType.Id duy nhất); RoomMoveHistory From / To NULL không tính; chưa có bảng chi-doc ở CSDL ⇒ model/repository do module tạo (B2), bảng do module sở hữu.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu phòng / đơn / giá.
 

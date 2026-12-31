@@ -1,0 +1,44 @@
+## Module Spec — ChannelSync (Đồng bộ phòng trống)
+## Nguồn: PRD.md v1 · F-16-04, F-16-05, F-16-08 (trích mã) · prep-prompt.md (C1–C9, A-255)
+## Tạo bởi: pt-dev (gen-module #51, pha spec + be)
+
+module:
+  name: ChannelSync
+  rootEntity: ChannelChange
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: ChannelChange
+  description: "Đẩy số phòng trống lên Hotel Link (tự động và bấm tay), màn đối chiếu loại phòng × đêm, nhật ký gửi nhận."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: ChannelSyncLog,         modulePrefix: App, moduleName: Main, repo: IChannelSyncLogRepository }
+  - { entity: ChannelConnection,      modulePrefix: App, moduleName: Main, repo: IChannelConnectionRepository }
+  - { entity: ChannelConnectionState, modulePrefix: App, moduleName: Main, repo: IChannelConnectionStateRepository }
+  - { entity: ChannelRoomMap,         modulePrefix: App, moduleName: Main, repo: IChannelRoomMapRepository }
+  - { entity: ChannelOrder,           modulePrefix: App, moduleName: Main, repo: IChannelOrderRepository }
+  - { entity: Hotel,                  modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: RoomType,               modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Room,                   modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Zone,                   modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: RoomBlock,              modulePrefix: App, moduleName: Main, repo: IRoomBlockRepository }
+  - { entity: Reservation,            modulePrefix: App, moduleName: Main, repo: IReservationRepository }
+  - { entity: ReservationRoom,        modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }
+  - { entity: TimeSystem,             modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }
+
+validation:
+  uniqueFields: []
+
+categoryData:
+  enums: [EChannelChangeStatus, EChannelMode, EChannelSyncOp, EChannelSyncResult]
+  sqlCache: []
+
+notes:
+  hotelScope: "THEO KHÁCH SẠN (H1): HotelId suy từ vai trò, không nhận từ client. Job chạy từng khách sạn qua ChannelHotelScope."
+  oneNumber: "Job, Board, Push, Holds lấy số từ MỘT hàm IChannelRoomNumbers (prep-prompt R1)."
+  onePusher: "Job và đẩy tay gửi qua MỘT IChannelPushRunner; không giữ giao dịch CSDL trong lúc gọi Hotel Link."
+  lease: "PushLeaseUntil 10 phút, gia hạn sau mỗi đoạn; chỉ nhả đúng hạn thuê đang cầm."
+  clock: "Mốc hàng đợi, nhật ký, hạn thuê dùng đồng hồ thật; đêm phòng theo ngày hệ thống."

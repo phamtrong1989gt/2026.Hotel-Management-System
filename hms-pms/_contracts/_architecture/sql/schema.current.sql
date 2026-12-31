@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 88 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 94 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -2643,6 +2643,189 @@ CREATE TABLE dbo.ChannelChange (
     CONSTRAINT CK_ChannelChange_Status CHECK (Status IN (0, 1, 2, 3, 4))
 );
 CREATE NONCLUSTERED INDEX IX_ChannelChange_HotelId_Status_NextAttemptAt ON dbo.ChannelChange (HotelId, Status, NextAttemptAt);
+
+-- ChannelConnection — Cấu hình kết nối kênh bán Hotel Link của MỘT khách sạn (MOD-16, M16-F01; A-255): mã khách sạn trên Hotel Link, khoá, chế độ, mặc định cho đơn, lịch chạy, mã bí mật webhook.
+-- Nguồn: doc/modules/MOD-16_ket-noi-kenh-ban/05_du-lieu.md, 04_F01_*.md; F-16-01. Quy ước chung: A-58, A-59, A-60. Enum: EChannelMode (enums.md). Không khoá ngoại.
+-- Chỉ NGƯỜI DÙNG ghi bảng này; job ghi ChannelConnectionState (BR-M16-128), nên UpdatedDate chỉ đổi khi người dùng lưu.
+-- AuthKeyEnc: MÃ HOÁ bằng cột mã hoá của lõi (AES-256-GCM), không hiện lại ở màn, không vào nhật ký. Tên đăng nhập / mật khẩu API là MỘT cặp chung ở .env máy chủ, KHÔNG nằm ở đây (A-255).
+-- Khác SRS có chủ đích (A-255): khoá nằm chung bảng (không có ChannelCredential); không có nhóm nguồn tra giá, đóng bán khi thiếu giá, cách áp, tạm dừng (dùng công tắc Hotel.ChannelSyncEnabled).
+CREATE TABLE dbo.ChannelConnection (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- bất biến sau khi tạo
+    ProviderCode                  nvarchar(30)    NOT NULL CONSTRAINT DF_ChannelConnection_ProviderCode DEFAULT (N'HOTELLINK'),
+    PropertyCode                  nvarchar(100)   NULL, -- mã khách sạn trên Hotel Link (Credential.HotelId)
+    AuthKeyEnc                    varbinary(1024) NULL, -- khoá xác thực của khách sạn (Credential.HotelAuthenticationChannelKey), mã hoá
+    Mode                          tinyint         NOT NULL CONSTRAINT DF_ChannelConnection_Mode DEFAULT (0), -- EChannelMode: 0 Test (chỉ đọc), 1 Live
+    BookingStatusId               int             NULL, -- nguồn đặt phòng mặc định của đơn kênh
+    PartnerId                     int             NULL, -- đối tác mặc định của đơn kênh
+    PaymentId                     int             NULL, -- hình thức thanh toán mặc định của đơn kênh
+    PushEnabled                   bit             NOT NULL CONSTRAINT DF_ChannelConnection_PushEnabled DEFAULT (1),
+    PushIntervalMinutes           int             NOT NULL CONSTRAINT DF_ChannelConnection_PushIntervalMinutes DEFAULT (5),
+    PushDays                      int             NOT NULL CONSTRAINT DF_ChannelConnection_PushDays DEFAULT (365), -- số đêm đẩy trước, tính từ ngày hệ thống
+    PullEnabled                   bit             NOT NULL CONSTRAINT DF_ChannelConnection_PullEnabled DEFAULT (1),
+    PullIntervalMinutes           int             NOT NULL CONSTRAINT DF_ChannelConnection_PullIntervalMinutes DEFAULT (1),
+    PullLookbackDays              int             NOT NULL CONSTRAINT DF_ChannelConnection_PullLookbackDays DEFAULT (3),
+    WebhookKey                    nvarchar(64)    NOT NULL, -- mã bí mật trong địa chỉ webhook, sinh ngẫu nhiên khi tạo dòng; chỉ người được sửa cấu hình thấy
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ChannelConnection PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelConnection_PropertyCode CHECK (PropertyCode IS NULL OR (LEN(PropertyCode) > 0 AND PropertyCode = LTRIM(RTRIM(PropertyCode)))),
+    CONSTRAINT CK_ChannelConnection_WebhookKey CHECK (LEN(WebhookKey) >= 32),
+    CONSTRAINT CK_ChannelConnection_Mode CHECK (Mode IN (0, 1)),
+    CONSTRAINT CK_ChannelConnection_PushIntervalMinutes CHECK (PushIntervalMinutes BETWEEN 1 AND 1440),
+    CONSTRAINT CK_ChannelConnection_PushDays CHECK (PushDays BETWEEN 1 AND 720),
+    CONSTRAINT CK_ChannelConnection_PullIntervalMinutes CHECK (PullIntervalMinutes BETWEEN 1 AND 1440),
+    CONSTRAINT CK_ChannelConnection_PullLookbackDays CHECK (PullLookbackDays BETWEEN 1 AND 30)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelConnection_HotelId ON dbo.ChannelConnection (HotelId);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelConnection_WebhookKey ON dbo.ChannelConnection (WebhookKey);
+
+-- ChannelConnectionState — Tình trạng chạy của kết nối kênh bán (MOD-16, BR-M16-128; A-255): kết quả xác thực, lần đẩy / nhận gần nhất, hạn thuê lượt chạy, danh sách loại phòng đã lấy từ Hotel Link.
+-- Nguồn: doc/modules/MOD-16_ket-noi-kenh-ban/05_du-lieu.md; F-16-01, F-16-04, F-16-06. Quy ước chung: A-59, A-60. Do HỆ THỐNG ghi (CreatedUser = 0), không có màn sửa. Không khoá ngoại.
+-- RoomCatalogJson: mảng [{ code, name }] của lần «Lấy loại phòng» gần nhất (thay bảng ChannelCatalog của SRS). Không có số đã đẩy (ChannelAriState của SRS): job so với số Hotel Link đang giữ lúc đẩy (A-210).
+CREATE TABLE dbo.ChannelConnectionState (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL,
+    LastAuthAt                    datetime2       NULL,
+    LastAuthOk                    bit             NULL, -- NULL = chưa kiểm tra (đổi mã hoặc khoá thì về NULL)
+    LastPushAt                    datetime2       NULL, -- lượt đẩy TỰ ĐỘNG gần nhất, kể cả lượt không có gì để đẩy
+    LastPushOk                    bit             NULL,
+    LastPushCells                 int             NULL,
+    LastPushMessage               nvarchar(500)   NULL,
+    LastPullAt                    datetime2       NULL, -- lượt kéo gần nhất (tự động, webhook hoặc bấm tay)
+    LastPullOk                    bit             NULL,
+    LastPullOrders                int             NULL, -- số đơn / phiên bản MỚI của lượt đó
+    LastPullMessage               nvarchar(500)   NULL,
+    LastOrderAt                   datetime2       NULL, -- lần gần nhất nhận được đơn hoặc phiên bản mới
+    PullRequestedAt               datetime2       NULL, -- webhook xin kéo ngay; lượt kéo bắt đầu sau mốc này thì xoá
+    FirstLivePullDone             bit             NOT NULL CONSTRAINT DF_ChannelConnectionState_FirstLivePullDone DEFAULT (0), -- đã kéo lượt đầu theo ngày trả sau khi chuyển Chạy thật
+    PushLeaseUntil                datetime2       NULL, -- đang có lượt đẩy; quá mốc thì tự nhả
+    PullLeaseUntil                datetime2       NULL,
+    RoomCatalogJson               nvarchar(max)   NULL,
+    RoomCatalogAt                 datetime2       NULL,
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ChannelConnectionState PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelConnectionState_LastPushCells CHECK (LastPushCells IS NULL OR LastPushCells >= 0),
+    CONSTRAINT CK_ChannelConnectionState_LastPullOrders CHECK (LastPullOrders IS NULL OR LastPullOrders >= 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelConnectionState_HotelId ON dbo.ChannelConnectionState (HotelId);
+
+-- ChannelRoomMap — Ghép một loại phòng của PMS với một loại phòng trên Hotel Link và số phòng giữ lại không bán trên kênh (MOD-16, M16-F02; A-255).
+-- Nguồn: doc/modules/MOD-16_ket-noi-kenh-ban/05_du-lieu.md, 04_F02_*.md; F-16-02. Quy ước chung: A-59, A-60. Không khoá ngoại.
+-- Quan hệ một-một hai chiều trong khách sạn. «Không đồng bộ» = KHÔNG có dòng (bỏ ghép thì xoá dòng, nhật ký giữ giá trị cũ). Hotel Link không có gói giá để ghép (BR-M16-147).
+CREATE TABLE dbo.ChannelRoomMap (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL,
+    RoomTypeId                    int             NOT NULL,
+    ChannelRoomCode               nvarchar(100)   NOT NULL, -- RoomId của Hotel Link (chuỗi định danh)
+    ChannelRoomName               nvarchar(200)   NOT NULL, -- tên lúc ghép, để đọc được khi chưa lấy lại danh sách
+    ReserveRooms                  int             NOT NULL CONSTRAINT DF_ChannelRoomMap_ReserveRooms DEFAULT (0), -- số phòng giữ lại, không đưa lên kênh
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ChannelRoomMap PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelRoomMap_ChannelRoomCode CHECK (LEN(ChannelRoomCode) > 0 AND ChannelRoomCode = LTRIM(RTRIM(ChannelRoomCode))),
+    CONSTRAINT CK_ChannelRoomMap_ReserveRooms CHECK (ReserveRooms >= 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelRoomMap_HotelId_RoomTypeId ON dbo.ChannelRoomMap (HotelId, RoomTypeId);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelRoomMap_HotelId_ChannelRoomCode ON dbo.ChannelRoomMap (HotelId, ChannelRoomCode);
+
+-- ChannelSyncLog — Nhật ký các lần gọi Hotel Link (MOD-16, M16-F08; A-255). Chỉ THÊM, không sửa; xoá chỉ bằng việc dọn theo hạn lưu (90 ngày).
+-- Nguồn: doc/modules/MOD-16_ket-noi-kenh-ban/05_du-lieu.md, 04_F08_*.md; F-16-08. Quy ước chung: A-59, A-60. Enum: EChannelSyncOp, EChannelSyncResult (enums.md). Không khoá ngoại.
+-- Một dòng = một LƯỢT việc (không phải một lần gọi HTTP). Lượt tự động thành công mà không có gì để đẩy / không có đơn mới thì KHÔNG ghi (đã có ở ChannelConnectionState), để nhật ký không tràn.
+-- RequestPayload / ResponsePayload: dữ liệu gửi nhận đã LƯỢC khoá, mã xác thực và thông tin khách; mỗi cột cắt ở 100.000 ký tự.
+CREATE TABLE dbo.ChannelSyncLog (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL,
+    Operation                     tinyint         NOT NULL, -- EChannelSyncOp: 1 Push, 2 Receive, 3 Ack, 4 Catalog
+    Result                        tinyint         NOT NULL, -- EChannelSyncResult: 1 Success, 2 Failed, 3 Test
+    Scope                         nvarchar(200)   NOT NULL, -- khoảng ngày + số loại phòng, hoặc mã đơn kênh
+    ItemCount                     int             NOT NULL CONSTRAINT DF_ChannelSyncLog_ItemCount DEFAULT (0), -- số ô, số đơn hoặc số loại phòng
+    ErrorCode                     nvarchar(40)    NULL, -- XAC_THUC · TAM_THOI · VINH_VIEN · KHONG_RO
+    Message                       nvarchar(500)   NULL,
+    RequestPayload                nvarchar(max)   NULL,
+    ResponsePayload               nvarchar(max)   NULL,
+    DurationMs                    int             NOT NULL CONSTRAINT DF_ChannelSyncLog_DurationMs DEFAULT (0),
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = tự động
+    CONSTRAINT PK_ChannelSyncLog PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelSyncLog_Operation CHECK (Operation IN (1, 2, 3, 4)),
+    CONSTRAINT CK_ChannelSyncLog_Result CHECK (Result IN (1, 2, 3)),
+    CONSTRAINT CK_ChannelSyncLog_ItemCount CHECK (ItemCount >= 0)
+);
+CREATE NONCLUSTERED INDEX IX_ChannelSyncLog_HotelId_CreatedDate ON dbo.ChannelSyncLog (HotelId, CreatedDate DESC);
+CREATE NONCLUSTERED INDEX IX_ChannelSyncLog_CreatedDate ON dbo.ChannelSyncLog (CreatedDate); -- việc dọn theo hạn lưu
+
+-- ChannelOrder — Hộp thư đơn nhận từ Hotel Link (MOD-16, M16-F06, M16-F07; A-255). Một dòng = MỘT PHIÊN BẢN của một đơn kênh (mới / sửa / huỷ).
+-- Nguồn: doc/modules/MOD-16_ket-noi-kenh-ban/05_du-lieu.md, 04_F06_*.md, 04_F07_*.md; F-16-06, F-16-07. Quy ước chung: A-59, A-60. Enum: EChannelOrderStatus, EChannelNotificationType, EChannelReceivedVia, EChannelAckState. Không khoá ngoại.
+-- Chống trùng: (HotelId, ChannelOrderCode, VersionHash) duy nhất. VersionHash = SHA-256 của loại thông báo + nội dung đã chuẩn hoá (Hotel Link không có số phiên bản, BR-M16-085).
+-- Khác SRS có chủ đích (A-255): MỘT bảng, các dòng phòng / đêm / dịch vụ thêm nằm trong Content (JSON đã chuẩn hoá, có lược đồ trong mã); không có bảng con ChannelInboxRoom / Night / Extra.
+-- Dữ liệu cá nhân: GuestName và phần khách trong Content được làm trống sau 30 ngày kể từ ngày trả phòng (BR-M16-021), đánh dấu PersonalDataClearedAt.
+CREATE TABLE dbo.ChannelOrder (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL,
+    ChannelOrderCode              nvarchar(100)   NOT NULL, -- BookingId của Hotel Link; bằng Reservation.OnlineCode của đặt phòng đã áp
+    OtaReference                  nvarchar(100)   NULL, -- mã đơn trên trang bán (ExtBookingRef)
+    SourceName                    nvarchar(100)   NULL, -- tên trang bán (Booking.com, Agoda…)
+    NotificationType              tinyint         NOT NULL, -- EChannelNotificationType: 1 New, 2 Modified, 3 Cancelled
+    VersionHash                   char(64)        NOT NULL,
+    Status                        tinyint         NOT NULL CONSTRAINT DF_ChannelOrder_Status DEFAULT (0), -- EChannelOrderStatus: 0 Pending, 1 Applied, 2 NeedAction, 3 Failed, 4 Handled, 5 TestOnly, 6 Ignored, 7 Superseded
+    ReasonCode                    nvarchar(40)    NULL,
+    ReasonMessage                 nvarchar(500)   NULL,
+    Attempts                      int             NOT NULL CONSTRAINT DF_ChannelOrder_Attempts DEFAULT (0),
+    NextAttemptAt                 datetime2       NULL,
+    GuestName                     nvarchar(200)   NULL,
+    ArrivalDate                   date            NOT NULL,
+    DepartureDate                 date            NOT NULL,
+    RoomCount                     int             NOT NULL,
+    RoomsText                     nvarchar(500)   NULL, -- «Superior Twin, 2 Standard Double» để hiện và tìm ở danh sách
+    TotalAmount                   decimal(18, 2)  NOT NULL CONSTRAINT DF_ChannelOrder_TotalAmount DEFAULT (0), -- theo tiền tệ của kênh, chỉ tham khảo
+    CurrencyCode                  nvarchar(10)    NOT NULL CONSTRAINT DF_ChannelOrder_CurrencyCode DEFAULT (N'VND'),
+    Content                       nvarchar(max)   NOT NULL, -- JSON chuẩn hoá: khách, dòng phòng, giá từng đêm, tiền tham khảo, dịch vụ thêm, ghi chú
+    ReceivedAt                    datetime2       NOT NULL,
+    ReceivedVia                   tinyint         NOT NULL, -- EChannelReceivedVia: 1 Webhook, 2 Schedule, 3 Manual
+    AckState                      tinyint         NOT NULL CONSTRAINT DF_ChannelOrder_AckState DEFAULT (0), -- EChannelAckState: 0 Waiting, 1 Acked, 2 NotNeeded
+    AckedAt                       datetime2       NULL,
+    ReservationId                 int             NULL, -- đặt phòng đã tạo / sửa / huỷ, hoặc đặt phòng nhân viên chọn khi xử lý tay
+    AppliedAt                     datetime2       NULL,
+    PersonalDataClearedAt         datetime2       NULL,
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ChannelOrder PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelOrder_ChannelOrderCode CHECK (LEN(ChannelOrderCode) > 0 AND ChannelOrderCode = LTRIM(RTRIM(ChannelOrderCode))),
+    CONSTRAINT CK_ChannelOrder_NotificationType CHECK (NotificationType IN (1, 2, 3)),
+    CONSTRAINT CK_ChannelOrder_Status CHECK (Status BETWEEN 0 AND 7),
+    CONSTRAINT CK_ChannelOrder_ReceivedVia CHECK (ReceivedVia IN (1, 2, 3)),
+    CONSTRAINT CK_ChannelOrder_AckState CHECK (AckState IN (0, 1, 2)),
+    CONSTRAINT CK_ChannelOrder_Dates CHECK (DepartureDate >= ArrivalDate),
+    CONSTRAINT CK_ChannelOrder_RoomCount CHECK (RoomCount >= 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ChannelOrder_HotelId_Code_Version ON dbo.ChannelOrder (HotelId, ChannelOrderCode, VersionHash);
+CREATE NONCLUSTERED INDEX IX_ChannelOrder_HotelId_Status_NextAttemptAt ON dbo.ChannelOrder (HotelId, Status, NextAttemptAt);
+CREATE NONCLUSTERED INDEX IX_ChannelOrder_HotelId_ReceivedAt ON dbo.ChannelOrder (HotelId, ReceivedAt DESC);
+
+-- ChannelOrderEvent — Lịch sử xử lý của một đơn kênh (MOD-16; A-255): nhận, áp, vướng, thử lại, báo đã nhận, xử lý tay, bỏ qua. Chỉ THÊM.
+-- Nguồn: F-16-06, F-16-07 (khối «Lịch sử xử lý» của hộp chi tiết). Quy ước chung: A-59, A-60. Không khoá ngoại. Không chứa tên, điện thoại, email của khách (BR-M16-021).
+CREATE TABLE dbo.ChannelOrderEvent (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL,
+    ChannelOrderId                int             NOT NULL,
+    Action                        nvarchar(40)    NOT NULL, -- RECEIVED · APPLIED · NEED_ACTION · FAILED · RETRY · OVERBOOK · HANDLED · IGNORED · ACKED · SUPERSEDED
+    Note                          nvarchar(500)   NULL, -- kết quả hoặc lý do người dùng nhập
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống
+    CONSTRAINT PK_ChannelOrderEvent PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ChannelOrderEvent_Action CHECK (LEN(Action) > 0)
+);
+CREATE NONCLUSTERED INDEX IX_ChannelOrderEvent_ChannelOrderId ON dbo.ChannelOrderEvent (ChannelOrderId, CreatedDate);
 
 COMMIT TRANSACTION;
 GO

@@ -1,0 +1,60 @@
+## Model Spec — ChannelSync
+## Nguồn: _architecture/sql-table/ChannelChange.sql (kiểu cột theo DDL). Entity, EF, repository đã có (A-211): KHÔNG sinh lại.
+
+root:
+  entity: ChannelChange
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+    - { name: RoomTypeId, type: int, required: true, immutable: true }
+    - { name: DateFrom, type: DateOnly, required: true, sqlType: date }
+    - { name: DateTo, type: DateOnly, required: true, sqlType: date }
+    - { name: SourceEventCode, type: string, required: true, sqlType: "nvarchar(10)" }
+    - { name: SourceEventId, type: "string?", sqlType: "nvarchar(50)" }
+    - { name: Status, type: EChannelChangeStatus, required: true, sqlType: tinyint, default: 0 }
+    - { name: Attempts, type: int, required: true, default: 0 }
+    - { name: NextAttemptAt, type: DateTime, required: true }
+    - { name: LeaseUntil, type: "DateTime?" }
+    - { name: LastErrorCode, type: "string?", sqlType: "nvarchar(40)" }
+    - { name: LastErrorMessage, type: "string?", sqlType: "nvarchar(200)" }
+    - { name: CreatedDate, type: DateTime, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true }
+    - { name: ProcessedDate, type: "DateTime?" }
+  indexes:
+    - { name: IX_ChannelChange_HotelId_Status_NextAttemptAt, pattern: index, columns: [HotelId, Status, NextAttemptAt], unique: false }
+  listStandard:
+    exclude: [export, import]
+    reason: "Hàng đợi của job, không có danh sách trên màn"
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không chọn dòng, không xoá"
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: ChannelChange
+    dbSchema: dbo
+
+queue:
+  # Vòng đời dòng hàng đợi (F-16-04)
+  retry: "Lỗi tạm: giữ Chờ, giãn 1, 2, 5, 10, 30, 30… phút; không bao giờ thành Lỗi hẳn. Lỗi (Failed) chỉ khi Hotel Link từ chối loại phòng."
+  order: "Lấy theo NextAttemptAt, rồi DateFrom."
+  skippedCodes: [CHUA_GHEP, CHAY_THU, QUA_NGAY, NGOAI_PHAM_VI, DA_DAY]
+  card: "Còn dòng Lỗi hoặc dòng Chờ có Attempts > 0 thì LastPushOk = false; nhịp không có việc không ghi đè kết quả cũ."
+  extraSources: "DON-KENH (đơn chưa vào đặt phòng giữ hoặc nhả chỗ, R-16-07-19) · LOAI-PHONG (loại phòng đã ghép đổi Status, R-16-04-2); chỉ xếp khi bật kênh bán và Chạy thật."
+
+orderHold: "R-16-07-19: phần giữ = số phòng đơn đòi - số phòng Booked / In-house của đặt phòng cùng OnlineCode, theo loại phòng và đêm, không âm (thuê giờ không tính)."
+
+pull:
+  unread: "R-16-06-6: đơn có mã không đọc / không ghi được ⇒ bản tối giản «Cần xử lý» (DU_LIEU_KHONG_HOP_LE); chỉ khi bản tối giản cũng không ghi được mới LastPullOk = 0, «Có {n} đơn chưa đọc được, xem Nhật ký Hotel Link». Loại thông báo lạ của mã mới ⇒ «Cần xử lý», giữ chỗ. Thiếu mã đơn ⇒ chỉ Nhật ký (Lỗi), lượt vẫn đạt. «Thử lại» không tự áp đơn không đọc được / loại lạ."
+  lookback: "R-16-06 bước 2: LastPullAt là lượt kéo ĐẠT gần nhất (lượt hỏng không đè); mốc xa hơn giữa PullLookbackDays và LastPullAt, trần 60 ngày."
+  failedRows: "Dòng Lỗi về Chờ (giữ Attempts ≥ 1, thẻ vẫn đỏ) khi: đối soát xếp hàng (cách lần thử trước ≥ 1 giờ), đẩy tay gửi / khớp được loại đó, lưu ghép loại phòng (nhịp kế)."
+  reEnable: "R-16-01-8: ChannelSyncChangedAt > LastPullAt khi Chạy thật ⇒ FirstLivePullDone = 0 trước lượt kéo; trước đó đẩy tay không tăng."
+
+syncLog: "R-16-08-2 / -3: lỗi tự động giống hệt (Operation, ErrorCode, Message) và ItemCount = 0 ghi tối đa một dòng mỗi giờ (ChannelSyncLogWriter); khối dữ liệu cắt ghi «(đã cắt)»."
+
+tables:
+  ChannelSyncLog: { holds: "chủ ở module ChannelConfig (#49); module này đọc danh sách, thêm dòng Đẩy phòng trống, dọn dòng quá 90 ngày" }
+  ChannelConnectionState: { holds: "LastPush*, PushLeaseUntil, LastAuthOk" }

@@ -6,6 +6,7 @@
 ## 1. Số liệu chốt
 
 - **48 module = 19 📚 danh mục + 9 🗂 nghiệp vụ + 14 🔁 quy trình + 4 📊 tổng hợp + 2 ⚙ vận hành** — mọi module trong project Main (S1; `moduleName: Main`, route `api/main/<controller>`).
+- **Thêm 2026-12-30 (A-255): 3 module kênh bán Hotel Link #49 ChannelConfig, #50 ChannelOrder, #51 ChannelSync** (7 chức năng `F-16-*`, 7 bảng). Các số 48 / 85 / 127 / 80 ở mục này là số của bản chốt 2026-11-21, chưa gồm ba module này.
 - **85 bảng nguồn = 80 vào module (43 module có bảng; 37 bảng là bảng con / nội bộ) + 5 hạ tầng + 0 lõi/bỏ. Bảng dư không thuộc module nào: 0.** (A-101, 2026-11-29: bỏ bảng `NotificationProviderConfig`; trước đó 86 / 81 / 38.)
 - **127 chức năng = 126 vào module + 1 dùng lại lõi (F-01-01 Quốc tịch, A-58).** Key quy trình: **80 = 80 gán + 0 chưa gán** (mỗi key đúng một module — E5).
 - Cổng luồng S12: **48/48 module ✅ luồng** (mọi chức năng đã `chot` — dev chốt theo mặc định toàn bộ ở A-81, 2026-11-21; D-15 thay D-03). Prompt module: **đã sinh 48/48** (10 module đợt đầu + 38 module sinh 2026-11-21 sau khi chốt luồng) ở `prompts/`; việc còn lại là SINH MÃ từng module bằng `/gen-module`. Khuôn v2 đã sửa (`plan_no`, QP-1 ✔).
@@ -66,6 +67,9 @@ Loại: 📚 danh mục (khớp bộ sinh baseline 01) · 🗂 nghiệp vụ CRU
 | 46 | **RevenueReport** | 📊 | — | 7 | — | ✅ | — | L12 | ✔ (D-56) |
 | 47 | **OperationsReport** | 📊 | — | 6 | — | ✅ | — | L12 | ✔ (D-64) |
 | 48 | **GuestReport** | 📊 | — | 6 | — | ✅ | — | L12 | ✔ (D-67) |
+| 49 | **ChannelConfig** | 🗂 | 4 (23 cột) | 2 | — | ✅ | #7, #10, #3, #19, #6 | L13 | ✔ (D-79) |
+| 50 | **ChannelOrder** | 🔁 | 2 (31 cột) | 2 | — | ✅ | #49, #28 | L13 | ✔ (D-79) |
+| 51 | **ChannelSync** | 🔁 | 1 (16 cột) | 3 | — | ✅ | #49, #50 | L13 | ✔ (D-79) |
 
 Lớp xây (chủ trước): L1 danh mục chung (MOD-01) · L2 cấu hình khách sạn (MOD-02) · L3 đối tác, khách, giá (MOD-03, 04) · L4 ngày và ca (MOD-11, 10) · L5 đặt phòng (MOD-06, 05) · L6 ghi tiền (MOD-08) · L7 hoá đơn điện tử (MOD-09) · L8 khai báo lưu trú (MOD-07) · L9 kho (MOD-12) · L10 khiếu nại (MOD-13) · L11 thông báo (MOD-14) · L12 báo cáo (MOD-15). Trước L1 là **hạ tầng** (mục 6). Thứ tự này theo phụ thuộc, KHÁC thứ tự đợt thiết kế SRS (A-14) ở một điểm: `Shift` (L4) trước `Folio` (L6) — D-05.
 
@@ -158,8 +162,17 @@ Lớp xây (chủ trước): L1 danh mục chung (MOD-01) · L2 cấu hình khá
 | `NotificationLog` | 28 | **#45 NotificationLog** (bảng gốc) |
 | `NotificationScheduleState` | 8 | #45 NotificationLog (bảng con / nội bộ của module) |
 | `NotificationAlertSeen` | 4 | #45 NotificationLog (bảng con / nội bộ của module) |
+| `ChannelConnection` | 20 | **#49 ChannelConfig** (bảng gốc) |
+| `ChannelConnectionState` | 23 | #49 ChannelConfig (bảng con / nội bộ của module) |
+| `ChannelRoomMap` | 10 | #49 ChannelConfig (bảng con / nội bộ của module) |
+| `ChannelSyncLog` | 13 | #49 ChannelConfig (bảng con / nội bộ của module) |
+| `ChannelOrder` | 31 | **#50 ChannelOrder** (bảng gốc) |
+| `ChannelOrderEvent` | 7 | #50 ChannelOrder (bảng con / nội bộ của module) |
+| `ChannelChange` | 16 | **#51 ChannelSync** (bảng gốc) |
 
 **Tổng: 85 bảng = 80 vào module (43 gốc + 37 con / nội bộ; A-101 bỏ `NotificationProviderConfig`) + 5 hạ tầng + 0 lõi / bỏ → BẢNG DƯ KHÔNG THUỘC MODULE NÀO: 0.** Bảng chưa có tệp: `EventOutbox`, `EventInbox` — chờ outbox dùng chung ở lõi (A-55, QP-3).
+
+**Thêm 2026-12-30 (A-255, MOD-16):** 7 bảng `Channel*` vào ba module #49–#51 (3 gốc + 4 con).
 
 **Dùng lại lõi (không tính module):**
 - Quốc tịch (F-01-01, chỉ xem — A-58): bảng `adm.Nationality` là bản ĐỒNG BỘ từ SSO trong CSDL phần mềm (D-01).
@@ -364,7 +377,7 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 | H4 | Worker `App.Worker` | Tiến trình riêng (S5, D-06): lập lịch thông báo (F-14-05), nhắc khai báo quá hạn (F-07-04), consumer outbox. Context riêng. Lõi không thấy các job này. | `NotificationLog`, `Declaration` |
 | H5 | Bộ đếm mã `BK-<năm>-<5 số>` | `BookingReference` (R-06-02-14): đếm theo năm toàn hệ thống, duy nhất toàn hệ thống; lõi chưa có bộ đếm mã và 86 bảng không có bảng đếm — đề xuất đếm trong giao dịch tạo đơn có khoá `TimeSystem` (cách đếm chốt ở `/sql-interview` của `Reservation`). | `Reservation` |
 
-**Di trú dữ liệu cũ: 0** (PMS là hệ thống mới, không có hệ thống cũ). **Loại trừ:** MOD-16 Kết nối kênh bán (Hotel Link) — giai đoạn 2 (A-05); không có dữ liệu GĐ 2 trong kế hoạch.
+**Di trú dữ liệu cũ: 0** (PMS là hệ thống mới, không có hệ thống cũ). MOD-16 Kết nối kênh bán (Hotel Link) mở lại 2026-12-30 (A-255, thay phần loại trừ của A-05): module #49–#51.
 
 ## 7. Bản đồ nguồn
 
@@ -465,6 +478,8 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 | D-75 | 2026-12-14 | **Đóng nợ UI/UX #22 TicketPriceForHour** (nợ D-13 / D-37): dev xem màn thật và chốt («CHỐT XONG»), gồm cách báo lỗi ô giá (chỉ viền đỏ, câu lỗi ở chân thẻ). Màn hiện hành: một trang hai cột, lưu cả bảng một lần (decisions #44-#55 của module, commit f37f9df, 6f13b27; bản thiết kế `modules/TicketPriceForHour/ui-design.md`). |
 | D-76 | 2026-12-15 | **Đóng nợ UI/UX #33 EInvoiceProvider** (nợ D-13 / D-42): dev xem màn thật và chốt («đóng nợ giao diện einvoice-provider»). Ba màn đã trả cùng ngày: trang Cấu hình hoá đơn điện tử bố cục A (decisions #41, commit eb52fde) · hộp Thêm / Sửa cấu hình «Bảng tài khoản và khoá» (decisions #43, commit 74bf93d) · hộp Bảng khả năng «Nhóm theo việc» (decisions #45, commit 93625cb), kèm sửa sau /fe-review (e8396aa, bba258b: đổi ngôn ngữ lúc hộp đang mở); bản thiết kế `modules/EInvoiceProvider/ui-design.md`. `/fe-review` PASS 2026-12-15; ui-snap `--probe-form` hộp Thêm XANH. Chưa thử trên dữ liệu thật: «Xoá giá trị» / «Hoàn tác» / dòng khoá đã đặt (khách sạn mẫu chỉ có cấu hình SIMULATOR). Còn lại ở `ui-debt.md` mục 1–5 (tên người cập nhật ở thẻ Thiết lập, cột «Kiểu phát hành», khoá riêng chỉ có ô chữ, lỗi máy chủ ô chọn / ngày giờ ở đầu hộp, hộp xác nhận lõi cho danh sách hoá đơn chưa phát hành). |
 | D-77 | 2026-12-20 | **#46 RevenueReport — bổ sung F-15-11 «Đối chiếu doanh thu và hoá đơn»** (A-215, gỡ phần hoãn của A-124): thêm 2 endpoint, 2 quyền (`sso-132`, đã chạy HMS.SSO dev, chưa cấp vai trò), một tab. Chưa thử trên màn thật, chưa review độc lập; tệp Excel chưa có Logo. |
+| D-78 | 2026-12-30 | **Thêm ba module kênh bán Hotel Link #49–#51** (A-255): dev chốt giao diện ba bản mẫu và phạm vi bản đầu. Thứ tự #49 → #50 → #51. F-16-03 Đóng bán hoãn (A-251). | dev | ✅ |
+| D-79 | 2026-12-30 | **#49 ChannelConfig, #50 ChannelOrder, #51 ChannelSync — sinh đủ BE + FE (A-255).** Ba màn theo bản mẫu đã chốt; đơn kênh tự áp vào đặt phòng, đơn vướng vào Cần xử lý; đẩy số phòng trống theo hàng đợi và đẩy tay. CHƯA gọi Hotel Link thật: chỉ chạy với bản giả `scripts/hotellink-sim`. Script bảng, sso-149, sso-150 ĐÃ chạy ở dev, cấp QUAN_TRI. Kiểm: test BE 6604 đạt / 0 lỗi / 32 bỏ qua · luồng `e2e --story channel` 161/161 · FE check:all 24/24. Còn: thử với Hotel Link thật (drift #1 của ba module), việc ở `backlog.md` từng module. | dev | ✅ |
 
 ## 9. Gói đầu vào từng module
 
@@ -1178,6 +1193,42 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 - **Phụ thuộc (phải ✔ trước):** không (cứng) · cần có: H3 cổng sự kiện (1 chức năng nhắc EV).
 - **Còn mở:** OQ-M15-033, OQ-M15-021, OQ-M15-059, OQ-M15-056, OQ-M15-039, OQ-M15-043, OQ-M15-046, OQ-M15-053, OQ-M15-052, OQ-M15-051.
 - **Phần bộ sinh KHÔNG làm:** Không qua bộ sinh: màn / báo cáo làm tay, đọc khung nhìn (VW), không bảng riêng. Ghi chú: đọc VW, không bảng.
+
+### 9.49 ChannelConfig
+
+- **Tên / thư mục:** spec = controller = `ChannelConfig` · FE `features/main/channel-config` · route `api/main/ChannelConfig` · loại 🗂 · tệp prompt: `49-ChannelConfig.md` · lớp L13.
+- **Mục tiêu:** Trang cấu hình Hotel Link của một khách sạn (công tắc, kết nối, ghép loại phòng, mặc định cho đơn, lịch chạy) và BỘ GỌI Hotel Link dùng chung cho #50, #51.
+- **Chức năng (2):** F-16-01 Cấu hình kết nối Hotel Link [chốt] · F-16-02 Ghép loại phòng và mặc định cho đơn kênh [chốt]
+- **Bảng sở hữu:** `ChannelConnection`, `ChannelConnectionState`, `ChannelRoomMap`, `ChannelSyncLog`.
+- **Key quy trình:** không · **quyết định liên quan:** A-201, A-202, A-204…A-207, A-209…A-212, A-251, A-255.
+- **Phụ thuộc (phải ✔ trước):** #7, #10, #3, #19, #6.
+- **Bản mẫu:** M1 Cấu hình Hotel Link: có, đã chốt 2026-12-30.
+- **Đã sinh:** ✔ 2026-12-30 (D-79) — màn route `channel-config`; tài khoản API chung ở `.env` máy chủ, màn chỉ nhập mã khách sạn và khoá; công tắc chỉ bật được khi máy chủ đã khai tài khoản đó.
+- **Phần bộ sinh KHÔNG làm:** xem `Hint` của tệp prompt.
+
+### 9.50 ChannelOrder
+
+- **Tên / thư mục:** spec = controller = `ChannelOrder` · FE `features/main/channel-order` · route `api/main/ChannelOrder` · loại 🔁 · tệp prompt: `50-ChannelOrder.md` · lớp L13.
+- **Mục tiêu:** Hộp thư đơn từ Hotel Link: kéo mỗi phút, webhook xin kéo ngay, tự áp vào đặt phòng (tạo, sửa, huỷ), màn danh sách và hộp chi tiết để xử lý đơn vướng.
+- **Chức năng (2):** F-16-06 Nhận đơn từ Hotel Link [chốt] · F-16-07 Áp đơn kênh vào đặt phòng và danh sách đơn [chốt]
+- **Bảng sở hữu:** `ChannelOrder`, `ChannelOrderEvent`.
+- **Key quy trình:** không · **quyết định liên quan:** A-201, A-202, A-204…A-207, A-209…A-212, A-251, A-255.
+- **Phụ thuộc (phải ✔ trước):** #49, #28.
+- **Bản mẫu:** M1 Đơn từ Hotel Link · M2 Chi tiết đơn: có, đã chốt 2026-12-30.
+- **Đã sinh:** ✔ 2026-12-30 (D-79) — màn route `channel-order`; kéo mỗi phút, webhook chỉ xin kéo ngay; cọc, phí, dịch vụ thêm chỉ hiện để tham khảo.
+- **Phần bộ sinh KHÔNG làm:** xem `Hint` của tệp prompt.
+
+### 9.51 ChannelSync
+
+- **Tên / thư mục:** spec = controller = `ChannelSync` · FE `features/main/channel-sync` · route `api/main/ChannelSync` · loại 🔁 · tệp prompt: `51-ChannelSync.md` · lớp L13.
+- **Mục tiêu:** Đẩy số phòng trống lên Hotel Link: job tự động theo hàng đợi, màn lịch để đối chiếu và đẩy tay, nhật ký gửi nhận.
+- **Chức năng (3):** F-16-04 Đẩy số phòng trống lên Hotel Link theo lịch [chốt] · F-16-05 Đồng bộ phòng trống thủ công [chốt] · F-16-08 Nhật ký Hotel Link [chốt]
+- **Bảng sở hữu:** `ChannelChange`.
+- **Key quy trình:** không · **quyết định liên quan:** A-201, A-202, A-204…A-207, A-209…A-212, A-251, A-255.
+- **Phụ thuộc (phải ✔ trước):** #49, #50.
+- **Bản mẫu:** M1 Đồng bộ phòng trống · M2 Nhật ký Hotel Link · M3 Dữ liệu gửi nhận: có, đã chốt 2026-12-30.
+- **Đã sinh:** ✔ 2026-12-30 (D-79) — màn route `channel-sync`; kéo đơn trước mỗi lượt đẩy, chưa nhận đủ đơn thì chỉ đẩy ô giảm; chưa đẩy giá và đóng bán.
+- **Phần bộ sinh KHÔNG làm:** xem `Hint` của tệp prompt.
 
 ## 10. Còn mở
 

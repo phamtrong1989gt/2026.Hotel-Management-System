@@ -1,0 +1,47 @@
+## ENTITY TREE — ChannelConfig module
+## ChannelConnection (root, IAggregateRoot, IHotelScoped) — MỘT hàng mỗi khách sạn
+## ChannelConnectionState (IHotelScoped) — MỘT hàng mỗi khách sạn, tách để job ghi liên tục không đụng cấu hình
+## ChannelRoomMap (IHotelScoped) — loại phòng ↔ mã loại phòng trên Hotel Link
+## ChannelSyncLog (IHotelScoped) — một dòng mỗi lần gọi; #50, #51 dùng chung
+## (ghi) ChannelChange · Hotel.ChannelSyncEnabled (qua IHotelChannelSwitch) — của module khác
+## (đọc) RoomType · Room · Zone · BookingStatus · Partner · Payment
+
+## Module Spec — ChannelConfig (Cấu hình Hotel Link)
+## Nguồn: PRD.md v1 · F-16-01, F-16-02 (trích mã) · prep-prompt.md (C1–C9, A-255)
+## Tạo bởi: pt-dev (gen-module #49, pha spec + be)
+
+module:
+  name: ChannelConfig
+  rootEntity: ChannelConnection
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: ChannelConnection
+  description: "Kết nối Hotel Link của MỘT khách sạn: công tắc, mã và khoá, chế độ, ghép loại phòng, mặc định cho đơn từ kênh, lịch đồng bộ."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Hotel,         modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: RoomType,      modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Room,          modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Zone,          modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: BookingStatus, modulePrefix: App, moduleName: Main, repo: IBookingStatusRepository }
+  - { entity: Partner,       modulePrefix: App, moduleName: Main, repo: IPartnerRepository }
+  - { entity: Payment,       modulePrefix: App, moduleName: Main, repo: IPaymentRepository }
+  - { entity: ChannelChange, modulePrefix: App, moduleName: Main, repo: IChannelChangeRepository }
+
+validation:
+  uniqueFields: []   # duy nhất theo khách sạn: UX_ChannelConnection_HotelId, UX_ChannelRoomMap_* (chốt cuối ở CSDL)
+
+categoryData:
+  enums: [EChannelMode, EChannelSyncOp, EChannelSyncResult]
+  sqlCache: []
+
+notes:
+  root: "Một hàng cấu hình + một hàng tình trạng mỗi khách sạn, tạo cùng giao dịch ở lần ghi đầu (R-16-01-1). Chưa có hàng: Get trả giá trị mặc định, không ghi."
+  hotelScope: "THEO KHÁCH SẠN (H1): bốn entity IHotelScoped, repository HotelScopedRepository; HotelId không nhận từ client; KHÔNG ExecuteUpdate."
+  secret: "AuthKeyEnc dùng [EncryptedColumn]; đường đọc / ghi cấu hình không giải mã; API chỉ trả hasAuthKey; nhật ký chỉ «Khoá xác thực: đã đổi». Mọi log gọi Hotel Link đi qua HotelLinkRedactor."
+  client: "IHotelLinkClient: named client pms-hotel-link, không theo chuyển hướng, hết giờ 30 giây, HTTP chỉ Development + loopback, token trong tiến trình, giãn cách theo khách sạn; kết quả mang mã XAC_THUC · TAM_THOI · VINH_VIEN · KHONG_RO, không ném ra ngoài (R-16-01-15…19)."
+  reuse: "#50, #51 dùng IChannelSyncLogWriter, IChannelConnectionStateStore (hạn thuê đẩy / kéo); #50 thay NoChannelOrderRequeue."

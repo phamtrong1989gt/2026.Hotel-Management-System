@@ -1,0 +1,78 @@
+# SCREEN SPEC — ChannelOrder — format SLS 3.3.0
+# NGUỒN: bản mẫu đã chốt /sample/channel-order (modules/ChannelConfig/ui-design.md 2.2; dev «chốt UI» 2026-12-30) + mục Giao diện của F-16-07.
+
+module: ChannelOrder
+
+screenCount: 3
+
+uxBrief: "Lễ tân và quản lý xem đơn đặt phòng từ kênh bán: đơn vướng nằm trên cùng kèm lý do; xử lý bằng Thử lại, Áp dù hết phòng, Đã xử lý tay, Bỏ qua; kéo ngay khi cần."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  - name: ChannelOrderList
+    type: list
+    ui: { goal: "Thấy ngay đơn nào chưa vào đặt phòng và vì sao.", emphasis: [status] }
+    filterRow: true
+    statusChips: { field: status }
+    uses: [SearchPaged, Count, GetStatus, GetById, PullNow, Retry, MarkHandled, Ignore, ApplyOverbook]
+    columns:
+      - { field: code, cell: text, find: text }
+      - { field: guestName, cell: text, find: text }
+      - { field: status, cell: category, key: channelOrderStatuses, find: select }   # ô lọc cột có thêm «Chờ áp», «Đã có bản mới hơn»; chip không thêm
+      - { field: type, cell: category, key: channelNotificationTypes }
+      - { field: arrivalDate, cell: date, find: daterange, filterParam: arrivalFrom }   # ô «Lưu trú»: nhận – trả
+      - { field: roomsText, cell: text }
+      - { field: source, cell: text, find: select, key: channelOrderSources }
+      - { field: totalAmount, cell: number }
+      - { field: reservationCode, cell: text, find: text }
+      - { field: receivedAt, cell: datetime }
+    filters: [code, guestName, status, arrivalFrom, source, reservationCode, type]
+    rowActions: [view, retry, overbook, markHandled, ignore]
+    bulkActions: []
+    pageActions: [pullNow]
+
+  - name: ChannelOrderDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ đơn kênh gửi và đã xử lý thế nào.", emphasis: [reservationCode, events] }   # trạng thái và lý do nằm ở đầu hộp
+    dialog: { size: 2xl, variant: primary }
+    dto: ChannelOrderDetailDTO
+    uses: [GetById, Retry, MarkHandled, Ignore, ApplyOverbook]
+    nodes:
+      - kind: detail
+        title: "Đơn"
+        nodes: [ { field: source }, { field: type }, { field: receivedAt }, { field: reservationCode }, { field: receivedVia }, { field: ackState }, { field: otaReference } ]   # otaReference «Mã trên trang bán»: có mới hiện
+      - kind: detail
+        title: "Khách"
+        nodes: [ { field: guestName }, { field: phone }, { field: email }, { field: country }, { field: note } ]   # note giữ xuống dòng
+      - kind: detail
+        title: "Phòng và giá từng đêm"
+        nodes: [ { field: rooms }, { field: nights } ]
+      - kind: detail
+        title: "Tiền từ kênh (chỉ để tham khảo)"   # A-255: chỉ hiện, «Không ghi vào hoá đơn phòng»
+        # Ô 0 / rỗng thì ẩn, trừ Tổng tiền đơn; tiền định dạng như cột tiền ở danh sách; discount, payAtHotel là chữ kênh gửi.
+        nodes: [ { field: totalAmount }, { field: deposit }, { field: taxFee }, { field: taxFeeOnArrival }, { field: paymentFee }, { field: discount }, { field: payAtHotel }, { field: extras } ]   # extras: tên × số lượng · số tiền
+      - kind: detail
+        title: "Lịch sử xử lý"
+        nodes: [ { field: events } ]   # có cột «Người thực hiện» (userName; việc tự động máy chủ trả «Hệ thống»; trống = «—»)
+
+  - name: ChannelOrderReasonDialog
+    type: form-dialog
+    ui: { goal: "Ghi lý do khi áp dù hết phòng, đã xử lý tay hoặc bỏ qua.", emphasis: [reason] }
+    dialog: { size: md }
+    dto: ChannelOrderDetailDTO
+    command: ChannelOrderHandleCommand
+    uses: [MarkHandled, Ignore, ApplyOverbook]
+    nodes:
+      - kind: form
+        nodes:
+          - [ { field: bookingCode, control: text } ]   # chỉ «Đã xử lý tay» của đơn mới / sửa
+          - [ { field: reason, control: textarea } ]
+
+supportActions:
+  - { action: Signal, purpose: "Webhook Hotel Link gọi vào (ẩn danh, không có màn): chỉ xin kéo đơn ngay (R-16-06-2)" }

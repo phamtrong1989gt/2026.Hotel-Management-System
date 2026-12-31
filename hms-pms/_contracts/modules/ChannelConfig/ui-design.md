@@ -1,6 +1,6 @@
 # UI/UX — Channel (kênh bán Hotel Link)
 
-> **Trạng thái:** bản 7, 2026-12-29 — bản đầu còn ba màn Cấu hình, Đơn, Đồng bộ; «Đóng bán» hoãn (A-251); cả ba màn soi ở 1920×945 và 1366×633; dev chưa «chốt UI».
+> **Trạng thái:** bản 7, 2026-12-29 — bản đầu còn ba màn Cấu hình, Đơn, Đồng bộ; «Đóng bán» hoãn (A-251); cả ba màn soi ở 1920×945 và 1366×633; **dev «chốt UI» ngày 2026-12-30** («chốt UI 3 bản mẫu đi, làm tiếp module Hotel Link», A-255).
 > Nguồn: `_architecture/_session/decisions.md` A-201, A-202, A-204 … A-207, A-209, A-210, A-251 · `doc/modules/MOD-16_ket-noi-kenh-ban/` (đặc tả đầy đủ; bản đầu làm gọn) · luật `ux/kinds/settings-page`, `list`, `ux-global`.
 > Nhìn ảnh: thiết kế từ mô tả và mã màn thật; bản mẫu đã soi ảnh.
 
@@ -67,7 +67,7 @@ Chặn nhầm: lưu **đổi chế độ Chạy thử ⇄ Chạy thật** (cả 
 | Đồng bộ tự động | nhóm **Đẩy phòng trống**: lần chạy gần nhất · Tự đẩy theo lịch (chu kỳ 5 phút, 365 ngày). Nhóm **Nhận đơn**: đơn gần nhất và lần kéo bù · địa chỉ webhook + Chép địa chỉ (người chỉ xem không thấy) · Kéo bù đơn sót (30 phút, lùi 3 ngày) | chưa chạy · lần chạy lỗi · chưa nhận đơn nào |
 
 ### 2.2 Đơn từ Hotel Link (danh sách)
-- Đầu trang: Kéo ngay · Tải lại · Xoá lọc. Thanh trên bảng: chip trạng thái, **lần nhận gần nhất**, Bộ lọc nâng cao.
+- Đầu trang: Kéo ngay · Tải lại · Xoá lọc. Thanh trên bảng: chip trạng thái, **lần nhận gần nhất**.
 - Thứ tự: đơn «Cần xử lý» và «Lỗi» trước, rồi tới đơn nhận gần nhất.
 - Cột (ghim STT, mã, khách, hành động; tổng ≤ 1620px): mã đơn kênh · khách · **trạng thái kèm lý do ngắn** (câu đủ ở tooltip và hộp chi tiết) · loại · **Nhận – Trả** (một cột, năm chỉ ghi ở ngày trả) · phòng · nguồn · tổng tiền · mã đặt phòng (bấm để mở đơn) · nhận lúc. Lọc theo loại đơn ở Bộ lọc nâng cao.
 - Hành động dòng: ngoài là Thử lại, Xem chi tiết; menu ⋮ của đơn vướng có **Áp dù hết phòng** (chỉ đơn hết phòng, BR-M16-105) · Đã xử lý tay (BR-M16-106) · **Bỏ qua** (BR-M16-107). Ba thao tác này đòi lý do; hộp chi tiết có cùng bộ nút.
@@ -150,10 +150,10 @@ Hai đường (chỉ dev): `/sample/<màn>` không cần đăng nhập và `/man
 
 - Nhãn ở `FE/src/app/features/main/channel-{config,order,sync,stop-sell}/i18n/`.
 - Khối của màn Đồng bộ (bảng lịch, khung «vì sao còn N phòng») đã dời sang `features/main/channel-sync/parts/`; màn thật dùng lại đúng khối này.
-- Dev «chốt UI»: chưa.
+- Dev «chốt UI»: **2026-12-30**, cả ba màn.
 
 ## 8. Việc áp dụng
-không áp dụng — thiết kế trước khi sinh mã.
+Sinh mã theo ba module #49 ChannelConfig, #50 ChannelOrder, #51 ChannelSync (A-255). Khác bản mẫu ở các điểm ghi trong mục Giao diện của F-16-01, F-16-05, F-16-07.
 
 ## 9. Vòng duyệt
 | Vòng | Ngày | Dev nhận xét | Kết quả |
@@ -165,4 +165,5 @@ không áp dụng — thiết kế trước khi sinh mã.
 | mẫu-5 | 2026-12-16 | rê 3 giây xem phòng giữ chỗ; webhook; rà API, thêm màn | đã sửa |
 | mẫu-6 | 2026-12-17 | soi UI/UX màn Cấu hình: hàng ô quá xa; làm điểm 1, 2, 3, 5, 6, 7 | đã sửa |
 | mẫu-7 | 2026-12-17 | soi màn Đồng bộ: sửa bốn lỗi nặng; số sửa tay chỉ tạm thời | đã sửa, chờ dev (còn điểm vừa / nhỏ 5–11) |
-| mẫu-8 | 2026-12-29 | «ok sửa bản mẫu và chặn bật công tắc luôn đi»: danh sách đơn quá rộng, thiếu hai thao tác; tách màu ô lệch; đủ bốn loại phòng ở 1366; bỏ Đóng bán khỏi bản đầu | đã sửa, chờ dev «chốt UI» |
+| mẫu-8 | 2026-12-29 | «ok sửa bản mẫu và chặn bật công tắc luôn đi»: danh sách đơn quá rộng, thiếu hai thao tác; tách màu ô lệch; đủ bốn loại phòng ở 1366; bỏ Đóng bán khỏi bản đầu | đã sửa |
+| chốt | 2026-12-30 | «chốt UI 3 bản mẫu đi, làm tiếp module Hotel Link» | chốt cả ba màn |

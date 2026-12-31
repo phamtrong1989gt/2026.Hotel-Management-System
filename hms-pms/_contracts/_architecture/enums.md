@@ -53,6 +53,13 @@
 | `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | ✓ `Domain/EInvoiceBuyerSourceType.cs`, 3 giá trị |
 | `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | ✓ `Domain/EInvoiceBuyerIdType.cs`, 2 giá trị |
 | `EChannelChangeStatus` | `EChannelChangeStatus` | `ChannelChange.Status` | 5 | ✓ `Domain/EChannelChangeStatus.cs`, 5 giá trị |
+| `EChannelMode` | `EChannelMode` | `ChannelConnection.Mode` | 2 | ✓ `Domain/EChannelMode.cs`, 2 giá trị |
+| `EChannelOrderStatus` | `EChannelOrderStatus` | `ChannelOrder.Status` | 8 | ✓ `Domain/EChannelOrderStatus.cs`, 8 giá trị |
+| `EChannelNotificationType` | `EChannelNotificationType` | `ChannelOrder.NotificationType` | 3 (bắt đầu từ 1) | ✓ `Domain/EChannelNotificationType.cs`, 3 giá trị |
+| `EChannelReceivedVia` | `EChannelReceivedVia` | `ChannelOrder.ReceivedVia` | 3 (bắt đầu từ 1) | ✓ `Domain/EChannelReceivedVia.cs`, 3 giá trị |
+| `EChannelAckState` | `EChannelAckState` | `ChannelOrder.AckState` | 3 | ✓ `Domain/EChannelAckState.cs`, 3 giá trị |
+| `EChannelSyncOp` | `EChannelSyncOp` | `ChannelSyncLog.Operation` | 4 (bắt đầu từ 1) | ✓ `Domain/EChannelSyncOp.cs`, 4 giá trị |
+| `EChannelSyncResult` | `EChannelSyncResult` | `ChannelSyncLog.Result` | 3 (bắt đầu từ 1) | ✓ `Domain/EChannelSyncResult.cs`, 3 giá trị |
 | `EInvoiceBuyerKind` | `EInvoiceBuyerKind` | `EInvoice.BuyerKind` | 3 (cột cho phép trống; 0 Cá nhân · 1 Đơn vị · 2 Người tiêu dùng) — EInvoice #38 | ✓ `Domain/EInvoiceBuyerKind.cs`, 3 giá trị |
 | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupMethod` | `EInvoiceTaxLookupSource.Method` | 2 (0 GET · 1 POST) — EInvoice #41 | ✓ `Domain/EInvoiceTaxLookupMethod.cs`, 2 giá trị |
 | `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | ✓ `Domain/EInvoiceEnvironment.cs`, 2 giá trị |
@@ -672,3 +679,64 @@ Máy quét từ mã ngày 2026-12-27 (A-238). Các enum này phục vụ tham s�
 | 2 | `Done` | Đã đẩy, hoặc số trên kênh đã khớp |
 | 3 | `Failed` | Kênh từ chối hoặc hết số lần thử |
 | 4 | `Skipped` | Bỏ qua |
+
+### `EChannelMode` — chế độ của kết nối kênh bán (`tinyint`, mặc định 0)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Test` | Chạy thử: chỉ đọc từ Hotel Link, không đẩy số phòng, không tạo đặt phòng |
+| 1 | `Live` | Chạy thật |
+
+### `EChannelOrderStatus` — trạng thái đơn kênh trong hộp thư (`tinyint`, mặc định 0)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Pending` | Vừa nhận, chờ áp (vài giây) |
+| 1 | `Applied` | Đã vào đặt phòng |
+| 2 | `NeedAction` | Cần xử lý: vướng nghiệp vụ, chờ người |
+| 3 | `Failed` | Lỗi hệ thống, đã hết số lần tự thử lại |
+| 4 | `Handled` | Đã xử lý tay |
+| 5 | `TestOnly` | Nhận lúc Chạy thử, không áp |
+| 6 | `Ignored` | Bỏ qua, có lý do |
+| 7 | `Superseded` | Đã có phiên bản mới hơn thay, không áp |
+
+### `EChannelNotificationType` — loại thông báo của đơn kênh (`tinyint`)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 1 | `New` | Đơn mới |
+| 2 | `Modified` | Sửa |
+| 3 | `Cancelled` | Huỷ |
+
+### `EChannelReceivedVia` — cách nhận đơn (`tinyint`)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 1 | `Webhook` | Hotel Link gọi webhook nên PMS kéo ngay |
+| 2 | `Schedule` | Kéo theo lịch |
+| 3 | `Manual` | Người dùng bấm Kéo ngay |
+
+### `EChannelAckState` — đã báo «đã nhận» cho Hotel Link chưa (`tinyint`, mặc định 0)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Waiting` | Chờ báo (tự báo lại ở lượt kéo sau) |
+| 1 | `Acked` | Đã báo |
+| 2 | `NotNeeded` | Không báo (đơn Chạy thử) |
+
+### `EChannelSyncOp` — việc ghi ở nhật ký Hotel Link (`tinyint`)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 1 | `Push` | Đẩy phòng trống |
+| 2 | `Receive` | Nhận đơn |
+| 3 | `Ack` | Báo đã nhận |
+| 4 | `Catalog` | Lấy loại phòng / kiểm tra kết nối |
+
+### `EChannelSyncResult` — kết quả ở nhật ký Hotel Link (`tinyint`)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 1 | `Success` | Thành công |
+| 2 | `Failed` | Lỗi |
+| 3 | `Test` | Chạy thử, không gửi |

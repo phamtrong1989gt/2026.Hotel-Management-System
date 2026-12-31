@@ -1,0 +1,34 @@
+# API CONTRACT — ChannelConfig (Cấu hình Hotel Link) — MOD-16 · F-16-01, F-16-02 (A-255)
+# 8 endpoint: đọc ×1 (Index) · ghi ×7 (Edit). KHÔNG SearchPaged / Create / Delete / Export / Import.
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Từ chối: status false, message, field (khi thuộc một ô). Phong bì lõi chỉ mang MỘT field.
+# Khoá lạc quan (khuôn A-142): bốn lệnh Lưu gửi lại NGUYÊN chuỗi `updatedDate` nhận từ Get vào `expectedUpdatedDate` (chưa có dòng cấu hình thì cả hai là null).
+#   Mốc chung cho bốn thẻ (ChannelConnection.UpdatedDate, dòng chưa sửa lần nào thì CreatedDate). Lệch / thiếu ⇒ field `ExpectedUpdatedDate`, message «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», KHÔNG ghi gì.
+#   SetActive không cần mốc nhưng lần bật đầu TẠO dòng cấu hình: giao diện gọi lại Get sau MỌI lệnh ghi để lấy mốc mới.
+
+baseRoute: api/main/ChannelConfig
+
+root:
+  - { action: Get, method: GET, route: Get, permission: Index, response: ChannelConnectionDTO, note: "Cả trang trong một lời gọi; chưa lưu lần nào trả mặc định, không ghi. WebhookUrl chỉ cho người có Edit (R-16-01-13)." }
+  - { action: SetActive, method: POST, route: SetActive, permission: Edit, body: SetChannelActiveCommand, response: bool, note: "Ghi Hotel.ChannelSyncEnabled qua IHotelChannelSwitch; bật khi máy chủ chưa có tài khoản Hotel Link thì từ chối (field Active)." }
+  - { action: SaveConnection, method: POST, route: SaveConnection, permission: Edit, body: SaveChannelConnectionCommand, response: bool, note: "Kèm ExpectedUpdatedDate. HAS_ROOM_MAP dưới PropertyCode; NOT_READY dưới Mode (một câu liệt kê điều còn thiếu); khoá để trống = giữ khoá cũ." }
+  - { action: SaveRoomMap, method: POST, route: SaveRoomMap, permission: Edit, body: SaveChannelRoomMapCommand, response: bool, note: "Kèm ExpectedUpdatedDate; lưu có đổi thì đóng mốc chung. Lỗi theo dòng: field code_{roomTypeId} hoặc keep_{roomTypeId}. Trùng mã giữa hai dòng: chỉ trả MỘT field (dòng sau trong lệnh), giao diện tự tô cả hai dòng cùng mã. Chạy thật có dòng cần đẩy mà khách sạn chưa có ngày hệ thống: «Khách sạn chưa có ngày hệ thống», không ghi. Chưa lưu kết nối: «Lưu mã khách sạn và khoá trước»." }
+  - { action: SaveDefaults, method: POST, route: SaveDefaults, permission: Edit, body: SaveChannelDefaultsCommand, response: bool, note: "Kèm ExpectedUpdatedDate. Đủ cả ba; bản ghi không còn dùng được thì báo dưới đúng ô." }
+  - { action: SaveSchedule, method: POST, route: SaveSchedule, permission: Edit, body: SaveChannelScheduleCommand, response: bool, note: "Kèm ExpectedUpdatedDate. Ngoài khoảng: báo dưới ô." }
+  - { action: TestConnection, method: POST, route: TestConnection, permission: Edit, response: bool, note: "Dùng cấu hình ĐÃ LƯU; tối đa một lần mỗi 5 giây mỗi khách sạn; ghi một dòng ChannelSyncLog. LastAuthOk: thành công = true; Hotel Link trả 401/403 cho lệnh hoặc trả lời result=false = false; lỗi mạng / 429 / 5xx, tài khoản API chung bị từ chối, địa chỉ cấu hình sai, trả lời không đọc được = giữ nguyên. Mã hoặc khoá đổi trong lúc gọi: không ghi, «Cấu hình vừa đổi trong lúc kiểm tra, bấm lại»." }
+  - { action: FetchRoomTypes, method: POST, route: FetchRoomTypes, permission: Edit, response: "List<ChannelRoomOptionDTO>", note: "Lỗi thì giữ danh sách cũ; ghi một dòng ChannelSyncLog. LastAuthOk và trường hợp mã / khoá đổi trong lúc gọi: như TestConnection." }
+
+commands:
+  SetChannelActiveCommand: { fields: [Active] }
+  SaveChannelConnectionCommand: { fields: [PropertyCode, AuthKey, Mode, ExpectedUpdatedDate] }
+  SaveChannelRoomMapCommand: { fields: [Lines, ExpectedUpdatedDate] }
+  ChannelRoomMapLineCommand: { fields: [RoomTypeId, ChannelRoomCode, ReserveRooms] }
+  SaveChannelDefaultsCommand: { fields: [BookingStatusId, PartnerId, PaymentId, ExpectedUpdatedDate] }
+  SaveChannelScheduleCommand: { fields: [PushEnabled, PushIntervalMinutes, PushDays, PullEnabled, PullIntervalMinutes, PullLookbackDays, ExpectedUpdatedDate] }
+
+dtoVariants:
+  ChannelConnectionDTO:
+    purpose: "Toàn bộ dữ liệu trang; không mang khoá xác thực. Band: off · unset · failed · test · noPush · ok"
+    fields: [Active, Available, Band, PropertyCode, HasAuthKey, AuthKeyUnreadable, Mode, LastAuthAt, LastAuthOk, PushEnabled, PushIntervalMinutes, PushDays, PullEnabled, PullIntervalMinutes, PullLookbackDays, LastPushAt, LastPushOk, LastPushCells, LastPushMessage, LastPullAt, LastPullOk, LastPullOrders, LastPullMessage, LastOrderAt, WebhookUrl, WebhookHidden, BookingStatusId, PartnerId, PaymentId, RoomCatalogAt, RoomTypes, ChannelRooms, BookingStatuses, Partners, Payments, UpdatedDate]
+  ChannelRoomMapRowDTO: { purpose: "Một loại phòng của bảng ghép", fields: [RoomTypeId, RoomTypeName, RoomCount, ChannelRoomCode, ChannelRoomName, ReserveRooms] }
+  ChannelRoomOptionDTO: { purpose: "Loại phòng trên Hotel Link", fields: [Code, Name] }
+  ChannelOptionDTO: { purpose: "Lựa chọn của ô mặc định (đang sử dụng + đang chọn)", fields: [Id, Name] }

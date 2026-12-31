@@ -1,0 +1,51 @@
+## Model Spec — ChannelOrder
+## Nguồn: _architecture/sql-table/{ChannelOrder,ChannelOrderEvent}.sql (kiểu cột theo DDL)
+
+root:
+  entity: ChannelOrder
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+    - { name: ChannelOrderCode, type: string, required: true, maxLength: 100 }
+    - { name: OtaReference, type: "string?", maxLength: 100 }
+    - { name: SourceName, type: "string?", maxLength: 100 }
+    - { name: NotificationType, type: EChannelNotificationType, required: true, sqlType: tinyint }
+    - { name: VersionHash, type: string, required: true, sqlType: "char(64)" }
+    - { name: Status, type: EChannelOrderStatus, required: true, sqlType: tinyint, concurrency: true }
+    - { name: ReasonCode, type: "string?", maxLength: 40 }
+    - { name: ReasonMessage, type: "string?", maxLength: 500 }
+    - { name: Attempts, type: int, required: true, default: 0 }
+    - { name: NextAttemptAt, type: "DateTime?" }
+    - { name: GuestName, type: "string?", maxLength: 200, personalData: true }
+    - { name: ArrivalDate, type: DateTime, required: true, sqlType: date }
+    - { name: DepartureDate, type: DateTime, required: true, sqlType: date }
+    - { name: RoomCount, type: int, required: true }
+    - { name: RoomsText, type: "string?", maxLength: 500 }
+    - { name: TotalAmount, type: decimal, required: true, sqlType: "decimal(18,2)" }
+    - { name: CurrencyCode, type: string, required: true, maxLength: 10, default: VND }
+    - { name: Content, type: string, required: true, personalData: true, note: "JSON đã chuẩn hoá" }
+    - { name: ReceivedAt, type: DateTime, required: true }
+    - { name: ReceivedVia, type: EChannelReceivedVia, required: true, sqlType: tinyint }
+    - { name: AckState, type: EChannelAckState, required: true, sqlType: tinyint, default: 0 }
+    - { name: AckedAt, type: "DateTime?" }
+    - { name: ReservationId, type: "int?" }
+    - { name: AppliedAt, type: "DateTime?" }
+    - { name: PersonalDataClearedAt, type: "DateTime?" }
+    - { name: CreatedDate, type: DateTime, audit: true }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, concurrency: true }
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+details:
+  - entity: ChannelOrderEvent
+    implements: IAggregateRoot, IHotelScoped
+    parentKey: ChannelOrderId
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true }
+      - { name: ChannelOrderId, type: int, required: true }
+      - { name: Action, type: string, required: true, maxLength: 40 }
+      - { name: Note, type: "string?", maxLength: 500 }
+      - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: CreatedUser, type: int, audit: true }
