@@ -52,6 +52,20 @@ export function racing({ api, check, accepted, db }) {
       equal('gửi lặp ba lần một lệnh thu tiền: cả ba lần đều báo đã thu, cùng một phiếu', [both.every((r) => r?.status === true), new Set(both.map((r) => String(r?.data?.transactionIds))).size, both[0]?.data?.transactionIds?.length], [true, 1, 1]);
     },
 
+    /** Bấm «Khoá phòng» rồi «Gia hạn», mỗi lệnh gửi lặp ba lần cùng mã yêu cầu: lần sau gặp khoá do chính lần đầu ghi, không được báo lỗi (khoá phòng: vỡ chỉ mục duy nhất; gia hạn: thấy khoá cũ đã đóng). Trả về Id khoá đang mở. */
+    async sameRoomBlock(lock, extend) {
+      const times = (route, body) => Array.from({ length: 3 }, () => ['POST', route, body]);
+      const same = (label, list) => {
+        equal(`${label}: lần đầu ghi, hai lần lặp nhận lại kết quả đã lưu`, codes(list), ['ERR-DUP', 'ERR-DUP', 'OK']);
+        equal(`${label}: cả ba lần cùng một khoá`, new Set(list.map((r) => r?.data?.block?.id)).size, 1);
+        return list[0]?.data?.block?.id;
+      };
+      const first = same('gửi lặp ba lần một lệnh khoá phòng', await together('khoá phòng gửi lặp', STOCK_LOCK, times('RoomBlock/CreateRoomBlock', lock)));
+      const open = same('gửi lặp ba lần một lệnh gia hạn khoá', await together('gia hạn khoá gửi lặp', STOCK_LOCK, times('RoomBlock/ExtendRoomBlock', extend(first))));
+      equal('gửi lặp khoá phòng và gia hạn: một khoá đã đóng, một khoá đang mở', db.rows(`SELECT CONCAT(COUNT(*), '|', SUM(CASE WHEN ActualEndDate IS NULL THEN 1 ELSE 0 END)) FROM dbo.RoomBlock WHERE RoomId = ${Number(lock.roomId)}`), ['2|1']);
+      return open;
+    },
+
     /** Nhiều quầy cùng bán phòng cuối. */
     async lastRoom(body, roomTypeId) {
       const all = await together('bán phòng cuối', STOCK_LOCK, Array.from({ length: 5 }, () => ['POST', 'Reservation/CreateReservation', body()]));

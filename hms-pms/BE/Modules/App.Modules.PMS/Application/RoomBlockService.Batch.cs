@@ -126,7 +126,7 @@ public partial class RoomBlockService
 
         var open = await _repository.GetOpenByRoomAsync(ids, ct);   // MỘT truy vấn gom cho cả lô
         foreach (var roomId in open.Where(x => x.Type == type).Select(x => x.RoomId).Distinct())
-            failures[roomId] = new BatchActionFailure { Id = roomId, Message = MSG_OPEN_EXISTS, Code = CodeErrState };
+            failures[roomId] = new BatchActionFailure { Id = roomId, Message = MSG_OPEN_EXISTS, Code = CommandRequestGuard.CodeErrState };
 
         var toCheck = ids.Where(id => !failures.ContainsKey(id)).ToList();
         var gate = await RunBlockGateAsync(toCheck, startDate, plannedEndDate, ct);   // MỘT lần cho cả tập

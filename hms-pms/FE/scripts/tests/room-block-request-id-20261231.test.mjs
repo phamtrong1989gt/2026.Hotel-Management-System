@@ -3,6 +3,7 @@
 //   Bấm lại đúng nội dung ⇒ giữ mã, không ghi hai khoá; nội dung khác ⇒ mã khác, tức lệnh mới (trước đây máy chủ phát lại kết quả cũ, màn báo đã lưu mà giá trị mới mất).
 //   Chạy MÃ THẬT của hai component + lớp nền + hàm thuần (nạp bằng _ts-loader); chỉ giả: Angular, lớp nền của lõi, form (giữ giá trị), và MÁY CHỦ GIẢ theo đúng thứ tự K78 / K79
 //   (tra mã → khoá cùng loại đang mở / khoá cũ đã đóng ⇒ ERR-STATE lưu theo mã → cổng chặn không lưu → ghi). Không dựng trình duyệt.
+//   Hộp đóng TRƯỚC khi rõ kết quả (dev 2026-12-31, decisions #43): danh sách phía sau phải được báo nạp lại; cả phần nhận của danh sách (room-block.component.ts) cũng chạy mã thật.
 //   Đột biến thử trên BẢN SAO: đặt `ROOM_BLOCK_FE_DIR` trỏ tới bản sao thư mục module.
 //   Chạy: `npm run check:unit` hoặc `node --test scripts/tests/room-block-request-id-20261231.test.mjs`.
 // =============================================================================
@@ -23,13 +24,15 @@ export class BaseDialogModuleComponent {
   fb = { group: (cfg) => { const v = Object.fromEntries(Object.entries(cfg).map(([k, x]) => [k, x[0]])); return { valid: true, values: v, getRawValue: () => ({ ...v }), get: () => null }; } };
   translate = { instant: (k) => 'T(' + k + ')' };
   cdr = { marks: 0, markForCheck() { this.marks++; } };
+  toasts = []; gSnack = { warn: (x) => this.toasts.push(x.title) };
   errorResult(message) { return { status: false, message, local: true }; }
+  constructor(injector, service, dialogRef) { this.dialogRef = dialogRef; }
 }`;
 const DECO = 'const d = () => () => undefined;';
 const STUBS = {
   '@angular/core': `${DECO} export const Component = d; export const Inject = d; export const ChangeDetectionStrategy = {}; export class Injector {} export class DestroyRef {} export const inject = () => ({});`,
   '@angular/core/rxjs-interop': 'export const takeUntilDestroyed = () => (x) => x;',
-  '@angular/material/dialog': 'export class MatDialogRef {} export const MAT_DIALOG_DATA = {};',
+  '@angular/material/dialog': 'export class MatDialogRef {} export const MAT_DIALOG_DATA = {}; export const MatDialogState = { OPEN: 0, CLOSING: 1, CLOSED: 2 };',
   '@angular/forms': 'export const Validators = { required: null, maxLength: () => null };',
   rxjs: `export * from ${JSON.stringify(RXJS)};`,
   '@core/utils/field-validators.util': 'export const notBlank = null;',
@@ -37,19 +40,36 @@ const STUBS = {
   '@ui/base/base-dialog-module.component': BASE,
   '../room-block.service': 'export class RoomBlockService {}',
 };
+/** Danh sách phía sau: lớp nền rút gọn chỉ ghi lại lần nạp và cách mở hộp. */
+const f = 'const f = () => ({});';
+const LIST_STUBS = {
+  '@angular/core': STUBS['@angular/core'],
+  '@angular/material/dialog': STUBS['@angular/material/dialog'],
+  rxjs: STUBS.rxjs,
+  '@ui/shared.module': STUBS['@ui/shared.module'],
+  '@ui/states': 'export class GEmptyStateComponent {}',
+  '@ui/base/base-main-module.component': `${f} export const col = f, colStt = f, colAction = f, pageBtn = f, exportBtn = f, rowBtn = f, cellText = f, cellDate = f, cellCategory = f, cellPill = f, cellUser = f, cellCreatedDate = f, findSelect = f;
+export class BaseMainModuleComponent { opened = []; loads = 0; searchPage() { this.loads++; } initStatusChips() {} openEditDialogAny(...a) { this.opened.push(a); } }`,
+  '@ui/dialogs/count-confirm/count-confirm': 'export const createBusyGuard = () => ({});',
+  '@ui/dialogs/confirmation/confirmation.component': 'export class ConfirmationDialogComponent {}',
+  './room-block.service': STUBS['../room-block.service'],
+  './form/room-block-form.component': 'export class RoomBlockFormComponent {}',
+  './extend/room-block-extend.component': 'export class RoomBlockExtendComponent {}',
+};
 
-let util; let Form; let Extend; const cleanups = [];
+let util; let Form; let Extend; let List; const cleanups = [];
 before(async () => {
-  const load = async (...p) => { const x = await loadTs(join(DIR, ...p), { stubs: STUBS }); cleanups.push(x.cleanup); return x.mod; };
-  util = await load('room-block.util.ts');
-  Form = (await load('form', 'room-block-form.component.ts')).RoomBlockFormComponent;
-  Extend = (await load('extend', 'room-block-extend.component.ts')).RoomBlockExtendComponent;
+  const load = async (stubs, ...p) => { const x = await loadTs(join(DIR, ...p), { stubs }); cleanups.push(x.cleanup); return x.mod; };
+  util = await load(STUBS, 'room-block.util.ts');
+  Form = (await load(STUBS, 'form', 'room-block-form.component.ts')).RoomBlockFormComponent;
+  Extend = (await load(STUBS, 'extend', 'room-block-extend.component.ts')).RoomBlockExtendComponent;
+  List = (await load(LIST_STUBS, 'room-block.component.ts')).RoomBlockComponent;
 });
 after(() => cleanups.forEach((fn) => fn()));
 
-/** Máy chủ giả: `lose` = phản hồi của lần gửi kế bị mất ('sau' khi ghi · 'trước' khi ghi); `gate` = câu chặn của cổng. */
+/** Máy chủ giả: `lose` = phản hồi của lần gửi kế bị mất ('sau' khi ghi · 'trước' khi ghi); `gate` = câu chặn của cổng; `wait` = lời hứa giữ phản hồi (lệnh còn đang gửi). */
 function makeServer(blocks = []) {
-  const s = { blocks, stored: new Map(), sent: [], lose: '', gate: '' };
+  const s = { blocks, stored: new Map(), sent: [], lose: '', gate: '', wait: null };
   const reply = (id, run) => {
     const lose = s.lose; s.lose = '';
     if (lose === 'trước') return rxjs.throwError(() => new Error('mất mạng'));
@@ -64,34 +84,37 @@ function makeServer(blocks = []) {
   };
   const state = (message) => ({ status: false, message, data: { resultCode: 'ERR-STATE' } });
   const ok = (block) => { s.blocks.push(block); return { status: true, data: { block, warnings: [], resultCode: 'OK' } }; };
+  const hold = (answer) => (s.wait ? rxjs.from(s.wait).pipe(rxjs.switchMap(() => answer)) : answer);
   s.service = {
-    createRoomBlock: (p) => { s.sent.push(p); return reply(p.requestId, () => {
+    createRoomBlock: (p) => { s.sent.push(p); return hold(reply(p.requestId, () => {
       if (s.blocks.some((b) => b.open && b.type === p.type)) return state('Phòng đã có khoá loại này đang hiệu lực');
       if (s.gate) return { status: false, message: s.gate };
       return ok({ open: true, type: p.type, reason: p.reason, end: p.plannedEndDate });
-    }); },
-    extendRoomBlock: (p) => { s.sent.push(p); return reply(p.requestId, () => {
+    })); },
+    extendRoomBlock: (p) => { s.sent.push(p); return hold(reply(p.requestId, () => {
       const old = s.blocks.find((b) => b.id === p.id);
       if (!old.open) return state('Khoá này đã được đóng.');
       old.open = false;
       return ok({ open: true, type: old.type, reason: p.reason, end: p.newPlannedEndDate });
-    }); },
+    })); },
   };
   return s;
 }
 
-/** Mở một hộp (mã thật) nối với máy chủ giả; `press(giá trị đổi)` = sửa ô rồi bấm nút lưu; mất mạng ⇒ 'lỗi mạng'. */
+/** Mở một hộp (mã thật) nối với máy chủ giả; `press(giá trị đổi)` = sửa ô rồi bấm nút lưu; mất mạng ⇒ 'lỗi mạng'; `fade()` = vừa bấm ×, hộp đang mờ dần; `close(kết quả)` = hộp đã đóng. `seen.refresh` ghi từng lần hộp báo danh sách (null = chỉ nạp lại, còn lại là phong bì). */
 function open(Box, server, dto, values) {
-  const seen = { conflicts: 0 };
-  const data = { dto, room: { id: 12, code: '101' }, roleKey: {}, onConflict: () => { seen.conflicts += 1; } };
-  const box = new Box({}, data, {});
+  const seen = { refresh: [], get conflicts() { return this.refresh.length; } };
+  const closed = new rxjs.Subject();
+  const data = { dto, room: { id: 12, code: '101' }, roleKey: {}, refreshList: (saved) => { seen.refresh.push(saved ?? null); } };
+  const ref = { state: 0, afterClosed: () => closed, getState: () => ref.state };
+  const box = new Box(ref, data, {});
   Object.assign(box, { data, service: server.service, dateState: 'ready', systemDate: '2026-12-31' });
   Object.assign(box.form.values, values);
   const press = async (change = {}) => {
     Object.assign(box.form.values, change);
     try { return await box.saveApi(false); } catch { return 'lỗi mạng'; }
   };
-  return { box, press, seen };
+  return { box, press, seen, fade: () => { ref.state = 1; }, close: (result) => { ref.state = 2; closed.next(result); closed.complete(); } };
 }
 const D = (day) => new Date(2027, 0, day);
 const lock = (server) => open(Form, server, null, { type: 0, reason: 'Hỏng điều hoà', startDate: D(1), plannedEndDate: D(3) });
@@ -203,6 +226,83 @@ test('M3: mất phản hồi rồi đổi ngày ⇒ mã khác, báo «đã đư�
   assert.deepEqual([res.status, res.data.isDuplicate, s.blocks.length, s.blocks[1].end], [true, true, 2, '2027-01-05']);
 });
 
+/** Giữ phản hồi của máy chủ giả tới khi gọi hàm trả về. */
+const holdAnswer = (server) => { let release; server.wait = new Promise((r) => { release = r; }); return () => release(); };
+
+test('đóng hộp khi lệnh còn ĐANG GỬI, máy chủ ghi xong ⇒ danh sách nhận phong bì (nạp lại + cảnh báo) đúng MỘT lần, SAU khi có kết quả — cả M2 và M3', async () => {
+  const old = { id: 7, open: true, type: 0, reason: 'Hỏng', end: '2027-01-03' };
+  for (const make of [(s) => lock(s), (s) => { s.blocks.push(old); return open(Extend, s, { id: 7, type: 0, reason: 'Hỏng', plannedEndDate: '2027-01-03' }, { newPlannedEndDate: D(5) }); }]) {
+    const s = makeServer(); const release = holdAnswer(s);
+    const { box, press, seen, close } = make(s);
+    const sending = press();
+    close();
+    assert.deepEqual(seen.refresh, [], 'chưa có kết quả thì chưa nạp lại: nạp lúc này có thể vẫn ra danh sách cũ');
+    release();
+    const res = await sending;
+    assert.deepEqual([res.status, seen.refresh.length, seen.refresh[0] === res, box.toasts], [true, 1, true, []]);
+  }
+});
+
+test('đóng hộp khi lệnh còn đang gửi rồi máy chủ TỪ CHỐI hoặc MẤT PHẢN HỒI ⇒ danh sách nạp lại; bị từ chối thì câu của máy chủ hiện thành toast', async () => {
+  const run = async (prepare) => {
+    const s = makeServer(); prepare(s); const release = holdAnswer(s);
+    const { box, press, seen, close } = lock(s);
+    const sending = press(); close(); release();
+    return [await sending, seen.refresh, box.toasts];
+  };
+  assert.deepEqual(await run((s) => { s.gate = 'Phòng đang có khách (In-house)'; }), [null, [null], ['Phòng đang có khách (In-house)']]);
+  assert.deepEqual(await run((s) => { s.blocks.push({ open: true, type: 0 }); }), [null, [null], ['Phòng đã có khoá loại này đang hiệu lực']]);
+  assert.deepEqual(await run((s) => { s.lose = 'sau'; }), ['lỗi mạng', [null], []]);   // toast lỗi mạng do lõi lo
+});
+
+test('phản hồi về lúc hộp ĐANG MỜ DẦN ⇒ bị từ chối thì vẫn có toast; thành công thì hộp không tự báo vì phong bì đi theo lúc đóng (chân hộp gọi close lần hai)', async () => {
+  const blocked = makeServer(); blocked.gate = 'Phòng đang có khách (In-house)';
+  const no = lock(blocked); no.fade();
+  assert.equal(await no.press(), null); no.close();
+  assert.deepEqual([no.box.toasts, no.seen.refresh], [['Phòng đang có khách (In-house)'], [null]]);
+  const yes = lock(makeServer()); yes.fade();
+  yes.close(await yes.press());
+  assert.deepEqual([yes.box.toasts, yes.seen.refresh], [[], []]);
+});
+
+test('mất phản hồi rồi đóng hộp ⇒ danh sách nạp lại (lần bấm đó có thể đã ghi)', async () => {
+  const s = makeServer(); s.lose = 'sau';
+  const { press, seen, close } = lock(s);
+  await press();
+  assert.deepEqual(seen.refresh, []);
+  close();
+  assert.deepEqual(seen.refresh, [null]);
+});
+
+test('đóng hộp khi mọi lần bấm đều đã rõ, hoặc chưa bấm lần nào, hoặc đóng KÈM kết quả ⇒ hộp không báo gì (nơi mở tự nạp lại khi có kết quả)', async () => {
+  const untouched = lock(makeServer()); untouched.close();
+  assert.deepEqual(untouched.seen.refresh, []);
+  const blocked = makeServer(); blocked.gate = 'Chặn';
+  const b = lock(blocked); await b.press(); b.close();
+  assert.deepEqual([b.seen.refresh, b.box.toasts], [[], []]);
+  const s = makeServer(); s.lose = 'trước';
+  const ok = lock(s); await ok.press();                  // nội dung A mất mạng, còn chưa rõ
+  ok.close(await ok.press({ plannedEndDate: D(9) }));    // nội dung B lưu được, hộp đóng kèm phong bì
+  assert.deepEqual(ok.seen.refresh, [], 'nơi mở đã nạp lại nhờ phong bì, không nạp hai lần');
+});
+
+test('danh sách: hộp báo ⇒ nạp lại; có phong bì ⇒ nạp lại và mở cảnh báo đơn trùng; danh sách cũng đã đóng ⇒ bỏ qua', () => {
+  let state = 0;
+  const list = new List({}, { getState: () => state }, { room: { id: 12, code: '101' } });
+  const warned = []; list.showWarnings = async (w) => { warned.push(w.length); };
+  list.openLock(); list.openExtend({ id: 7 });
+  assert.equal(list.opened.length, 2);
+  for (const [, , , , extra] of list.opened) {
+    list.loads = 0; warned.length = 0; state = 0;
+    extra.refreshList();
+    assert.deepEqual([list.loads, warned], [1, []]);
+    extra.refreshList({ status: true, data: { resultCode: 'OK', warnings: [{ message: 'đơn trùng' }] } });
+    assert.deepEqual([list.loads, warned], [2, [1]]);
+    for (state of [1, 2]) extra.refreshList({ status: true, data: { resultCode: 'OK', warnings: [{ message: 'đơn trùng' }] } });
+    assert.deepEqual([list.loads, warned], [2, [1]]);
+  }
+});
+
 test('chưa có ngày hệ thống / form sai ⇒ KHÔNG gửi, không tốn mã', async () => {
   const s = makeServer();
   const { box, press } = lock(s);
@@ -252,7 +352,7 @@ test('BlockRequestIds: MỌI trường của thân lệnh Khoá / Gia hạn đ�
 test('nối dây: danh sách truyền hàm nạp lại cho cả hai hộp; câu nhắc có đủ vi / en', () => {
   const list = readFileSync(join(DIR, 'room-block.component.ts'), 'utf8');
   for (const box of ['RoomBlockFormComponent, null', 'RoomBlockExtendComponent, row']) {
-    assert.ok(list.includes(`this.openEditDialogAny(${box}, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, onConflict: () => this.searchPage() });`), box);
+    assert.ok(list.includes(`this.openEditDialogAny(${box}, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, refreshList: this.refreshFromDialog });`), box);
   }
   for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'))['room-block'].earlierSendMaybeSaved, lang);
 });

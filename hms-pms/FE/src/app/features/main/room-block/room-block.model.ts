@@ -143,6 +143,9 @@ export interface RoomBlockFormData {
   modulePrefix: string;
   moduleName: string;
   roomIds?: number[];
-  /** Máy chủ báo ERR-STATE khi lưu (danh sách phía sau hộp đã cũ) ⇒ danh sách truyền hàm nạp lại. */
-  onConflict?: () => void;
+  /**
+   * Hộp báo danh sách phía sau đã cũ: máy chủ trả ERR-STATE, hoặc hộp đóng khi còn lần bấm chưa rõ kết quả.
+   * `saved` = phong bì thành công về SAU khi hộp đã đóng (kèm cảnh báo cho M5); vắng ⇒ chỉ cần nạp lại.
+   */
+  refreshList?: (saved?: unknown) => void;
 }

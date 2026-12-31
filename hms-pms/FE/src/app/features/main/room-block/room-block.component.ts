@@ -7,7 +7,7 @@
 // QUYỀN FAIL-CLOSED (RD-75): hành động spec khai mà DB chưa có RoleAction nhận khoá giả ⇒ nút ẩn. GAP khung (báo `_pending`): hộp `list-in-dialog` chưa có khuôn hàng chip — ghép `g-status-chips` của lõi theo recipe B22 vào hộp.
 
 import { Component, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { Observable, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
@@ -145,15 +145,25 @@ export class RoomBlockComponent extends BaseMainModuleComponent<RoomBlockDTO, Ro
 
   // ── KHOÁ / GIA HẠN / MỞ KHOÁ ─────────────────────────────────────────────────
 
-  /** Mở M2 «Hộp khoá phòng» (`dialog-md`) cho phòng của hộp. Hộp đóng kèm phong bì thành công ⇒ tải lại danh sách (chip đếm lại) và — khi có cảnh báo — mở M5. Đóng không lưu ⇒ không làm gì; máy chủ báo ERR-STATE (danh sách đang hiện đã cũ) ⇒ `onConflict` nạp lại ngay phía sau hộp. */
+  /** Mở M2 «Hộp khoá phòng» (`dialog-md`) cho phòng của hộp. Hộp đóng kèm phong bì thành công ⇒ tải lại danh sách (chip đếm lại) và — khi có cảnh báo — mở M5. Đóng không lưu ⇒ không làm gì; hộp thấy danh sách đã cũ ⇒ gọi `refreshFromDialog`. */
   openLock(): void {
-    this.openEditDialogAny(RoomBlockFormComponent, null, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, onConflict: () => this.searchPage() });
+    this.openEditDialogAny(RoomBlockFormComponent, null, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, refreshList: this.refreshFromDialog });
   }
 
   /** Mở M3 «Hộp gia hạn» (`dialog-md`) cho khoá `row` (khoá cũ đi cùng `data.dto`). Hộp đóng kèm phong bì ⇒ như `openLock`. Tham số: `row` dòng khoá OutOfOrder chưa đóng. */
   openExtend(row: RoomBlockDTO): void {
-    this.openEditDialogAny(RoomBlockExtendComponent, row, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, onConflict: () => this.searchPage() });
+    this.openEditDialogAny(RoomBlockExtendComponent, row, 'dialog-md', (res: unknown) => this.afterWrite(res), { room: this.data.room, refreshList: this.refreshFromDialog });
   }
+
+  /**
+   * Hộp M2 / M3 báo danh sách đã cũ (ERR-STATE · đóng hộp khi lần bấm chưa rõ kết quả): nạp lại. Tham số: `saved` phong bì thành công về SAU khi hộp đã đóng ⇒ làm như hộp đóng có lưu (kể cả mở M5).
+   * Danh sách này cũng đã đóng ⇒ bỏ qua. Hàm mũi tên để truyền thẳng vào dữ liệu hộp.
+   */
+  private readonly refreshFromDialog = (saved?: unknown): void => {
+    if (this.dialogRef.getState() !== MatDialogState.OPEN) return;
+    if (saved) this.afterWrite(saved);
+    else this.searchPage();
+  };
 
   /**
    * Sau khi M2 / M3 đóng: có phong bì (đã ghi) ⇒ tải lại danh sách + đếm lại chip, rồi nếu `Data.Warnings` không rỗng ⇒ mở M5 (khoá VẪN hiệu lực). Đóng không lưu (không phong bì) ⇒ không làm gì. Tham số: `res` phong bì hoặc undefined.

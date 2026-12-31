@@ -6,7 +6,7 @@
 
 import { DestroyRef, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { Validators, type ValidatorFn } from '@angular/forms';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -34,6 +34,12 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
 
   /** Mã ý định thao tác của lần mở hộp này, mỗi nội dung gửi một mã (R-02-06-10). */
   private readonly requestIds = new BlockRequestIds();
+
+  /** Lệnh ghi đang chờ máy chủ. Nút × vẫn đóng được hộp trong lúc này (chân hộp chỉ khoá nút «Đóng»). */
+  private sending = false;
+
+  /** Hộp đã đóng hẳn: phong bì về sau lúc này không còn tới danh sách qua `afterClosed` ⇒ `submit` tự báo. */
+  private closed = false;
 
   /** Validator ô «Ngày bắt đầu» (M2 / B6): luật `validateBlockForm` — bắt buộc · không trước ngày hệ thống · chưa có ngày hệ thống; ô ngày LÕI tự hiện câu dưới ô (UL34). Đọc ngày hệ thống HIỆN TẠI mỗi lần kiểm. */
   protected readonly startDateRule: ValidatorFn = blockFieldRule('startDate', () => this.systemDate);
@@ -64,9 +70,16 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
     return value;
   }
 
-  /** Gắn service + dialogRef vào lớp nền của lõi. Tham số: `injector` của hộp con; `dialogRef` hộp đang mở. TOKEN lớp service (base tự `injector.get`) — KHÔNG truyền instance. */
+  /**
+   * Gắn service + dialogRef vào lớp nền của lõi. Tham số: `injector` của hộp con; `dialogRef` hộp đang mở. TOKEN lớp service (base tự `injector.get`) — KHÔNG truyền instance.
+   * Nghe lúc hộp đóng: đóng không kết quả mà còn lần bấm mất phản hồi (có thể đã ghi) ⇒ báo danh sách nạp lại; lệnh còn đang gửi thì để `submit` báo khi có kết quả.
+   */
   constructor(injector: Injector, dialogRef: MatDialogRef<any>) {
     super(injector, RoomBlockService, dialogRef);
+    dialogRef.afterClosed().subscribe((result) => {
+      this.closed = true;
+      if (!result && !this.sending && this.requestIds.hasUnanswered) this.refreshList();
+    });
   }
 
   /** Ngày nhỏ nhất của ô ngày (chuỗi `yyyy-MM-dd`): mặc định = ngày hệ thống (R-02-06-4); hộp Gia hạn ghi đè (lớn hơn ngày cuối hiện tại — R-02-06-18). Trả về: ngày hoặc null. */
@@ -132,23 +145,45 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
 
   /**
    * Gửi MỘT lần lệnh ghi của M2 / M3 rồi đọc kết quả (`readSaveOutcome`). Nội dung giống lần bấm trước ⇒ cùng RequestId (đã ghi thì máy chủ trả kết quả cũ ERR-DUP = thành công); nội dung khác ⇒ RequestId khác, là lệnh mới.
-   * Lỗi ⇒ câu của máy chủ ở `blockError`, giá trị GIỮ nguyên. ERR-STATE nghĩa là danh sách phía sau đã cũ ⇒ gọi `data.onConflict` để nạp lại; nếu trước đó có lần bấm mất phản hồi thì thêm câu «Lần bấm trước có thể đã được ghi…».
+   * Lỗi ⇒ câu của máy chủ ở `blockError`, giá trị GIỮ nguyên. ERR-STATE nghĩa là danh sách phía sau đã cũ ⇒ báo nạp lại; nếu trước đó có lần bấm mất phản hồi thì thêm câu «Lần bấm trước có thể đã được ghi…».
+   * Hộp đã đóng trước khi có kết quả ⇒ báo danh sách trong mọi trường hợp; bị từ chối thì hiện câu lỗi thành toast vì `blockError` không còn chỗ hiện.
    * Tham số: `draft` thân lệnh (`requestId` để trống); `call` hàm gọi API. Trả về: phong bì thành công, hoặc `null` khi máy chủ từ chối. Lỗi mạng / HTTP ném cho footer bắt. Tác dụng phụ: một lần POST; đổi `blockError`.
    */
   protected async submit<T extends { requestId: string }>(draft: T, call: (payload: T) => Observable<unknown>): Promise<unknown> {
     this.blockError = '';
     const payload = this.requestIds.stamp(draft);
-    const res = await firstValueFrom(call(payload));
+    const res = await this.send(call(payload));
     const outcome = readSaveOutcome(res);
     this.requestIds.answered(payload.requestId, outcome.renewRequestId);
-    if (outcome.ok) return res;
-    this.blockError = outcome.message || this.translate.instant('room-block.saveFailed');
-    if (outcome.renewRequestId) {   // không thành công mà phải đổi mã = ERR-STATE
-      (this.data as RoomBlockFormData | undefined)?.onConflict?.();
-      if (this.requestIds.hasUnanswered) this.blockError = `${this.blockError.replace(/\.$/, '')}. ${this.translate.instant('room-block.earlierSendMaybeSaved')}`;
+    if (outcome.ok) {
+      if (this.closed) this.refreshList(res);
+      return res;
     }
+    this.blockError = outcome.message || this.translate.instant('room-block.saveFailed');
+    const leaving = this.dialogRef?.getState() !== MatDialogState.OPEN;   // đã đóng hoặc đang chạy hiệu ứng đóng
+    if (outcome.renewRequestId || leaving) this.refreshList();   // không thành công mà phải đổi mã = ERR-STATE
+    if (leaving) this.gSnack.warn({ title: this.blockError });
+    else if (outcome.renewRequestId && this.requestIds.hasUnanswered) this.blockError = `${this.blockError.replace(/\.$/, '')}. ${this.translate.instant('room-block.earlierSendMaybeSaved')}`;
     this.cdr.markForCheck();
     return null;
+  }
+
+  /** Gửi và chờ phản hồi, bật `sending` trong lúc chờ. Tham số: `request` lời gọi API. Trả về: phong bì. Mất phản hồi ⇒ ném lại lỗi; hộp đã đóng thì báo danh sách nạp lại trước (lệnh có thể đã ghi). */
+  private async send(request: Observable<unknown>): Promise<unknown> {
+    this.sending = true;
+    try {
+      return await firstValueFrom(request);
+    } catch (err) {
+      if (this.closed) this.refreshList();
+      throw err;
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  /** Báo danh sách phía sau hộp nạp lại. Tham số: `saved` phong bì thành công về sau khi hộp đã đóng. Hộp B6 không có danh sách ⇒ không làm gì. */
+  private refreshList(saved?: unknown): void {
+    (this.data as RoomBlockFormData | undefined)?.refreshList?.(saved);
   }
 
   /** Kiểm lại MỘT ô: luật so ngày đọc ô khác / ngày hệ thống, đổi chúng KHÔNG tự kiểm lại ô này. Tham số: `name` tên ô; ô không có ⇒ bỏ qua. Tác dụng phụ: chạy validator của ô (và cập nhật trạng thái form). */

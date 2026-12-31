@@ -22,7 +22,7 @@ public partial class RoomBlockService
 {
     /// <summary>
     /// Hàm làm gì: K78 — khoá một phòng (POST CreateRoomBlock). Tham số: <paramref name="model"/> — lệnh (phòng, loại, lý do, ngày, <c>RequestId</c>); <paramref name="ct"/> — token huỷ.
-    /// Trả về: khoá vừa ghi + cảnh báo GATE-08 (hộp M5); kết quả CŨ khi cùng <c>RequestId</c> đã Thành công; hoặc lỗi. Tác dụng phụ: ghi <c>RoomBlock</c> + nhật ký «CreateRoomBlock» + EV-21 «đặt» + <c>CommandRequest</c> OK trong MỘT giao dịch.
+    /// Trả về: khoá vừa ghi + cảnh báo GATE-08 (hộp M5); kết quả CŨ khi cùng <c>RequestId</c> đã Thành công (kể cả khi lần đầu ghi xong giữa chừng — hai lần gửi song song); hoặc lỗi. Tác dụng phụ: ghi <c>RoomBlock</c> + nhật ký «CreateRoomBlock» + EV-21 «đặt» + <c>CommandRequest</c> OK trong MỘT giao dịch.
     /// </summary>
     /// <param name="model">Lệnh khoá phòng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -35,14 +35,14 @@ public partial class RoomBlockService
     {
         try
         {
-            var shape = ValidateRequestId(model.RequestId);
+            var shape = CommandRequestGuard.ValidateRequestId<RoomBlockSaveResultDTO>(model.RequestId);
             if (shape is not null)
                 return shape;
             if (model.RoomId is not > 0)
                 return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, "Phòng không được để trống", nameof(CreateRoomBlockCommand.RoomId));
             var requestId = model.RequestId;
 
-            var replay = await ReplayAsync(requestId, ct);
+            var replay = await _guard.ReplayAsync<RoomBlockSaveResultDTO>(requestId, MSG_OPEN_EXISTS, RebuildUsersAsync, ct);
             if (replay is not null)
                 return replay;
 
@@ -93,8 +93,8 @@ public partial class RoomBlockService
                 await _repository.AddAsync(block, ct);
                 await _repository.SaveChangesAsync(ct);
                 await _logService.AddLogAsync(block.Id, CreateLogText(block, room.Code));
-                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = RoomBlockSaveResultDTO.CodeOk };
-                await StoreAsync(requestId, CommandRequest.ResultOk, reasonCode: null, SerializeForStore(saved), ct);
+                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = CommandRequestGuard.CodeOk };
+                await _guard.StoreOkAsync(requestId, SerializeForStore(saved), ct);
                 await PublishAsync(block, RoomBlockChangedEvent.Added, previousBlockId: null, ct);   // CUỐI giao dịch: ToDto / Store lỗi ⇒ rollback mà KHÔNG để lại sự kiện đã «phát» (R-02-06-24)
                 return saved;
             }, cancellationToken: ct);
@@ -120,7 +120,7 @@ public partial class RoomBlockService
 
     /// <summary>
     /// Hàm làm gì: K79 — gia hạn khoá <c>OutOfOrder</c> chưa đóng (POST ExtendRoomBlock). Tham số: <paramref name="model"/> — lệnh (Id khoá, lý do, ngày cuối mới, <c>RequestId</c>); <paramref name="ct"/> — token huỷ.
-    /// Trả về: khoá MỚI + cảnh báo GATE-08; kết quả CŨ khi cùng <c>RequestId</c> đã Thành công; hoặc lỗi. Tác dụng phụ: ĐÓNG khoá cũ (lưu trước) rồi ghi khoá mới + nhật ký + ĐÚNG MỘT EV-21 «gia hạn» + <c>CommandRequest</c> OK trong MỘT giao dịch.
+    /// Trả về: khoá MỚI + cảnh báo GATE-08; kết quả CŨ khi cùng <c>RequestId</c> đã Thành công (kể cả khi lần đầu ghi xong giữa chừng — hai lần gửi song song); hoặc lỗi. Tác dụng phụ: ĐÓNG khoá cũ (lưu trước) rồi ghi khoá mới + nhật ký + ĐÚNG MỘT EV-21 «gia hạn» + <c>CommandRequest</c> OK trong MỘT giao dịch.
     /// </summary>
     /// <param name="model">Lệnh gia hạn.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -134,14 +134,14 @@ public partial class RoomBlockService
     {
         try
         {
-            var shape = ValidateRequestId(model.RequestId);
+            var shape = CommandRequestGuard.ValidateRequestId<RoomBlockSaveResultDTO>(model.RequestId);
             if (shape is not null)
                 return shape;
             if (model.Id is not > 0)
                 return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, "Khoá không được để trống", nameof(ExtendRoomBlockCommand.Id));
             var requestId = model.RequestId;
 
-            var replay = await ReplayAsync(requestId, ct);
+            var replay = await _guard.ReplayAsync<RoomBlockSaveResultDTO>(requestId, MSG_OPEN_EXISTS, RebuildUsersAsync, ct);
             if (replay is not null)
                 return replay;
 
@@ -210,8 +210,8 @@ public partial class RoomBlockService
                 await _repository.AddAsync(block, ct);
                 await _repository.SaveChangesAsync(ct);
                 await _logService.AddLogAsync(block.Id, ExtendNewLogText(block, oldId, room.Code));
-                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = RoomBlockSaveResultDTO.CodeOk };
-                await StoreAsync(requestId, CommandRequest.ResultOk, reasonCode: null, SerializeForStore(saved), ct);
+                var saved = new RoomBlockSaveResultDTO { Block = await ToDtoAsync(block, systemDate, ct), Warnings = ToWarnings(verdict), ResultCode = CommandRequestGuard.CodeOk };
+                await _guard.StoreOkAsync(requestId, SerializeForStore(saved), ct);
                 await PublishAsync(block, RoomBlockChangedEvent.Extended, oldId, ct);   // CUỐI giao dịch; ĐÚNG MỘT EV-21 thay cho hai (R-02-06-24)
                 return saved;
             }, cancellationToken: ct);
@@ -309,7 +309,7 @@ public partial class RoomBlockService
     /// <returns>Phản hồi phát lại hoặc lỗi ERR-STATE.</returns>
     private async Task<APIResponse<RoomBlockSaveResultDTO>> ConflictAsync(string requestId, CancellationToken ct)
     {
-        var replay = await ReplayAsync(requestId, ct);
+        var replay = await _guard.ReplayAsync<RoomBlockSaveResultDTO>(requestId, MSG_OPEN_EXISTS, RebuildUsersAsync, ct);
         return replay ?? await RejectStateAsync(requestId, ReasonOpenExists, MSG_OPEN_EXISTS, ct);
     }
 }

@@ -46,5 +46,5 @@ Danh mục ca (Sáng · Chiều · Đêm …) của MỘT khách sạn (MOD-10 �
 
 - **Chạy script SSO** `scripts/sql/2026-11-23_sso-077_shift-definition.sql` (điều phối / dev; KHÔNG chạy SQL ở bước BE) rồi cấp quyền `ShiftDefinition/*` cho vai trò; tạo bảng `ShiftDefinition` + `Shift` ở CSDL PMS từ `_architecture/sql-table/` (R79 — chạy lại `gen-baseline.ps1`).
 - **Chờ coder:** xem [decisions.md](decisions.md) mục 17 (chữ hai ca `ERR-STATE` Ngừng dùng ca đã ngừng / Dùng lại ca đang dùng).
-- **Việc `/vibe` sau:** chuyển `RoomBlockService` (#12) sang `CommandRequestGuard` (lớp chung đã có test độc lập); module #26 Shift bổ sung đủ cột `Shift` và gọi `ShiftDefinitionRules.Contains` cho gợi ý chọn sẵn ca ở Mở ca.
+- **Việc `/vibe` sau:** ~~chuyển `RoomBlockService` (#12) sang `CommandRequestGuard`~~ (đã làm 2026-12-31); module #26 Shift bổ sung đủ cột `Shift` và gọi `ShiftDefinitionRules.Contains` cho gợi ý chọn sẵn ca ở Mở ca.
 - **Chưa kiểm:** SQL Server thật (`time(0)`, concurrency token `datetime2`, collation không phân biệt hoa thường của chỉ mục tên) · pipeline MVC thật · trình duyệt (hình dạng ô giờ `ct-field type="time"`).

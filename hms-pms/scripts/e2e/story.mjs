@@ -144,6 +144,11 @@ export async function runStory({ api, check, screen, look, click, press, scenari
     fromDate: at(D1), toDate: at(D4), roomTypeIds: Object.values(solo).map((x) => x.type), partnerGroupId: form.defaultPartner.partnerGroupId,
     cells: Object.values(solo).flatMap((x) => dates.map((date) => ({ roomTypeId: x.type, date: at(date), oldPrice: null, newPrice: PRICE.STD }))),
   });
+  const blocked = await race.sameRoomBlock(
+    cmd({ roomId: solo.NGUNG.room, type: 0, reason: 'Thử gửi lặp', startDate: at(D1), plannedEndDate: at(D2) }),
+    (id) => cmd({ id, reason: 'Thử gửi lặp', newPlannedEndDate: at(D3) }),
+  );
+  await post('mở khoá phòng vừa thử', 'RoomBlock/CloseRoomBlock', { id: blocked });   // đóng ngay trong ngày: khoá không chiếm đêm nào, không ảnh hưởng số liệu các bước sau
   await race.lastRoom(() => order('E2E phòng cuối', solo.CUOI.type, D2, D3), solo.CUOI.type);
   await race.deactivateWhileSelling(solo.NGUNG.room, order('E2E bán lúc ngừng', solo.NGUNG.type, D2, D3), solo.NGUNG.type);
   const booked = await race.orderNumbers([[types.STD, D2, D3], [types.STD, D3, D4], [types.DLX, D2, D3], [types.DLX, D3, D4]].map(([type, from, to], i) => order(`E2E cùng lúc ${i + 1}`, type, from, to)));

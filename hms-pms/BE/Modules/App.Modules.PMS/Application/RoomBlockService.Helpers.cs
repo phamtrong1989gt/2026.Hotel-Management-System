@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Linq.Expressions;
-using System.Text.Json;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
@@ -19,15 +18,13 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần HÀM PHỤ của <see cref="RoomBlockService"/>: tra / lưu <c>CommandRequest</c> (DC-08 — chỉ lưu <c>OK</c> và <c>ERR-STATE</c>), chạy GATE-08 (cổng hỏng ⇒ Chặn), tính ba cột tính ra cho DTO, dựng dòng nhật ký K78 / K79 / K80 và phát EV-21.
+/// Phần HÀM PHỤ của <see cref="RoomBlockService"/>: từ chối <c>ERR-STATE</c> và bản kết quả để lưu (chống gửi trùng dùng <see cref="CommandRequestGuard"/>, DC-08), chạy GATE-08 (cổng hỏng ⇒ Chặn), tính ba cột tính ra cho DTO, dựng dòng nhật ký K78 / K79 / K80 và phát EV-21.
 /// </summary>
 public partial class RoomBlockService
 {
     private const string CodeGateBlocked = "GATE_BLOCKED";
 
     private const string CodeGateUnavailable = "GATE_UNAVAILABLE";
-
-    private const string CodeErrState = "ERR-STATE";
 
     private const string ReasonOpenExists = "OPEN_EXISTS";
 
@@ -48,12 +45,6 @@ public partial class RoomBlockService
     private const string MSG_NOT_EXTENDABLE = "Chỉ gia hạn được khoá hỏng tạm thời";
 
     private const string MSG_NO_SYSTEM_DATE = "Khách sạn chưa có ngày hệ thống";
-
-    private const string MSG_REQUEST_ID = "Mã yêu cầu không được để trống";
-
-    private const int RequestIdMaxLength = 64;
-
-    private static readonly JsonSerializerOptions _json = new() { PropertyNameCaseInsensitive = true };
 
     /// <summary>Hàm làm gì: tên cột sắp đầu tiên hợp lệ (chặn sắp theo cột lạ — <c>ListStandard</c>). Tham số: <paramref name="sortBy"/> — chuỗi client gửi. Trả về: tên cột hoặc rỗng. Tác dụng phụ: không.</summary>
     /// <param name="sortBy">Chuỗi sắp client gửi.</param>
@@ -125,98 +116,6 @@ public partial class RoomBlockService
         => (await _timeSystemRepository.GetBusinessDateAsync(ct))?.Date ?? AppClock.Now.Date;
 
     /// <summary>
-    /// Hàm làm gì: kiểm hình dạng lệnh có <c>RequestId</c> (R-02-06-10): <c>RequestId</c> không trống, ≤ 64 ký tự. Tham số: <paramref name="requestId"/> — mã đã cắt khoảng trắng. Trả về: phản hồi lỗi (KHÔNG lưu) hoặc <c>null</c>. Tác dụng phụ: không.
-    /// </summary>
-    /// <param name="requestId">Mã ý định thao tác.</param>
-    /// <returns>Lỗi hoặc null.</returns>
-    private static APIResponse<RoomBlockSaveResultDTO>? ValidateRequestId(string requestId)
-    {
-        if (requestId.Length == 0)
-            return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, MSG_REQUEST_ID, "RequestId");
-        if (requestId.Length > RequestIdMaxLength)
-            return APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, "Mã yêu cầu tối đa 64 ký tự", "RequestId");
-        return null;
-    }
-
-    /// <summary>
-    /// Hàm làm gì: tra <c>CommandRequest</c> theo (khách sạn, <paramref name="requestId"/>) TRƯỚC khi ghi (R-02-06-11). Tham số: <paramref name="requestId"/> — mã ý định; <paramref name="ct"/> — token huỷ.
-    /// Trả về: <c>null</c> khi chưa có ⇒ chạy tiếp; đã <c>OK</c> ⇒ kết quả CŨ (<c>Status = true</c>, <c>IsDuplicate</c>, <c>ERR-DUP</c>) và KHÔNG ghi lần hai; đã <c>ERR-STATE</c> ⇒ lỗi với ĐÚNG câu cũ. Tác dụng phụ: một lần đọc CSDL.
-    /// </summary>
-    /// <param name="requestId">Mã ý định thao tác.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Phản hồi phát lại hoặc null.</returns>
-    private async Task<APIResponse<RoomBlockSaveResultDTO>?> ReplayAsync(string requestId, CancellationToken ct)
-    {
-        var stored = await _commandRequests.GetByRequestIdAsync(requestId, ct);
-        if (stored is null)
-            return null;
-
-        if (stored.ResultCode == CommandRequest.ResultErrState)
-        {
-            var message = ReadStoredMessage(stored.ResultJson) ?? MSG_OPEN_EXISTS;
-            return ErrState(message);
-        }
-
-        var result = ParseStoredResult(stored.ResultJson);
-        result.IsDuplicate = true;
-        result.ResultCode = RoomBlockSaveResultDTO.CodeDuplicate;
-        if (result.Block is not null)
-            await _userMapping.MapUserObjectAsync<RoomBlockDTO, MinApplicationUserDTO>(result.Block);   // DỰNG LẠI người tạo / đóng — bảng nền tảng KHÔNG giữ tên / ảnh đại diện
-        return APIResponseWith<RoomBlockSaveResultDTO>.StatusOk(result);
-    }
-
-    /// <summary>Hàm làm gì: phản hồi LỖI xung đột trạng thái (ERR-STATE) của K78 / K79 — <c>Data.ResultCode = "ERR-STATE"</c> để giao diện sinh <c>RequestId</c> mới (R-02-06-10). Tham số: <paramref name="message"/> — câu lỗi. Trả về: phản hồi lỗi. Tác dụng phụ: không.</summary>
-    /// <param name="message">Câu lỗi.</param>
-    /// <returns>Phản hồi lỗi ERR-STATE.</returns>
-    private static APIResponse<RoomBlockSaveResultDTO> ErrState(string message)
-    {
-        var response = APIResponseWith<RoomBlockSaveResultDTO>.WithMessage(false, message);
-        response.Data = new RoomBlockSaveResultDTO { ResultCode = RoomBlockSaveResultDTO.CodeErrState };
-        return response;
-    }
-
-    /// <summary>
-    /// Hàm làm gì: từ chối vì xung đột trạng thái và LƯU kết quả <c>ERR-STATE</c> theo <c>RequestId</c> (R-02-06-11) rồi trả lỗi. Lỗi khi lưu (vd lần gửi song song đã lưu cùng <c>RequestId</c>) KHÔNG che câu lỗi.
-    /// Tham số: <paramref name="requestId"/> — mã ý định; <paramref name="reasonCode"/> — mã nguyên nhân; <paramref name="message"/> — câu lỗi; <paramref name="ct"/> — token huỷ. Trả về: phản hồi lỗi ERR-STATE. Tác dụng phụ: ghi MỘT dòng <c>CommandRequest</c> trong giao dịch riêng.
-    /// </summary>
-    /// <param name="requestId">Mã ý định thao tác.</param>
-    /// <param name="reasonCode">Mã nguyên nhân.</param>
-    /// <param name="message">Câu lỗi.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Phản hồi lỗi ERR-STATE.</returns>
-    private async Task<APIResponse<RoomBlockSaveResultDTO>> RejectStateAsync(string requestId, string reasonCode, string message, CancellationToken ct)
-    {
-        try
-        {
-            await _transaction.ExecuteInTransactionAsync(
-                async () => await StoreAsync(requestId, CommandRequest.ResultErrState, reasonCode, JsonSerializer.Serialize(new Dictionary<string, string> { ["Message"] = message }), ct),
-                cancellationToken: ct);
-        }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-        {
-            _logger.LogInformation("CommandRequest {RequestId} đã được lưu bởi lần gửi song song — giữ nguyên, trả lỗi ERR-STATE", requestId);
-        }
-
-        return ErrState(message);
-    }
-
-    /// <summary>
-    /// Hàm làm gì: ghi MỘT dòng <c>CommandRequest</c> (HotelId do repository có phạm vi đóng dấu). CHỈ gọi cho <c>OK</c> / <c>ERR-STATE</c> (R-02-06-11). Tham số: mã ý định, mã kết quả, mã nguyên nhân, JSON kết quả, token huỷ.
-    /// Trả về: không. Tác dụng phụ: thêm + lưu một dòng.
-    /// </summary>
-    /// <param name="requestId">Mã ý định thao tác.</param>
-    /// <param name="resultCode">OK hoặc ERR-STATE.</param>
-    /// <param name="reasonCode">Mã nguyên nhân (ERR-STATE).</param>
-    /// <param name="resultJson">JSON kết quả cũ.</param>
-    /// <param name="ct">Mã thông báo huỷ.</param>
-    private async Task StoreAsync(string requestId, string resultCode, string? reasonCode, string resultJson, CancellationToken ct)
-    {
-        await _commandRequests.AddAsync(
-            new CommandRequest { RequestId = requestId, ResultCode = resultCode, ReasonCode = reasonCode, ResultJson = resultJson, IsUsed = false, CreatedDate = AppClock.Now }, ct);
-        await _commandRequests.SaveChangesAsync(ct);
-    }
-
-    /// <summary>
     /// Hàm làm gì: dựng chuỗi JSON lưu ở <c>CommandRequest.ResultJson</c> cho kết quả Thành công: chỉ Id khoá + trường nghiệp vụ + cảnh báo; <c>CreatedUserObject</c> / <c>UpdatedUserObject</c> (tên hiển thị, ảnh đại diện) KHÔNG được lưu vào bảng nền tảng — dựng lại khi phát lại ERR-DUP.
     /// Tham số: <paramref name="saved"/> — kết quả vừa trả cho người dùng (không bị sửa). Trả về: JSON. Tác dụng phụ: không.
     /// </summary>
@@ -236,41 +135,27 @@ public partial class RoomBlockService
             Warnings = saved.Warnings,
             ResultCode = saved.ResultCode,
         };
-        return JsonSerializer.Serialize(slim, _json);
+        return CommandRequestGuard.Serialize(slim);
     }
 
-    /// <summary>Hàm làm gì: đọc câu lỗi đã lưu của ERR-STATE. Tham số: <paramref name="json"/> — <c>ResultJson</c>. Trả về: câu lỗi hoặc <c>null</c>. Tác dụng phụ: không.</summary>
-    /// <param name="json">JSON đã lưu.</param>
-    /// <returns>Câu lỗi hoặc null.</returns>
-    private static string? ReadStoredMessage(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            return null;
-        try
-        {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(json, _json)?.GetValueOrDefault("Message");
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
+    /// <summary>
+    /// Hàm làm gì: từ chối vì xung đột trạng thái và lưu <c>ERR-STATE</c> theo <c>RequestId</c> (R-02-06-11, <see cref="CommandRequestGuard.RejectStateAsync{TResult}"/>). Lần gửi SONG SONG cùng mã đã ghi xong ⇒ trả kết quả của lần đó, không báo lỗi.
+    /// Tham số: <paramref name="requestId"/> — mã ý định; <paramref name="reasonCode"/> — mã nguyên nhân; <paramref name="message"/> — câu lỗi; <paramref name="ct"/> — token huỷ. Trả về: phản hồi ERR-STATE hoặc kết quả đã lưu. Tác dụng phụ: có thể ghi MỘT dòng <c>CommandRequest</c>.
+    /// </summary>
+    /// <param name="requestId">Mã ý định thao tác.</param>
+    /// <param name="reasonCode">Mã nguyên nhân.</param>
+    /// <param name="message">Câu lỗi.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phản hồi ERR-STATE hoặc kết quả đã lưu của lần gửi song song.</returns>
+    private Task<APIResponse<RoomBlockSaveResultDTO>> RejectStateAsync(string requestId, string reasonCode, string message, CancellationToken ct)
+        => _guard.RejectStateAsync<RoomBlockSaveResultDTO>(requestId, reasonCode, message, ct, RebuildUsersAsync);
 
-    /// <summary>Hàm làm gì: đọc kết quả Thành công đã lưu (khi gửi lại cùng <c>RequestId</c>). Tham số: <paramref name="json"/> — <c>ResultJson</c>. Trả về: DTO kết quả (rỗng khi không đọc được). Tác dụng phụ: không.</summary>
-    /// <param name="json">JSON đã lưu.</param>
-    /// <returns>DTO kết quả.</returns>
-    private static RoomBlockSaveResultDTO ParseStoredResult(string? json)
+    /// <summary>Hàm làm gì: dựng lại người tạo / đóng khi phát lại kết quả cũ (bảng nền tảng KHÔNG giữ tên / ảnh đại diện). Tham số: <paramref name="result"/> — kết quả đọc từ <c>ResultJson</c>. Trả về: không. Tác dụng phụ: đọc tên người dùng; sửa DTO.</summary>
+    /// <param name="result">Kết quả cũ.</param>
+    private async Task RebuildUsersAsync(RoomBlockSaveResultDTO result)
     {
-        if (string.IsNullOrWhiteSpace(json))
-            return new RoomBlockSaveResultDTO();
-        try
-        {
-            return JsonSerializer.Deserialize<RoomBlockSaveResultDTO>(json, _json) ?? new RoomBlockSaveResultDTO();
-        }
-        catch (JsonException)
-        {
-            return new RoomBlockSaveResultDTO();
-        }
+        if (result.Block is not null)
+            await _userMapping.MapUserObjectAsync<RoomBlockDTO, MinApplicationUserDTO>(result.Block);
     }
 
     /// <summary>

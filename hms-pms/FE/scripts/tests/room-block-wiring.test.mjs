@@ -109,8 +109,8 @@ test('M1 — nút trang + nút dòng theo QUYỀN RIÊNG: Khoá phòng = Create 
 });
 
 test('M1 — mở M2 / M3 bằng dialog-md qua openEditDialogAny kèm `room`; đóng có phong bì ⇒ tải lại + (chỉ khi CÓ cảnh báo) M5; đóng không lưu ⇒ không làm gì', () => {
-  assert.match(list, /this\.openEditDialogAny\(RoomBlockFormComponent, null, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, onConflict: \(\) => this\.searchPage\(\) \}\)/);
-  assert.match(list, /this\.openEditDialogAny\(RoomBlockExtendComponent, row, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, onConflict: \(\) => this\.searchPage\(\) \}\)/);
+  assert.match(list, /this\.openEditDialogAny\(RoomBlockFormComponent, null, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, refreshList: this\.refreshFromDialog \}\)/);
+  assert.match(list, /this\.openEditDialogAny\(RoomBlockExtendComponent, row, 'dialog-md', \(res: unknown\) => this\.afterWrite\(res\), \{ room: this\.data\.room, refreshList: this\.refreshFromDialog \}\)/);
   const after = bodyOf(list, 'private afterWrite\\(res: unknown\\): void', '  ');
   assert.match(after, /if \(!res\) return;\s*this\.searchPage\(\);\s*const outcome = readSaveOutcome\(res\);\s*if \(outcome\.ok && outcome\.warnings\.length > 0\) void this\.showWarnings\(outcome\.warnings\);/);
 });
@@ -146,7 +146,7 @@ test('M1 .html: không `#findTpl` / ô tìm riêng; rỗng tách đôi (đang l�
 test('M2 Khoá: gửi qua submit của lớp nền (mã theo nội dung, đọc kết quả bằng readSaveOutcome; thành công trả phong bì; lỗi chặn ⇒ blockError + trả null, KHÔNG toast chung, GIỮ giá trị); hộp KHÔNG tự sinh mã', () => {
   assert.match(form, /return this\.submit\(buildCreatePayload\(this\.form\.getRawValue\(\) as BlockFormValues, this\.data\?\.room\?\.id, ''\), \(payload\) => this\.service\.createRoomBlock\(payload\)\);/);
   assert.ok(!/newRequestId|private requestId/.test(form + extend + batch), 'mã ý định chỉ sinh ở BlockRequestIds');
-  assert.match(base, /this\.blockError = '';\s*const payload = this\.requestIds\.stamp\(draft\);\s*const res = await firstValueFrom\(call\(payload\)\);\s*const outcome = readSaveOutcome\(res\);\s*this\.requestIds\.answered\(payload\.requestId, outcome\.renewRequestId\);\s*if \(outcome\.ok\) return res;\s*this\.blockError = outcome\.message \|\| this\.translate\.instant\('room-block\.saveFailed'\);/);
+  assert.match(base, /this\.blockError = '';\s*const payload = this\.requestIds\.stamp\(draft\);\s*const res = await this\.send\(call\(payload\)\);\s*const outcome = readSaveOutcome\(res\);\s*this\.requestIds\.answered\(payload\.requestId, outcome\.renewRequestId\);\s*if \(outcome\.ok\) \{\s*if \(this\.closed\) this\.refreshList\(res\);\s*return res;\s*\}\s*this\.blockError = outcome\.message \|\| this\.translate\.instant\('room-block\.saveFailed'\);/);
   assert.match(form, /if \(this\.dateState !== 'ready'\) return this\.errorResult\(/);
   assert.match(form, /if \(!this\.form\?\.valid\) return this\.errorResult\(/);
   assert.match(form, /protected override onSystemDate\(date: string\): void \{\s*const start = this\.form\.get\('startDate'\);\s*if \(start && !start\.value\) start\.setValue\(dateOnlyToDate\(date\)\);/);

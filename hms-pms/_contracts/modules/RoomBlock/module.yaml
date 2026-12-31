@@ -70,7 +70,7 @@ notes:
     (đóng khoá = nạp bản ghi có phạm vi, sửa, lưu); KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
   idempotency: |
     DC-08 (R-02-06-10 / 11): lệnh CreateRoomBlock và ExtendRoomBlock mang RequestId (string ≤ 64; FE sinh theo NỘI DUNG gửi trong một lần mở hộp: bấm lại đúng nội dung thì giữ, nội dung khác thì mã khác — dev 2026-12-31). Máy chủ tra (HotelId, RequestId) ở CommandRequest TRƯỚC khi ghi: đã OK ⇒ trả kết quả cũ (IsDuplicate, ResultCode «ERR-DUP»), không ghi lần hai;
-    đã ERR-STATE ⇒ trả lại đúng câu lỗi cũ. CHỈ lưu OK (trong CÙNG giao dịch với khoá) và ERR-STATE; mọi từ chối khác KHÔNG lưu. Lõi KHÔNG có cơ chế chống trùng cho lệnh đơn lẻ (chỉ BatchActionRequest.IdempotencyKey cho hàng loạt) ⇒ làm theo SRS (đã kiểm be-core-api.md · core-utilities.yaml · lessons #12).
+    đã ERR-STATE ⇒ trả lại đúng câu lỗi cũ. Hai lần gửi cùng mã chạy song song ⇒ lần sau nhận kết quả của lần đầu. Làm bằng lớp dùng chung CommandRequestGuard (từ 2026-12-31). CHỈ lưu OK (trong CÙNG giao dịch với khoá) và ERR-STATE; mọi từ chối khác KHÔNG lưu. Lõi KHÔNG có cơ chế chống trùng cho lệnh đơn lẻ (chỉ BatchActionRequest.IdempotencyKey cho hàng loạt) ⇒ làm theo SRS (đã kiểm be-core-api.md · core-utilities.yaml · lessons #12).
     ResultJson của kết quả OK chỉ lưu Id khoá + trường nghiệp vụ + cảnh báo (KHÔNG CreatedUserObject / UpdatedUserObject — dữ liệu cá nhân); phát lại ERR-DUP dựng lại người tạo / đóng.
     Hàng loạt: IdempotencyKey của lô ghép HASH của bộ giá trị (Type · Reason · StartDate · PlannedEndDate) — cùng khoá + giá trị khác ⇒ chạy lại (lessons #12).
   gate: |

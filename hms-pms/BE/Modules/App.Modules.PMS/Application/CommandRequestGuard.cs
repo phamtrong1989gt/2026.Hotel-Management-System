@@ -10,7 +10,7 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Lớp DÙNG CHUNG chống gửi trùng lệnh ghi bằng <c>RequestId</c> + <c>CommandRequest</c> (DC-08, INV-19) — trích từ cách làm ĐÃ REVIEW của <c>RoomBlockService</c> (#12; <c>ReplayAsync</c> · <c>RejectStateAsync</c> · <c>StoreAsync</c> · <c>ConflictAsync</c>); RoomBlock CHƯA chuyển sang lớp này (việc <c>/vibe</c> sau).
+/// Lớp DÙNG CHUNG chống gửi trùng lệnh ghi bằng <c>RequestId</c> + <c>CommandRequest</c> (DC-08, INV-19) — trích từ cách làm ĐÃ REVIEW của <c>RoomBlockService</c> (#12); chính RoomBlock chuyển sang lớp này từ 2026-12-31.
 /// <para>Hành vi (BẤT BIẾN — có test): (1) TRA (<c>HotelId</c>, <c>RequestId</c>) TRƯỚC khi ghi (<see cref="ReplayAsync{TResult}"/>); (2) đã <c>OK</c> ⇒ trả kết quả CŨ với <c>Status = true</c>, <c>IsDuplicate = true</c>, <c>ResultCode = "ERR-DUP"</c> và KHÔNG ghi lần hai;
 /// đã <c>ERR-STATE</c> ⇒ trả lại ĐÚNG câu lỗi đã lưu; (3) CHỈ lưu <c>OK</c> (<see cref="StoreOkAsync"/>, CÙNG giao dịch với dòng nghiệp vụ) và <c>ERR-STATE</c> (<see cref="RejectStateAsync{TResult}"/>, giao dịch riêng) — mọi từ chối khác KHÔNG lưu để gửi lại sau khi sửa vẫn chạy;
 /// (4) <c>ResultJson</c> do dịch vụ dựng, CHỈ Id + trường nghiệp vụ (KHÔNG tên / ảnh đại diện người dùng — dựng lại khi phát lại bằng hàm <c>rebuild</c>); (5) phạm vi theo <c>HotelId</c> nhờ <see cref="ICommandRequestRepository"/> có phạm vi khách sạn;

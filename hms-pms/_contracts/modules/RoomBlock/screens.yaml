@@ -43,6 +43,7 @@ screens:
   # ─── M2: Hộp khoá phòng (form-dialog create, dialog-md) — Loại* (OutOfOrder / OutOfService) · Lý do* (≤ 500, textarea) · Ngày bắt đầu* (mặc định ngày hệ thống — GetSystemDate; KHÔNG cho chọn ngày trước đó; chỉ NGÀY, ghi 00:00 — UI-02-06-4) ·
   # Ngày cuối khoá dự kiến (BẮT BUỘC khi OutOfOrder; ẨN / khoá và xoá giá trị khi OutOfService). RequestId theo NỘI DUNG gửi: bấm lại đúng nội dung thì giữ, nội dung khác thì mã khác; sinh mới sau Thành công / ERR-STATE (R-02-06-10). Lỗi chặn (kể cả thông điệp GATE-08 nguyên văn) hiện `g-note` đầu thân, GIỮ giá trị.
   # ERR-STATE ⇒ danh sách phía sau nạp lại; trước đó có lần bấm mất phản hồi thì thêm câu «Lần bấm trước có thể đã được ghi. Đóng hộp để xem lại danh sách khoá.»
+  # Đóng hộp khi lệnh còn đang gửi ⇒ có kết quả thì danh sách nạp lại (Warnings ⇒ mở M5; bị từ chối ⇒ toast câu của máy chủ); đóng sau khi mất phản hồi ⇒ danh sách nạp lại ngay.
   # Thành công có Warnings ⇒ mở M5 SAU khi ghi. Biểu tượng hợp lệ báo đủ / thiếu; nút «Lưu khoá» khoá khi chưa hợp lệ.
   - name: RoomBlockForm
     type: form-dialog
@@ -61,7 +62,7 @@ screens:
           - { field: plannedEndDate, control: date, visibleWhen: "type == 0" }
 
   # ─── M3: Hộp gia hạn (form-dialog create, dialog-md) — Lý do* (KẾ THỪA của khoá cũ, sửa được, ≤ 500) · Ngày cuối khoá dự kiến mới* (lớn hơn ngày cuối hiện tại và không trước ngày hệ thống — R-02-06-18; không đạt ⇒ khoá nút Lưu).
-  # RequestId theo nội dung gửi, ERR-STATE và câu nhắc như M2 (R-02-06-10). Thành công có Warnings ⇒ mở M5.
+  # RequestId theo nội dung gửi, ERR-STATE, câu nhắc và đóng hộp giữa chừng như M2 (R-02-06-10). Thành công có Warnings ⇒ mở M5.
   - name: RoomBlockExtendForm
     type: form-dialog
     ui: { goal: "Gia hạn một khoá hỏng tạm thời: nhập ngày cuối mới.", emphasis: [newPlannedEndDate] }

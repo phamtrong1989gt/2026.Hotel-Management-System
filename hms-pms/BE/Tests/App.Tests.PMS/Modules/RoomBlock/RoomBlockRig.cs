@@ -3,6 +3,8 @@ using App.Api.PMS.Persistence;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Application.RoomChange;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
@@ -60,6 +62,9 @@ public sealed class RoomBlockRig : IDisposable
     /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit, như «người khác» đã lưu xong) — dựng ca «khoá chen giữa lúc nạp và lúc ghi» sau khi cổng GATE-08 chuyển vào TRONG giao dịch (đề bài «tồn phòng» 2026-12-26). Tự xoá sau khi chạy.</summary>
     public Action? BeforeNextTransaction { get; set; }
 
+    /// <summary>Việc chạy MỘT lần NGAY SAU lần tra <c>RequestId</c> kế tiếp (<c>GetByRequestIdAsync</c> đã trả «chưa có») — dựng ca hai lần gửi CÙNG <c>RequestId</c> chạy song song: lần đầu ghi xong khi lần sau đã tra rồi. Tự xoá TRƯỚC khi chạy nên yêu cầu lồng bên trong không gọi lại nó.</summary>
+    public Action? AfterNextLookup { get; set; }
+
     /// <summary>Giàn dữ liệu nền dùng chung (gieo khu vực / tầng / loại phòng / phòng, truy vấn thô).</summary>
     public RoomServiceRig Base { get; }
 
@@ -96,7 +101,7 @@ public sealed class RoomBlockRig : IDisposable
         var usedGate = gate ?? new AllowAllRoomChangeGate(NullLogger<AllowAllRoomChangeGate>.Instance);
         var stockLock = new App.Tests.PMS.Modules.RoomChange.RecordingRoomStockLock(Base.Journal, () => db.Database.CurrentTransaction is not null);
         var service = new RoomBlockService(
-            serviceLog, new RoomBlockRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), timeSystem ?? new TimeSystemRepository(db, _cache, hotel), new CommandRequestRepository(db, _cache, hotel),
+            serviceLog, new RoomBlockRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), timeSystem ?? new TimeSystemRepository(db, _cache, hotel), new HookedCommandRequests(this, db, _cache, hotel),
             usedGate, stockLock, events, wrapLog is null ? logService : wrapLog(logService), response, user, mapper, transaction, batch, userMapping ?? new NoOpUserMappingService());
         return new RoomBlockRequest(db, hotel, service, events, serviceLog) { Locks = stockLock };
     }
@@ -166,5 +171,18 @@ public sealed class RoomBlockRig : IDisposable
         foreach (var owned in _owned) owned.Dispose();
         _cache.Dispose();
         Base.Dispose();
+    }
+
+    /// <summary>Repository <c>CommandRequest</c> THẬT, chỉ thêm móc <see cref="AfterNextLookup"/> sau lần tra.</summary>
+    private sealed class HookedCommandRequests(RoomBlockRig rig, DbContext context, IMemoryCache cache, IHotelContext hotel) : CommandRequestRepository(context, cache, hotel), ICommandRequestRepository
+    {
+        async Task<CommandRequest?> ICommandRequestRepository.GetByRequestIdAsync(string requestId, CancellationToken ct)
+        {
+            var found = await GetByRequestIdAsync(requestId, ct);
+            var after = rig.AfterNextLookup;
+            rig.AfterNextLookup = null;
+            after?.Invoke();
+            return found;
+        }
     }
 }
